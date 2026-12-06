@@ -79,6 +79,26 @@ python3 tools/gen_secp384k1_params.py
 python3 tools/verify_secp384k1_certs.py
 ```
 
+Benchmarks
+----------
+
+Single-core average latency on an Apple M5 Max (`AppleClang 21.0 -O2`, portable C without assembly, default window/comb tables). Widening from 256-bit (~128-bit security) to 384-bit (~192-bit security) theoretically costs $1.5^3 \approx 3.38\times$ per curve multiplication; `libsecp384k1`'s single-limb Crandall reduction, $a = 0$ group formulas, and GLV endomorphism keep actual overhead to **1.9x–2.6x**:
+
+| Operation | `libsecp256k1` (256-bit) | `libsecp384k1` (384-bit) | Ratio |
+| :--- | ---: | ---: | ---: |
+| `ec_keygen` | 7.07 µs | 15.5 µs | 2.19x |
+| `ecdsa_sign` | 11.1 µs | 20.9 µs | 1.88x |
+| `ecdsa_verify` | 16.0 µs | 39.6 µs | 2.48x |
+| `ecdsa_recover` | 15.4 µs | 40.3 µs | 2.62x |
+| `schnorrsig_sign` | 7.79 µs | 16.4 µs | 2.11x |
+| `schnorrsig_verify` | 15.1 µs | 39.2 µs | 2.60x |
+| `ecdh` | 13.5 µs | 35.3 µs | 2.61x |
+| `ellswift_encode` | 11.6 µs | 19.2 µs | 1.66x |
+| `ellswift_decode` | 4.53 µs | 9.46 µs | 2.09x |
+| `field_mul` | 8.89 ns | 13.7 ns | 1.54x |
+| `scalar_mul` | 34.2 ns | 38.3 ns | 1.12x |
+| `field_inverse` (SafeGCD) | 1.43 µs | 2.39 µs | 1.67x |
+
 Building with Autotools
 -----------------------
 
