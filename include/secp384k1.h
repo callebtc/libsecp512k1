@@ -392,10 +392,10 @@ SECP384K1_API void secp384k1_context_set_error_callback(
     const void *data
 ) SECP384K1_ARG_NONNULL(1);
 
-/** A pointer to a function implementing SHA384's internal compression function.
+/** A pointer to a function implementing SHA512's internal compression function.
  *
  * This function processes one or more contiguous 128-byte message blocks and
- * updates the internal SHA384 state accordingly. The function is not responsible
+ * updates the internal SHA512 state accordingly. The function is not responsible
  * for counting consumed blocks or bytes, nor for performing padding.
  *
  * In/Out:  state:      pointer to eight 64-bit words representing the current internal state;
@@ -404,26 +404,26 @@ SECP384K1_API void secp384k1_context_set_error_callback(
  *                      no alignment guarantees are made for this pointer.
  *          n_blocks:   number of contiguous 128-byte blocks to process.
  */
-typedef void (*secp384k1_sha384_compression_function)(
+typedef void (*secp384k1_sha512_compression_function)(
     uint64_t *state,
     const unsigned char *blocks128,
     size_t n_blocks
 );
 
 /**
- * Set a callback function to override the internal SHA384 compression function.
+ * Set a callback function to override the internal SHA512 compression function.
  *
  * This installs a callback to replace the built-in block-compression
- * step used by the library's internal SHA384 implementation.
+ * step used by the library's internal SHA512 implementation.
  * The provided callback must exactly implement the effect of n_blocks
- * repeated applications of the SHA384 compression function.
+ * repeated applications of the SHA512 compression function.
  *
  * The callback processes secrets such as secret keys, so it must run in
  * constant time with respect to its input and must not keep or log it.
  *
  * This API exists to support environments that wish to route the
- * SHA384 compression step through a hardware-accelerated or otherwise
- * specialized implementation. It is NOT meant for replacing SHA384
+ * SHA512 compression step through a hardware-accelerated or otherwise
+ * specialized implementation. It is NOT meant for replacing SHA512
  * with a different hash function.
  *
  * Since auxiliary functions exposed by the library via a function
@@ -434,7 +434,7 @@ typedef void (*secp384k1_sha384_compression_function)(
  * noncefp==NULL or noncefp==secp384k1_nonce_function_default is passed
  * as an argument to secp384k1_ecdsa_sign.)
  *
- * Note: The provided function is tested against a set of known SHA384
+ * Note: The provided function is tested against a set of known SHA512
  * digests; invokes the context's illegal callback on any mismatch
  * (which aborts by default), in order to catch basic misbehavior early.
  * It takes well under 2.5 ms on a desktop machine.
@@ -445,9 +445,9 @@ typedef void (*secp384k1_sha384_compression_function)(
  * In:      fn_compression:  pointer to a function implementing the compression function;
  *                           passing NULL restores the default implementation.
  */
-SECP384K1_API void secp384k1_context_set_sha384_compression(
+SECP384K1_API void secp384k1_context_set_sha512_compression(
         secp384k1_context *ctx,
-        secp384k1_sha384_compression_function fn_compression
+        secp384k1_sha512_compression_function fn_compression
 ) SECP384K1_ARG_NONNULL(1);
 
 /** Parse a variable-length public key into the pubkey object.

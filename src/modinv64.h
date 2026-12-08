@@ -15,13 +15,13 @@
 
 /* A signed 62-bit limb representation of integers.
  *
- * Its value is sum(v[i] * 2^(62*i), i=0..6). */
+ * Its value is sum(v[i] * 2^(62*i), i=0..8). */
 typedef struct {
-    int64_t v[7];
+    int64_t v[9];
 } secp384k1_modinv64_signed62;
 
 typedef struct {
-    /* The modulus in signed62 notation, must be odd and in [3, 2^384]. */
+    /* The modulus in signed62 notation, must be odd and in [3, 2^512]. */
     secp384k1_modinv64_signed62 modulus;
 
     /* modulus^{-1} mod 2^62 */

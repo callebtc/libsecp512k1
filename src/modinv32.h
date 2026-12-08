@@ -11,13 +11,13 @@
 
 /* A signed 30-bit limb representation of integers.
  *
- * Its value is sum(v[i] * 2^(30*i), i=0..12). */
+ * Its value is sum(v[i] * 2^(30*i), i=0..17). */
 typedef struct {
-    int32_t v[13];
+    int32_t v[18];
 } secp384k1_modinv32_signed30;
 
 typedef struct {
-    /* The modulus in signed30 notation, must be odd and in [3, 2^384]. */
+    /* The modulus in signed30 notation, must be odd and in [3, 2^512]. */
     secp384k1_modinv32_signed30 modulus;
 
     /* modulus^{-1} mod 2^30 */

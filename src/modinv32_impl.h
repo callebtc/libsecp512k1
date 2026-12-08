@@ -17,7 +17,7 @@
  * modular inversion" by Daniel J. Bernstein and Bo-Yin Yang.
  *
  * For an explanation of the algorithm, see doc/safegcd_implementation.md. This file contains an
- * implementation for N=30, using 13 30-bit signed limbs represented as int32_t (13 * 30 = 390 bits > 384).
+ * implementation for N=30, using 18 30-bit signed limbs represented as int32_t (18 * 30 = 540 bits > 512).
  */
 
 #ifdef VERIFY
@@ -27,25 +27,25 @@ static void secp384k1_modinv32_mul_30(secp384k1_modinv32_signed30 *r, const secp
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     int64_t c = 0;
     int i;
-    for (i = 0; i < 12; ++i) {
+    for (i = 0; i < 17; ++i) {
         if (i < alen) c += (int64_t)a->v[i] * factor;
         r->v[i] = (int32_t)c & M30; c >>= 30;
     }
-    if (12 < alen) c += (int64_t)a->v[12] * factor;
+    if (17 < alen) c += (int64_t)a->v[17] * factor;
     VERIFY_CHECK(c == (int32_t)c);
-    r->v[12] = (int32_t)c;
+    r->v[17] = (int32_t)c;
 }
 
 static int secp384k1_modinv32_mul_cmp_30(const secp384k1_modinv32_signed30 *a, int alen, const secp384k1_modinv32_signed30 *b, int32_t factor) {
     int i;
     secp384k1_modinv32_signed30 am, bm;
     secp384k1_modinv32_mul_30(&am, a, alen, 1);
-    secp384k1_modinv32_mul_30(&bm, b, 13, factor);
-    for (i = 0; i < 12; ++i) {
+    secp384k1_modinv32_mul_30(&bm, b, 18, factor);
+    for (i = 0; i < 17; ++i) {
         VERIFY_CHECK(am.v[i] >> 30 == 0);
         VERIFY_CHECK(bm.v[i] >> 30 == 0);
     }
-    for (i = 12; i >= 0; --i) {
+    for (i = 17; i >= 0; --i) {
         if (am.v[i] < bm.v[i]) return -1;
         if (am.v[i] > bm.v[i]) return 1;
     }
@@ -57,21 +57,22 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     int32_t r0 = r->v[0], r1 = r->v[1], r2 = r->v[2], r3 = r->v[3], r4 = r->v[4],
             r5 = r->v[5], r6 = r->v[6], r7 = r->v[7], r8 = r->v[8], r9 = r->v[9],
-            r10 = r->v[10], r11 = r->v[11], r12 = r->v[12];
+            r10 = r->v[10], r11 = r->v[11], r12 = r->v[12], r13 = r->v[13], r14 = r->v[14],
+            r15 = r->v[15], r16 = r->v[16], r17 = r->v[17];
     int32_t cond_negate;
     volatile int32_t vcond_add, vcond_negate;
 
 #ifdef VERIFY
     int i;
-    for (i = 0; i < 13; ++i) {
+    for (i = 0; i < 18; ++i) {
         VERIFY_CHECK(r->v[i] >= -M30);
         VERIFY_CHECK(r->v[i] <= M30);
     }
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 13, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 13, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
 #endif
 
-    vcond_add = r12 >> 31;
+    vcond_add = r17 >> 31;
     r0 += modinfo->modulus.v[0] & vcond_add;
     r1 += modinfo->modulus.v[1] & vcond_add;
     r2 += modinfo->modulus.v[2] & vcond_add;
@@ -85,6 +86,11 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r10 += modinfo->modulus.v[10] & vcond_add;
     r11 += modinfo->modulus.v[11] & vcond_add;
     r12 += modinfo->modulus.v[12] & vcond_add;
+    r13 += modinfo->modulus.v[13] & vcond_add;
+    r14 += modinfo->modulus.v[14] & vcond_add;
+    r15 += modinfo->modulus.v[15] & vcond_add;
+    r16 += modinfo->modulus.v[16] & vcond_add;
+    r17 += modinfo->modulus.v[17] & vcond_add;
     vcond_negate = sign >> 31;
     cond_negate = vcond_negate;
     r0 = (r0 ^ cond_negate) - cond_negate;
@@ -100,6 +106,11 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r10 = (r10 ^ cond_negate) - cond_negate;
     r11 = (r11 ^ cond_negate) - cond_negate;
     r12 = (r12 ^ cond_negate) - cond_negate;
+    r13 = (r13 ^ cond_negate) - cond_negate;
+    r14 = (r14 ^ cond_negate) - cond_negate;
+    r15 = (r15 ^ cond_negate) - cond_negate;
+    r16 = (r16 ^ cond_negate) - cond_negate;
+    r17 = (r17 ^ cond_negate) - cond_negate;
     r1 += r0 >> 30; r0 &= M30;
     r2 += r1 >> 30; r1 &= M30;
     r3 += r2 >> 30; r2 &= M30;
@@ -112,8 +123,13 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r10 += r9 >> 30; r9 &= M30;
     r11 += r10 >> 30; r10 &= M30;
     r12 += r11 >> 30; r11 &= M30;
+    r13 += r12 >> 30; r12 &= M30;
+    r14 += r13 >> 30; r13 &= M30;
+    r15 += r14 >> 30; r14 &= M30;
+    r16 += r15 >> 30; r15 &= M30;
+    r17 += r16 >> 30; r16 &= M30;
 
-    vcond_add = r12 >> 31;
+    vcond_add = r17 >> 31;
     r0 += modinfo->modulus.v[0] & vcond_add;
     r1 += modinfo->modulus.v[1] & vcond_add;
     r2 += modinfo->modulus.v[2] & vcond_add;
@@ -127,6 +143,11 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r10 += modinfo->modulus.v[10] & vcond_add;
     r11 += modinfo->modulus.v[11] & vcond_add;
     r12 += modinfo->modulus.v[12] & vcond_add;
+    r13 += modinfo->modulus.v[13] & vcond_add;
+    r14 += modinfo->modulus.v[14] & vcond_add;
+    r15 += modinfo->modulus.v[15] & vcond_add;
+    r16 += modinfo->modulus.v[16] & vcond_add;
+    r17 += modinfo->modulus.v[17] & vcond_add;
     r1 += r0 >> 30; r0 &= M30;
     r2 += r1 >> 30; r1 &= M30;
     r3 += r2 >> 30; r2 &= M30;
@@ -139,6 +160,11 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r10 += r9 >> 30; r9 &= M30;
     r11 += r10 >> 30; r10 &= M30;
     r12 += r11 >> 30; r11 &= M30;
+    r13 += r12 >> 30; r12 &= M30;
+    r14 += r13 >> 30; r13 &= M30;
+    r15 += r14 >> 30; r14 &= M30;
+    r16 += r15 >> 30; r15 &= M30;
+    r17 += r16 >> 30; r16 &= M30;
 
     r->v[0] = r0;
     r->v[1] = r1;
@@ -153,6 +179,11 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     r->v[10] = r10;
     r->v[11] = r11;
     r->v[12] = r12;
+    r->v[13] = r13;
+    r->v[14] = r14;
+    r->v[15] = r15;
+    r->v[16] = r16;
+    r->v[17] = r17;
 
     VERIFY_CHECK(r0 >> 30 == 0);
     VERIFY_CHECK(r1 >> 30 == 0);
@@ -167,8 +198,13 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     VERIFY_CHECK(r10 >> 30 == 0);
     VERIFY_CHECK(r11 >> 30 == 0);
     VERIFY_CHECK(r12 >> 30 == 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 13, &modinfo->modulus, 0) >= 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 13, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(r13 >> 30 == 0);
+    VERIFY_CHECK(r14 >> 30 == 0);
+    VERIFY_CHECK(r15 >> 30 == 0);
+    VERIFY_CHECK(r16 >> 30 == 0);
+    VERIFY_CHECK(r17 >> 30 == 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 0) >= 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
 }
 
 typedef struct {
@@ -203,8 +239,8 @@ static int32_t secp384k1_modinv32_divsteps_30(int32_t zeta, uint32_t f0, uint32_
         g >>= 1;
         u <<= 1;
         v <<= 1;
-        /* Bounds on zeta that follow from the bounds on iteration count (max 30*30 = 900 divsteps). */
-        VERIFY_CHECK(zeta >= -901 && zeta <= 901);
+        /* Bounds on zeta that follow from the bounds on iteration count (max 40*30 = 1200 divsteps). */
+        VERIFY_CHECK(zeta >= -1201 && zeta <= 1201);
     }
     t->u = (int32_t)u;
     t->v = (int32_t)v;
@@ -246,8 +282,8 @@ static int32_t secp384k1_modinv32_divsteps_30_var(int32_t eta, uint32_t f0, uint
         VERIFY_CHECK((g & 1) == 1);
         VERIFY_CHECK((u * f0 + v * g0) == f << (30 - i));
         VERIFY_CHECK((q * f0 + r * g0) == g << (30 - i));
-        /* Bounds on eta that follow from the bounds on iteration count (max 38*30 = 1140 divsteps). */
-        VERIFY_CHECK(eta >= -1141 && eta <= 1141);
+        /* Bounds on eta that follow from the bounds on iteration count (max 50*30 = 1500 divsteps). */
+        VERIFY_CHECK(eta >= -1501 && eta <= 1501);
         if (eta < 0) {
             uint32_t tmp;
             eta = -eta;
@@ -325,15 +361,15 @@ static void secp384k1_modinv32_update_de_30(secp384k1_modinv32_signed30 *d, secp
     int32_t di, ei, md, me, sd, se;
     int64_t cd, ce;
     int i;
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 13, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 13, &modinfo->modulus, 1) < 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 13, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 13, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
     VERIFY_CHECK(labs(u) <= (M30 + 1 - labs(v)));
     VERIFY_CHECK(labs(q) <= (M30 + 1 - labs(r)));
 
-    sd = d->v[12] >> 31;
-    se = e->v[12] >> 31;
+    sd = d->v[17] >> 31;
+    se = e->v[17] >> 31;
     md = (u & sd) + (v & se);
     me = (q & sd) + (r & se);
     di = d->v[0];
@@ -346,7 +382,7 @@ static void secp384k1_modinv32_update_de_30(secp384k1_modinv32_signed30 *d, secp
     ce += (int64_t)modinfo->modulus.v[0] * me;
     VERIFY_CHECK(((int32_t)cd & M30) == 0); cd >>= 30;
     VERIFY_CHECK(((int32_t)ce & M30) == 0); ce >>= 30;
-    for (i = 1; i < 13; ++i) {
+    for (i = 1; i < 18; ++i) {
         di = d->v[i];
         ei = e->v[i];
         cd += (int64_t)u * di + (int64_t)v * ei;
@@ -356,13 +392,13 @@ static void secp384k1_modinv32_update_de_30(secp384k1_modinv32_signed30 *d, secp
         d->v[i - 1] = (int32_t)cd & M30; cd >>= 30;
         e->v[i - 1] = (int32_t)ce & M30; ce >>= 30;
     }
-    d->v[12] = (int32_t)cd;
-    e->v[12] = (int32_t)ce;
+    d->v[17] = (int32_t)cd;
+    e->v[17] = (int32_t)ce;
 
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 13, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 13, &modinfo->modulus, 1) < 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 13, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 13, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
 }
 
 static void secp384k1_modinv32_update_fg_30(secp384k1_modinv32_signed30 *f, secp384k1_modinv32_signed30 *g, const secp384k1_modinv32_trans2x2 *t) {
@@ -377,7 +413,7 @@ static void secp384k1_modinv32_update_fg_30(secp384k1_modinv32_signed30 *f, secp
     cg = (int64_t)q * fi + (int64_t)r * gi;
     VERIFY_CHECK(((int32_t)cf & M30) == 0); cf >>= 30;
     VERIFY_CHECK(((int32_t)cg & M30) == 0); cg >>= 30;
-    for (i = 1; i < 13; ++i) {
+    for (i = 1; i < 18; ++i) {
         fi = f->v[i];
         gi = g->v[i];
         cf += (int64_t)u * fi + (int64_t)v * gi;
@@ -385,8 +421,8 @@ static void secp384k1_modinv32_update_fg_30(secp384k1_modinv32_signed30 *f, secp
         f->v[i - 1] = (int32_t)cf & M30; cf >>= 30;
         g->v[i - 1] = (int32_t)cg & M30; cg >>= 30;
     }
-    f->v[12] = (int32_t)cf;
-    g->v[12] = (int32_t)cg;
+    f->v[17] = (int32_t)cf;
+    g->v[17] = (int32_t)cg;
 }
 
 static void secp384k1_modinv32_update_fg_30_var(int len, secp384k1_modinv32_signed30 *f, secp384k1_modinv32_signed30 *g, const secp384k1_modinv32_trans2x2 *t) {
@@ -422,32 +458,32 @@ static void secp384k1_modinv32(secp384k1_modinv32_signed30 *x, const secp384k1_m
     int i;
     int32_t zeta = -1;
 
-    /* Do 30 iterations of 30 divsteps each = 900 divsteps. 885 suffices for 384-bit inputs. */
-    for (i = 0; i < 30; ++i) {
+    /* Do 40 iterations of 30 divsteps each = 1200 divsteps. 1180 suffices for 512-bit inputs. */
+    for (i = 0; i < 40; ++i) {
         secp384k1_modinv32_trans2x2 t;
         zeta = secp384k1_modinv32_divsteps_30(zeta, f.v[0], g.v[0], &t);
         secp384k1_modinv32_update_de_30(&d, &e, &t, modinfo);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 13, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 13, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 13, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 13, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
 
         secp384k1_modinv32_update_fg_30(&f, &g, &t);
 
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 13, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 13, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 13, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 13, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
     }
 
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 13, &SECP384K1_SIGNED30_ONE, 0) == 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 13, &SECP384K1_SIGNED30_ONE, -1) == 0 ||
-                 secp384k1_modinv32_mul_cmp_30(&f, 13, &SECP384K1_SIGNED30_ONE, 1) == 0 ||
-                 (secp384k1_modinv32_mul_cmp_30(x, 13, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&d, 13, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&f, 13, &modinfo->modulus, 1) == 0));
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &SECP384K1_SIGNED30_ONE, 0) == 0);
+    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &SECP384K1_SIGNED30_ONE, -1) == 0 ||
+                 secp384k1_modinv32_mul_cmp_30(&f, 18, &SECP384K1_SIGNED30_ONE, 1) == 0 ||
+                 (secp384k1_modinv32_mul_cmp_30(x, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
+                  secp384k1_modinv32_mul_cmp_30(&d, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
+                  secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) == 0));
 
-    secp384k1_modinv32_normalize_30(&d, f.v[12], modinfo);
+    secp384k1_modinv32_normalize_30(&d, f.v[17], modinfo);
     *x = d;
 }
 
@@ -459,7 +495,7 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
 #ifdef VERIFY
     int i = 0;
 #endif
-    int j, len = 13;
+    int j, len = 18;
     int32_t eta = -1;
     int32_t cond, fn, gn;
 
@@ -493,7 +529,7 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
             --len;
         }
 
-        VERIFY_CHECK(++i < 38); /* We should never need more than 38*30 = 1140 >= 1110 divsteps */
+        VERIFY_CHECK(++i < 50); /* We should never need more than 50*30 = 1500 >= 1479 divsteps */
         VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, -1) > 0);
         VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
         VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, -1) > 0);
@@ -503,8 +539,8 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
     VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &SECP384K1_SIGNED30_ONE, 0) == 0);
     VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &SECP384K1_SIGNED30_ONE, -1) == 0 ||
                  secp384k1_modinv32_mul_cmp_30(&f, len, &SECP384K1_SIGNED30_ONE, 1) == 0 ||
-                 (secp384k1_modinv32_mul_cmp_30(x, 13, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&d, 13, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
+                 (secp384k1_modinv32_mul_cmp_30(x, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
+                  secp384k1_modinv32_mul_cmp_30(&d, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
                   secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) == 0));
 
     secp384k1_modinv32_normalize_30(&d, f.v[len - 1], modinfo);
@@ -512,15 +548,15 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
 }
 
 #ifdef VERIFY
-#define JACOBI32_ITERATIONS 38
+#define JACOBI32_ITERATIONS 50
 #else
-#define JACOBI32_ITERATIONS 75
+#define JACOBI32_ITERATIONS 100
 #endif
 
 static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo) {
     secp384k1_modinv32_signed30 f = modinfo->modulus;
     secp384k1_modinv32_signed30 g = *x;
-    int j, len = 13;
+    int j, len = 18;
     int32_t eta = -1;
     int32_t cond, fn, gn;
     int jac = 0;
@@ -528,9 +564,10 @@ static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, co
 
     VERIFY_CHECK(g.v[0] >= 0 && g.v[1] >= 0 && g.v[2] >= 0 && g.v[3] >= 0 && g.v[4] >= 0 &&
                  g.v[5] >= 0 && g.v[6] >= 0 && g.v[7] >= 0 && g.v[8] >= 0 && g.v[9] >= 0 &&
-                 g.v[10] >= 0 && g.v[11] >= 0 && g.v[12] >= 0);
-    VERIFY_CHECK((g.v[0] | g.v[1] | g.v[2] | g.v[3] | g.v[4] | g.v[5] | g.v[6] |
-                  g.v[7] | g.v[8] | g.v[9] | g.v[10] | g.v[11] | g.v[12]) != 0);
+                 g.v[10] >= 0 && g.v[11] >= 0 && g.v[12] >= 0 && g.v[13] >= 0 && g.v[14] >= 0 &&
+                 g.v[15] >= 0 && g.v[16] >= 0 && g.v[17] >= 0);
+    VERIFY_CHECK((g.v[0] | g.v[1] | g.v[2] | g.v[3] | g.v[4] | g.v[5] | g.v[6] | g.v[7] | g.v[8] |
+                  g.v[9] | g.v[10] | g.v[11] | g.v[12] | g.v[13] | g.v[14] | g.v[15] | g.v[16] | g.v[17]) != 0);
 
     for (count = 0; count < JACOBI32_ITERATIONS; ++count) {
         secp384k1_modinv32_trans2x2 t;

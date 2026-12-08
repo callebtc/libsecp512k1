@@ -33,11 +33,11 @@ static void testrand256(unsigned char *b32);
 /** Generate a pseudorandom 32-byte array with long sequences of zero and one bits. */
 static void testrand256_test(unsigned char *b32);
 
-/** Generate a pseudorandom 48-byte array. */
-static void testrand384(unsigned char *b48);
+/** Generate a pseudorandom 64-byte array. */
+static void testrand512(unsigned char *b64);
 
-/** Generate a pseudorandom 48-byte array with long sequences of zero and one bits. */
-static void testrand384_test(unsigned char *b48);
+/** Generate a pseudorandom 64-byte array with long sequences of zero and one bits. */
+static void testrand512_test(unsigned char *b64);
 
 /** Generate pseudorandom bytes with long sequences of zero and one bits. */
 static void testrand_bytes_test(unsigned char *bytes, size_t len);

@@ -18,21 +18,21 @@
 static uint64_t secp384k1_test_state[4];
 
 SECP384K1_INLINE static void testrand_seed(const unsigned char *seed16) {
-    static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '3', '8', '4', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
-    unsigned char out48[48];
-    secp384k1_sha384 hash;
+    static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '5', '1', '2', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
+    unsigned char out64[64];
+    secp384k1_sha512 hash;
     int i;
     const secp384k1_hash_ctx *hash_ctx = &secp384k1_context_static->hash_ctx;
 
-    /* Use SHA384(PREFIX || seed16) as initial state. */
-    secp384k1_sha384_initialize(&hash);
-    secp384k1_sha384_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
-    secp384k1_sha384_write(hash_ctx, &hash, seed16, 16);
-    secp384k1_sha384_finalize(hash_ctx, &hash, out48);
+    /* Use SHA512(PREFIX || seed16) as initial state. */
+    secp384k1_sha512_initialize(&hash);
+    secp384k1_sha512_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
+    secp384k1_sha512_write(hash_ctx, &hash, seed16, 16);
+    secp384k1_sha512_finalize(hash_ctx, &hash, out64);
     for (i = 0; i < 4; ++i) {
         uint64_t s = 0;
         int j;
-        for (j = 0; j < 8; ++j) s = (s << 8) | out48[8*i + j];
+        for (j = 0; j < 8; ++j) s = (s << 8) | out64[8*i + j];
         secp384k1_test_state[i] = s;
     }
 }
@@ -118,24 +118,24 @@ static void testrand256_test(unsigned char *b32) {
     testrand_bytes_test(b32, 32);
 }
 
-static void testrand384(unsigned char *b48) {
+static void testrand512(unsigned char *b64) {
     int i;
-    for (i = 0; i < 6; ++i) {
+    for (i = 0; i < 8; ++i) {
         uint64_t val = testrand64();
-        b48[0] = val;
-        b48[1] = val >> 8;
-        b48[2] = val >> 16;
-        b48[3] = val >> 24;
-        b48[4] = val >> 32;
-        b48[5] = val >> 40;
-        b48[6] = val >> 48;
-        b48[7] = val >> 56;
-        b48 += 8;
+        b64[0] = val;
+        b64[1] = val >> 8;
+        b64[2] = val >> 16;
+        b64[3] = val >> 24;
+        b64[4] = val >> 32;
+        b64[5] = val >> 40;
+        b64[6] = val >> 48;
+        b64[7] = val >> 56;
+        b64 += 8;
     }
 }
 
-static void testrand384_test(unsigned char *b48) {
-    testrand_bytes_test(b48, 48);
+static void testrand512_test(unsigned char *b64) {
+    testrand_bytes_test(b64, 64);
 }
 
 static void testrand_flip(unsigned char *b, size_t len) {

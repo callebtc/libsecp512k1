@@ -26,24 +26,25 @@ static int secp384k1_selftest_memcmp(void) {
     return res != 0;
 }
 
-static int secp384k1_selftest_sha384(secp384k1_sha384_compression_function fn_compression) {
+static int secp384k1_selftest_sha512(secp384k1_sha512_compression_function fn_compression) {
     secp384k1_hash_ctx hash_ctx;
     static const char *input63 = "For this sample, this 63-byte string will be used as input data";
-    static const unsigned char output48[48] = {
-        0x37, 0xb4, 0x9e, 0xf3, 0xd0, 0x8d, 0xe5, 0x3e, 0x9b, 0xd0, 0x18, 0xb0, 0x63, 0x00, 0x67, 0xbd,
-        0x43, 0xd0, 0x9c, 0x42, 0x7d, 0x06, 0xb0, 0x58, 0x12, 0xf4, 0x85, 0x31, 0xbc, 0xe7, 0xd2, 0xa6,
-        0x98, 0xee, 0x2d, 0x1e, 0xd1, 0xff, 0xed, 0x46, 0xfd, 0x4c, 0x3b, 0x9f, 0x38, 0xa8, 0xa5, 0x57,
+    static const unsigned char output64[64] = {
+        0xb3, 0xde, 0x4a, 0xfb, 0xc5, 0x16, 0xd2, 0x47, 0x8f, 0xe9, 0xb5, 0x18, 0xd0, 0x63, 0xbd, 0xa6,
+        0xc8, 0xdd, 0x65, 0xfc, 0x38, 0x40, 0x2d, 0xd8, 0x1d, 0x1e, 0xb7, 0x36, 0x4e, 0x72, 0xfb, 0x6e,
+        0x66, 0x63, 0xcf, 0x6d, 0x27, 0x71, 0xc8, 0xf5, 0xa6, 0xda, 0x09, 0x60, 0x17, 0x12, 0xfb, 0x3d,
+        0x2a, 0x36, 0xc6, 0xff, 0xea, 0x3e, 0x28, 0xb0, 0x81, 0x8b, 0x05, 0xb0, 0xa8, 0x66, 0x07, 0x66,
     };
-    unsigned char out[48];
-    secp384k1_sha384 hasher;
-    secp384k1_sha384_initialize(&hasher);
-    hash_ctx.fn_sha384_compression = fn_compression;
-    secp384k1_sha384_write(&hash_ctx, &hasher, (const unsigned char*)input63, 63);
-    secp384k1_sha384_finalize(&hash_ctx, &hasher, out);
-    if (memcmp(out, output48, 48) != 0) {
+    unsigned char out[64];
+    secp384k1_sha512 hasher;
+    secp384k1_sha512_initialize(&hasher);
+    hash_ctx.fn_sha512_compression = fn_compression;
+    secp384k1_sha512_write(&hash_ctx, &hasher, (const unsigned char*)input63, 63);
+    secp384k1_sha512_finalize(&hash_ctx, &hasher, out);
+    if (memcmp(out, output64, 64) != 0) {
         return 0;
     }
-    if (fn_compression != secp384k1_sha384_transform && !secp384k1_sha384_smoke_test(fn_compression)) {
+    if (fn_compression != secp384k1_sha512_transform && !secp384k1_sha512_smoke_test(fn_compression)) {
         return 0;
     }
     return 1;
@@ -51,8 +52,8 @@ static int secp384k1_selftest_sha384(secp384k1_sha384_compression_function fn_co
 
 static int secp384k1_selftest_passes(void) {
     return secp384k1_selftest_memcmp()
-        /* Use default sha384 compression */
-        && secp384k1_selftest_sha384(secp384k1_sha384_transform);
+        /* Use default sha512 compression */
+        && secp384k1_selftest_sha512(secp384k1_sha512_transform);
 }
 
 #endif /* SECP384K1_SELFTEST_H */
