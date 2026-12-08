@@ -30,7 +30,7 @@ static void secp384k1_ecmult_gen_compute_table(secp384k1_ge_storage* table, cons
     /* u is the running power of two times gen we're working with, initially gen/2. */
     secp384k1_scalar_half(&half, &secp384k1_scalar_one);
     secp384k1_gej_set_infinity(&u);
-    for (i = 383; i >= 0; --i) {
+    for (i = 511; i >= 0; --i) {
         /* Use a very simple multiplication ladder to avoid dependency on ecmult. */
         secp384k1_gej_double_var(&u, &u, NULL);
         if (secp384k1_scalar_get_bits_limb32(&half, i, 1)) {

@@ -33,17 +33,17 @@ static void secp384k1_ecmult_compute_table(secp384k1_ge_storage* table, int wind
     }
 }
 
-/* Like secp384k1_ecmult_compute_table, but one for both gen and gen*2^192. */
-static void secp384k1_ecmult_compute_two_tables(secp384k1_ge_storage* table, secp384k1_ge_storage* table_192, int window_g, const secp384k1_ge* gen) {
+/* Like secp384k1_ecmult_compute_table, but one for both gen and gen*2^256. */
+static void secp384k1_ecmult_compute_two_tables(secp384k1_ge_storage* table, secp384k1_ge_storage* table_256, int window_g, const secp384k1_ge* gen) {
     secp384k1_gej gj;
     int i;
 
     secp384k1_gej_set_ge(&gj, gen);
     secp384k1_ecmult_compute_table(table, window_g, &gj);
-    for (i = 0; i < 192; ++i) {
+    for (i = 0; i < 256; ++i) {
         secp384k1_gej_double_var(&gj, &gj, NULL);
     }
-    secp384k1_ecmult_compute_table(table_192, window_g, &gj);
+    secp384k1_ecmult_compute_table(table_256, window_g, &gj);
 }
 
 #endif /* SECP384K1_ECMULT_COMPUTE_TABLE_IMPL_H */

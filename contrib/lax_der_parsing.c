@@ -12,7 +12,7 @@ int ecdsa_signature_parse_der_lax(const secp384k1_context* ctx, secp384k1_ecdsa_
     size_t rpos, rlen, spos, slen;
     size_t pos = 0;
     size_t lenbyte;
-    unsigned char tmpsig[96] = {0};
+    unsigned char tmpsig[128] = {0};
     int overflow = 0;
 
     /* Hack to initialize sig with a correctly-parsed but invalid signature. */
@@ -118,10 +118,10 @@ int ecdsa_signature_parse_der_lax(const secp384k1_context* ctx, secp384k1_ecdsa_
         rpos++;
     }
     /* Copy R value */
-    if (rlen > 48) {
+    if (rlen > 64) {
         overflow = 1;
     } else if (rlen) {
-        memcpy(tmpsig + 48 - rlen, input + rpos, rlen);
+        memcpy(tmpsig + 64 - rlen, input + rpos, rlen);
     }
 
     /* Ignore leading zeroes in S */
@@ -130,17 +130,17 @@ int ecdsa_signature_parse_der_lax(const secp384k1_context* ctx, secp384k1_ecdsa_
         spos++;
     }
     /* Copy S value */
-    if (slen > 48) {
+    if (slen > 64) {
         overflow = 1;
     } else if (slen) {
-        memcpy(tmpsig + 96 - slen, input + spos, slen);
+        memcpy(tmpsig + 128 - slen, input + spos, slen);
     }
 
     if (!overflow) {
         overflow = !secp384k1_ecdsa_signature_parse_compact(ctx, sig, tmpsig);
     }
     if (overflow) {
-        memset(tmpsig, 0, 96);
+        memset(tmpsig, 0, 128);
         secp384k1_ecdsa_signature_parse_compact(ctx, sig, tmpsig);
     }
     return 1;

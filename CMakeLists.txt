@@ -73,22 +73,22 @@ target_compile_definitions(secp384k1_common INTERFACE
   ECMULT_WINDOW_SIZE=${SECP384K1_ECMULT_WINDOW_SIZE}
 )
 
-set(SECP384K1_ECMULT_GEN_KB 192 CACHE STRING "The size of the precomputed table for signing in multiples of 1024 bytes (on typical platforms). Larger values result in possibly better signing or key generation performance at the cost of a larger table. Valid choices are 3, 33, 192. The default value is a reasonable setting for desktop machines (currently 192). [default=192]")
-set_property(CACHE SECP384K1_ECMULT_GEN_KB PROPERTY STRINGS 3 33 192)
+set(SECP384K1_ECMULT_GEN_KB 344 CACHE STRING "The size of the precomputed table for signing in multiples of 1024 bytes (on typical platforms). Larger values result in possibly better signing or key generation performance at the cost of a larger table. Valid choices are 4, 44, 344. The default value is a reasonable setting for desktop machines (currently 344). [default=344]")
+set_property(CACHE SECP384K1_ECMULT_GEN_KB PROPERTY STRINGS 4 44 344)
 check_string_option_value(SECP384K1_ECMULT_GEN_KB)
-if(SECP384K1_ECMULT_GEN_KB EQUAL 3)
+if(SECP384K1_ECMULT_GEN_KB EQUAL 4)
   target_compile_definitions(secp384k1_common INTERFACE
     COMB_BLOCKS=2
     COMB_TEETH=5
   )
-elseif(SECP384K1_ECMULT_GEN_KB EQUAL 33)
+elseif(SECP384K1_ECMULT_GEN_KB EQUAL 44)
   target_compile_definitions(secp384k1_common INTERFACE
     COMB_BLOCKS=11
     COMB_TEETH=6
   )
-elseif(SECP384K1_ECMULT_GEN_KB EQUAL 192)
+elseif(SECP384K1_ECMULT_GEN_KB EQUAL 344)
   target_compile_definitions(secp384k1_common INTERFACE
-    COMB_BLOCKS=64
+    COMB_BLOCKS=86
     COMB_TEETH=6
   )
 endif()

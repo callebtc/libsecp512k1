@@ -20,19 +20,17 @@ extern "C" {
 #        define WINDOW_G 3
 #    elif EXHAUSTIVE_TEST_ORDER == 13
 #        define WINDOW_G 4
-#    elif EXHAUSTIVE_TEST_ORDER == 37
-#        define WINDOW_G 6
-#    elif EXHAUSTIVE_TEST_ORDER == 751
-#        define WINDOW_G 10
+#    elif EXHAUSTIVE_TEST_ORDER == 271
+#        define WINDOW_G 9
 #    else
 #        error No known generator for the specified exhaustive test group order.
 #    endif
 static secp384k1_ge_storage secp384k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-static secp384k1_ge_storage secp384k1_pre_g_192[ECMULT_TABLE_SIZE(WINDOW_G)];
+static secp384k1_ge_storage secp384k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
 #else /* !defined(EXHAUSTIVE_TEST_ORDER) */
 #    define WINDOW_G ECMULT_WINDOW_SIZE
 SECP384K1_LOCAL_VAR const secp384k1_ge_storage secp384k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-SECP384K1_LOCAL_VAR const secp384k1_ge_storage secp384k1_pre_g_192[ECMULT_TABLE_SIZE(WINDOW_G)];
+SECP384K1_LOCAL_VAR const secp384k1_ge_storage secp384k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
 #endif /* defined(EXHAUSTIVE_TEST_ORDER) */
 
 #ifdef __cplusplus

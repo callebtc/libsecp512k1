@@ -212,19 +212,19 @@ AC_ARG_WITH([test-override-wide-multiply], [] ,[set_widemul=$withval], [set_wide
 AC_ARG_WITH([ecmult-window], [AS_HELP_STRING([--with-ecmult-window=SIZE],
 [window size for ecmult precomputation for verification, specified as integer in range [2..24].]
 [Larger values result in possibly better performance at the cost of an exponentially larger precomputed table.]
-[The table will store 2^(SIZE-1) * 96 bytes of data but can be larger in memory due to platform-specific padding and alignment.]
+[The table will store 2^(SIZE-1) * 128 bytes of data but can be larger in memory due to platform-specific padding and alignment.]
 [A window size larger than 15 will require you delete the prebuilt precomputed_ecmult.c file so that it can be rebuilt.]
 [For very large window sizes, use "make -j 1" to reduce memory use during compilation.]
 [The default value is a reasonable setting for desktop machines (currently 15). [default=15]]
 )],
 [set_ecmult_window=$withval], [set_ecmult_window=15])
 
-AC_ARG_WITH([ecmult-gen-kb], [AS_HELP_STRING([--with-ecmult-gen-kb=3|33|192],
+AC_ARG_WITH([ecmult-gen-kb], [AS_HELP_STRING([--with-ecmult-gen-kb=4|44|344],
 [The size of the precomputed table for signing in multiples of 1024 bytes (on typical platforms).]
 [Larger values result in possibly better signing/keygeneration performance at the cost of a larger table.]
-[The default value is a reasonable setting for desktop machines (currently 192). [default=192]]
+[The default value is a reasonable setting for desktop machines (currently 344). [default=344]]
 )],
-[set_ecmult_gen_kb=$withval], [set_ecmult_gen_kb=192])
+[set_ecmult_gen_kb=$withval], [set_ecmult_gen_kb=344])
 
 AC_ARG_WITH([valgrind], [AS_HELP_STRING([--with-valgrind=yes|no|auto],
 [Build with extra checks for running inside Valgrind [default=auto]]
@@ -318,17 +318,17 @@ case $set_ecmult_window in
 esac
 
 case $set_ecmult_gen_kb in
-3)
+4)
   SECP_CONFIG_DEFINES="$SECP_CONFIG_DEFINES -DCOMB_BLOCKS=2 -DCOMB_TEETH=5"
   ;;
-33)
+44)
   SECP_CONFIG_DEFINES="$SECP_CONFIG_DEFINES -DCOMB_BLOCKS=11 -DCOMB_TEETH=6"
   ;;
-192)
-  SECP_CONFIG_DEFINES="$SECP_CONFIG_DEFINES -DCOMB_BLOCKS=64 -DCOMB_TEETH=6"
+344)
+  SECP_CONFIG_DEFINES="$SECP_CONFIG_DEFINES -DCOMB_BLOCKS=86 -DCOMB_TEETH=6"
   ;;
 *)
-  AC_MSG_ERROR(['ecmult gen table size not 3, 33 or 192'])
+  AC_MSG_ERROR(['ecmult gen table size not 4, 44 or 344'])
   ;;
 esac
 

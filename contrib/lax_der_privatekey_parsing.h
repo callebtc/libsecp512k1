@@ -21,7 +21,7 @@
  *
  * These functions are meant for compatibility with applications
  * that require BER encoded keys. When working with secp384k1-specific
- * code, the simple 32-byte private keys normally used by the
+ * code, the simple 64-byte private keys normally used by the
  * library are sufficient.
  */
 
@@ -45,16 +45,16 @@ extern "C" {
  *  Returns: 1 if the private key was valid.
  *  Args: ctx:        pointer to a context object (not secp384k1_context_static).
  *  Out: privkey:     pointer to an array for storing the private key in BER.
- *                    Should have space for 391 bytes, and cannot be NULL.
+ *                    Should have space for 508 bytes, and cannot be NULL.
  *       privkeylen:  Pointer to an int where the length of the private key in
  *                    privkey will be stored.
- *  In:  seckey:      pointer to a 48-byte secret key to export.
+ *  In:  seckey:      pointer to a 64-byte secret key to export.
  *       compressed:  1 if the key should be exported in
  *                    compressed format, 0 otherwise
  *
  *  This function is purely meant for compatibility with applications that
  *  require BER encoded keys. When working with secp384k1-specific code, the
- *  simple 48-byte private keys are sufficient.
+ *  simple 64-byte private keys are sufficient.
  *
  *  Note that this function does not guarantee correct DER output. It is
  *  guaranteed to be parsable by secp384k1_ec_privkey_import_der
@@ -70,7 +70,7 @@ SECP384K1_WARN_UNUSED_RESULT int ec_privkey_export_der(
 /** Import a private key in DER format.
  * Returns: 1 if a private key was extracted.
  * Args: ctx:        pointer to a context object (cannot be NULL).
- * Out:  seckey:     pointer to a 48-byte array for storing the private key.
+ * Out:  seckey:     pointer to a 64-byte array for storing the private key.
  *                   (cannot be NULL).
  * In:   privkey:    pointer to a private key in DER format (cannot be NULL).
  *       privkeylen: length of the DER private key pointed to be privkey.

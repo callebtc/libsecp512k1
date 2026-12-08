@@ -10,7 +10,7 @@
 #include "field.h"
 
 /** A group element in affine coordinates on the secp384k1 curve,
- *  or occasionally on an isomorphic curve of the form y^2 = x^3 + 10*t^6.
+ *  or occasionally on an isomorphic curve of the form y^2 = x^3 + 3*t^6.
  *  Note: For exhaustive test mode, secp384k1 is replaced by a small subgroup of a different curve.
  */
 typedef struct {
@@ -19,7 +19,7 @@ typedef struct {
     int infinity; /* whether this represents the point at infinity */
 } secp384k1_ge;
 
-#define SECP384K1_GE_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11) {SECP384K1_FE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11)), SECP384K1_FE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11)), 0}
+#define SECP384K1_GE_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15) {SECP384K1_FE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11),(x12),(x13),(x14),(x15)), SECP384K1_FE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11),(y12),(y13),(y14),(y15)), 0}
 
 /** A group element of the secp384k1 curve, in jacobian coordinates.
  *  Note: For exhastive test mode, secp384k1 is replaced by a small subgroup of a different curve.
@@ -31,15 +31,15 @@ typedef struct {
     int infinity; /* whether this represents the point at infinity */
 } secp384k1_gej;
 
-#define SECP384K1_GEJ_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11) {SECP384K1_FE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11)), SECP384K1_FE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11)), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), 0}
-#define SECP384K1_GEJ_CONST_INFINITY {SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 1}
+#define SECP384K1_GEJ_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15) {SECP384K1_FE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11),(x12),(x13),(x14),(x15)), SECP384K1_FE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11),(y12),(y13),(y14),(y15)), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), 0}
+#define SECP384K1_GEJ_CONST_INFINITY {SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 1}
 
 typedef struct {
     secp384k1_fe_storage x;
     secp384k1_fe_storage y;
 } secp384k1_ge_storage;
 
-#define SECP384K1_GE_STORAGE_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11) {SECP384K1_FE_STORAGE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11)), SECP384K1_FE_STORAGE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11))}
+#define SECP384K1_GE_STORAGE_CONST(x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15) {SECP384K1_FE_STORAGE_CONST((x0),(x1),(x2),(x3),(x4),(x5),(x6),(x7),(x8),(x9),(x10),(x11),(x12),(x13),(x14),(x15)), SECP384K1_FE_STORAGE_CONST((y0),(y1),(y2),(y3),(y4),(y5),(y6),(y7),(y8),(y9),(y10),(y11),(y12),(y13),(y14),(y15))}
 
 #define SECP384K1_GE_STORAGE_CONST_GET(t) SECP384K1_FE_STORAGE_CONST_GET(t.x), SECP384K1_FE_STORAGE_CONST_GET(t.y)
 
@@ -188,45 +188,45 @@ static void secp384k1_ge_storage_cmov(secp384k1_ge_storage *r, const secp384k1_g
 /** Rescale a jacobian point by b which must be non-zero. Constant-time. */
 static void secp384k1_gej_rescale(secp384k1_gej *r, const secp384k1_fe *b);
 
-/** Convert a group element that is not infinity to a 96-byte array. The output
+/** Convert a group element that is not infinity to a 128-byte array. The output
  *  array is platform-dependent. */
 static void secp384k1_ge_to_bytes(unsigned char *buf, const secp384k1_ge *a);
 
-/** Convert a 96-byte array into group element. This function assumes that the
+/** Convert a 128-byte array into group element. This function assumes that the
  *  provided buffer correctly encodes a group element. */
 static void secp384k1_ge_from_bytes(secp384k1_ge *r, const unsigned char *buf);
 
-/** Convert a group element (that is allowed to be infinity) to a 96-byte
+/** Convert a group element (that is allowed to be infinity) to a 128-byte
  *  array. The output array is platform-dependent. */
 static void secp384k1_ge_to_bytes_ext(unsigned char *data, const secp384k1_ge *ge);
 
-/** Convert a 96-byte array into a group element. This function assumes that the
+/** Convert a 128-byte array into a group element. This function assumes that the
  *  provided buffer is the output of secp384k1_ge_to_bytes_ext. */
 static void secp384k1_ge_from_bytes_ext(secp384k1_ge *ge, const unsigned char *data);
 
-/** Parse a group element from a 49-byte compressed public key (prefix byte is 0x02 or 0x03). */
-static int secp384k1_ge_parse49(secp384k1_ge *elem, const unsigned char *pub);
+/** Parse a group element from a 65-byte compressed public key (prefix byte is 0x02 or 0x03). */
+static int secp384k1_ge_parse65(secp384k1_ge *elem, const unsigned char *pub);
 
-/** Parse a group element from a 97-byte uncompressed public key (prefix byte is 0x04). */
-static int secp384k1_ge_parse97(secp384k1_ge *elem, const unsigned char *pub);
+/** Parse a group element from a 129-byte uncompressed public key (prefix byte is 0x04). */
+static int secp384k1_ge_parse129(secp384k1_ge *elem, const unsigned char *pub);
 
-/** Parse a group element from a 97-byte uncompressed or hybrid public key (prefix byte is 0x04, 0x06 or 0x07).
+/** Parse a group element from a 129-byte uncompressed or hybrid public key (prefix byte is 0x04, 0x06 or 0x07).
  *  Only intended for legacy public APIs that must accept hybrid keys. */
-static int secp384k1_ge_parse_with_hybrid97(secp384k1_ge *elem, const unsigned char *pub);
+static int secp384k1_ge_parse_with_hybrid129(secp384k1_ge *elem, const unsigned char *pub);
 
-/** Serialize a group element (that is not allowed to be infinity) to a compressed public key (49 bytes). */
-static void secp384k1_ge_serialize49(secp384k1_ge *elem, unsigned char *pub49);
+/** Serialize a group element (that is not allowed to be infinity) to a compressed public key (65 bytes). */
+static void secp384k1_ge_serialize65(secp384k1_ge *elem, unsigned char *pub65);
 
-/** Serialize a group element (that is not allowed to be infinity) to an uncompressed public key (97 bytes). */
-static void secp384k1_ge_serialize97(secp384k1_ge *elem, unsigned char *pub97);
+/** Serialize a group element (that is not allowed to be infinity) to an uncompressed public key (129 bytes). */
+static void secp384k1_ge_serialize129(secp384k1_ge *elem, unsigned char *pub129);
 
-/** Outputs 49 zero bytes if the given group element is the point at infinity and
+/** Outputs 65 zero bytes if the given group element is the point at infinity and
  *  otherwise outputs the compressed serialization */
-static void secp384k1_ge_serialize_ext49(unsigned char *out49, secp384k1_ge *ge);
+static void secp384k1_ge_serialize_ext65(unsigned char *out65, secp384k1_ge *ge);
 
 /** Outputs the point at infinity if the given byte array is all zero, otherwise
  *  attempts to parse compressed point serialization. */
-static int secp384k1_ge_parse_ext49(secp384k1_ge *ge, const unsigned char *in49);
+static int secp384k1_ge_parse_ext65(secp384k1_ge *ge, const unsigned char *in65);
 
 /** Determine if a point (which is assumed to be on the curve) is in the correct (sub)group of the curve.
  *

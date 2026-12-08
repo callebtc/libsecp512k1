@@ -48,12 +48,8 @@
 #    define COMB_RANGE 4
 #    define COMB_BLOCKS 1
 #    define COMB_TEETH 2
-#  elif EXHAUSTIVE_TEST_ORDER == 37
-#    define COMB_RANGE 6
-#    define COMB_BLOCKS 1
-#    define COMB_TEETH 3
-#  elif EXHAUSTIVE_TEST_ORDER == 751
-#    define COMB_RANGE 10
+#  elif EXHAUSTIVE_TEST_ORDER == 271
+#    define COMB_RANGE 9
 #    define COMB_BLOCKS 2
 #    define COMB_TEETH 3
 #  else
@@ -63,10 +59,10 @@
 #    error "COMB_RANGE != ceil(log2(EXHAUSTIVE_TEST_ORDER+1))"
 #  endif
 #else /* !defined(EXHAUSTIVE_TEST_ORDER) */
-#  define COMB_RANGE 384
+#  define COMB_RANGE 512
 #endif /* defined(EXHAUSTIVE_TEST_ORDER) */
 
-/* Use (11, 6) as default configuration, which results in a 33 kB table. */
+/* Use (11, 6) as default configuration, which results in a 44 kB table. */
 #ifndef COMB_BLOCKS
 #  define COMB_BLOCKS 11
 #  ifdef DEBUG_CONFIG
@@ -102,13 +98,13 @@
 #endif
 
 /* These last 2 checks are not strictly required, but prevent gratuitously inefficient
- * configurations. Note that they compare with 384 rather than COMB_RANGE, so they do
+ * configurations. Note that they compare with 512 rather than COMB_RANGE, so they do
  * permit somewhat excessive values for the exhaustive test case, where testing with
  * suboptimal parameters may be desirable. */
-#if (COMB_BLOCKS - 1) * COMB_TEETH * COMB_SPACING >= 384
+#if (COMB_BLOCKS - 1) * COMB_TEETH * COMB_SPACING >= 512
 #  error "COMB_BLOCKS can be reduced"
 #endif
-#if COMB_BLOCKS * (COMB_TEETH - 1) * COMB_SPACING >= 384
+#if COMB_BLOCKS * (COMB_TEETH - 1) * COMB_SPACING >= 512
 #  error "COMB_TEETH can be reduced"
 #endif
 
@@ -144,6 +140,6 @@ static void secp384k1_ecmult_gen_context_clear(secp384k1_ecmult_gen_context *ecm
 static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_gej *r, const secp384k1_scalar *a);
 static void secp384k1_ecmult_gen_ge(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_ge *r, const secp384k1_scalar *a);
 
-static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed48);
+static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed64);
 
 #endif /* SECP384K1_ECMULT_GEN_H */

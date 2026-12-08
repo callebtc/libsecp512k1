@@ -11,30 +11,32 @@
 #include "testrand.h"
 #include "util.h"
 
-/* Helper for when we need to check that the ctx-provided sha384 compression was called */
-#define DEFINE_SHA384_TRANSFORM_PROBE(name)                                     \
+/* Helper for when we need to check that the ctx-provided sha512 compression was called */
+#define DEFINE_SHA512_TRANSFORM_PROBE(name)                                     \
     static int name##_called = 0;                                               \
     static void name(uint64_t *s, const unsigned char *msg, size_t rounds) {    \
         name##_called = 1;                                                      \
-        secp384k1_sha384_transform(s, msg, rounds);                             \
+        secp384k1_sha512_transform(s, msg, rounds);                             \
         s[0] ^= 0xdeadbeefULL; /* intentional perturbation for testing */       \
     }
 
-/* group order of the secp384k1 curve in 48-byte big endian representation */
-static const unsigned char secp384k1_group_order_bytes[48] = {
+/* group order of the secp512k1 curve in 64-byte big endian representation */
+static const unsigned char secp384k1_group_order_bytes[64] = {
+    0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfe,
-    0x86, 0xe7, 0x34, 0x71, 0x8d, 0x05, 0x7d, 0x60,
-    0x8e, 0x67, 0x11, 0x61, 0x94, 0x96, 0xb4, 0x99,
-    0x3b, 0x7d, 0xdd, 0xc7, 0x1b, 0x3d, 0x14, 0x67
+    0x1b, 0x15, 0xe6, 0xd4, 0x15, 0x34, 0x9d, 0x8b,
+    0x21, 0x1d, 0x44, 0x26, 0x11, 0x3d, 0x4d, 0x10,
+    0x35, 0x16, 0x74, 0xf7, 0x9d, 0x68, 0x49, 0xb3,
+    0xff, 0xe1, 0x47, 0xda, 0xf2, 0x63, 0x79, 0x09
 };
 
 static void testutil_random_fe(secp384k1_fe *x) {
-    unsigned char bin[48];
+    unsigned char bin[64];
     do {
-        testrand384(bin);
-        if (secp384k1_fe_set_b48_limit(x, bin)) {
+        testrand512(bin);
+        if (secp384k1_fe_set_b64_limit(x, bin)) {
             return;
         }
     } while(1);
@@ -63,10 +65,10 @@ static void testutil_random_fe_magnitude(secp384k1_fe *fe, int m) {
 }
 
 static void testutil_random_fe_test(secp384k1_fe *x) {
-    unsigned char bin[48];
+    unsigned char bin[64];
     do {
-        testrand384_test(bin);
-        if (secp384k1_fe_set_b48_limit(x, bin)) {
+        testrand512_test(bin);
+        if (secp384k1_fe_set_b64_limit(x, bin)) {
             return;
         }
     } while(1);
@@ -130,10 +132,10 @@ static void testutil_random_pubkey_test(secp384k1_pubkey *pk) {
 
 static void testutil_random_scalar_order_test(secp384k1_scalar *num) {
     do {
-        unsigned char b48[48];
+        unsigned char b64[64];
         int overflow = 0;
-        testrand384_test(b48);
-        secp384k1_scalar_set_b48(num, b48, &overflow);
+        testrand512_test(b64);
+        secp384k1_scalar_set_b64(num, b64, &overflow);
         if (overflow || secp384k1_scalar_is_zero(num)) {
             continue;
         }
@@ -143,10 +145,10 @@ static void testutil_random_scalar_order_test(secp384k1_scalar *num) {
 
 static void testutil_random_scalar_order(secp384k1_scalar *num) {
     do {
-        unsigned char b48[48];
+        unsigned char b64[64];
         int overflow = 0;
-        testrand384(b48);
-        secp384k1_scalar_set_b48(num, b48, &overflow);
+        testrand512(b64);
+        secp384k1_scalar_set_b64(num, b64, &overflow);
         if (overflow || secp384k1_scalar_is_zero(num)) {
             continue;
         }
@@ -154,10 +156,10 @@ static void testutil_random_scalar_order(secp384k1_scalar *num) {
     } while(1);
 }
 
-static void testutil_random_scalar_order_b48(unsigned char *b48) {
+static void testutil_random_scalar_order_b64(unsigned char *b64) {
     secp384k1_scalar num;
     testutil_random_scalar_order(&num);
-    secp384k1_scalar_get_b48(b48, &num);
+    secp384k1_scalar_get_b64(b64, &num);
 }
 
 #endif /* SECP384K1_TESTUTIL_H */

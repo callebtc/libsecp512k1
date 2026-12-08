@@ -15,22 +15,24 @@
 #include "ecmult_gen.h"
 #include "ecdsa.h"
 
-/** Group order for secp384k1:
- *  0xfffffffffffffffffffffffffffffffffffffffffffffffe86e734718d057d608e6711619496b4993b7dddc71b3d1467
+/** Group order for secp512k1:
+ *  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1b15e6d415349d8b211d4426113d4d10351674f79d6849b3ffe147daf2637909
  */
 static const secp384k1_fe secp384k1_ecdsa_const_order_as_fe = SECP384K1_FE_CONST(
     0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
-    0xffffffffUL, 0xfffffffeUL, 0x86e73471UL, 0x8d057d60UL,
-    0x8e671161UL, 0x9496b499UL, 0x3b7dddc7UL, 0x1b3d1467UL
+    0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
+    0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
+    0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637909UL
 );
 
-/** Difference between field and order (p - n) for secp384k1:
- *  0x17918cb8e72fa829f7198ee9e6b694b66c4822238e33e83e4
+/** Difference between field and order (p - n) for secp512k1:
+ *  0x1e4ea192beacb6274dee2bbd9eec2b2efcae98b086297b64c001eb82506bba2d2
  */
 static const secp384k1_fe secp384k1_ecdsa_const_p_minus_order = SECP384K1_FE_CONST(
     0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL,
-    0x00000000UL, 0x00000001UL, 0x7918cb8eUL, 0x72fa829fUL,
-    0x7198ee9eUL, 0x6b694b66UL, 0xc4822238UL, 0xe33e83e4UL
+    0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL,
+    0xe4ea192bUL, 0xeacb6274UL, 0xdee2bbd9UL, 0xeec2b2efUL,
+    0xcae98b08UL, 0x6297b64cUL, 0x001eb825UL, 0x06bba2d2UL
 );
 
 static int secp384k1_der_read_len(size_t *len, const unsigned char **sigp, const unsigned char *sigend) {
@@ -89,7 +91,7 @@ static int secp384k1_der_read_len(size_t *len, const unsigned char **sigp, const
 
 static int secp384k1_der_parse_integer(secp384k1_scalar *r, const unsigned char **sig, const unsigned char *sigend) {
     int overflow = 0;
-    unsigned char ra[48] = {0};
+    unsigned char ra[64] = {0};
     size_t rlen;
 
     if (*sig == sigend || **sig != 0x02) {
@@ -124,12 +126,12 @@ static int secp384k1_der_parse_integer(secp384k1_scalar *r, const unsigned char 
         rlen--;
         (*sig)++;
     }
-    if (rlen > 48) {
+    if (rlen > 64) {
         overflow = 1;
     }
     if (!overflow) {
-        if (rlen) memcpy(ra + 48 - rlen, *sig, rlen);
-        secp384k1_scalar_set_b48(r, ra, &overflow);
+        if (rlen) memcpy(ra + 64 - rlen, *sig, rlen);
+        secp384k1_scalar_set_b64(r, ra, &overflow);
     }
     if (overflow) {
         secp384k1_scalar_set_int(r, 0);
@@ -169,31 +171,39 @@ static int secp384k1_ecdsa_sig_parse(secp384k1_scalar *rr, secp384k1_scalar *rs,
 }
 
 static int secp384k1_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const secp384k1_scalar* ar, const secp384k1_scalar* as) {
-    unsigned char r[49] = {0}, s[49] = {0};
+    unsigned char r[65] = {0}, s[65] = {0};
     unsigned char *rp = r, *sp = s;
-    size_t lenR = 49, lenS = 49;
-    secp384k1_scalar_get_b48(&r[1], ar);
-    secp384k1_scalar_get_b48(&s[1], as);
+    size_t lenR = 65, lenS = 65;
+    size_t seqlen, hdrlen;
+    secp384k1_scalar_get_b64(&r[1], ar);
+    secp384k1_scalar_get_b64(&s[1], as);
     while (lenR > 1 && rp[0] == 0 && rp[1] < 0x80) { lenR--; rp++; }
     while (lenS > 1 && sp[0] == 0 && sp[1] < 0x80) { lenS--; sp++; }
-    if (*size < 6+lenS+lenR) {
-        *size = 6 + lenS + lenR;
+    seqlen = 4 + lenS + lenR;
+    hdrlen = (seqlen < 0x80) ? 2 : 3;
+    if (*size < hdrlen + seqlen) {
+        *size = hdrlen + seqlen;
         return 0;
     }
-    *size = 6 + lenS + lenR;
+    *size = hdrlen + seqlen;
     sig[0] = 0x30;
-    sig[1] = 4 + lenS + lenR;
-    sig[2] = 0x02;
-    sig[3] = lenR;
-    memcpy(sig+4, rp, lenR);
-    sig[4+lenR] = 0x02;
-    sig[5+lenR] = lenS;
-    memcpy(sig+lenR+6, sp, lenS);
+    if (seqlen < 0x80) {
+        sig[1] = seqlen;
+    } else {
+        sig[1] = 0x81;
+        sig[2] = seqlen;
+    }
+    sig[hdrlen] = 0x02;
+    sig[hdrlen + 1] = lenR;
+    memcpy(sig + hdrlen + 2, rp, lenR);
+    sig[hdrlen + 2 + lenR] = 0x02;
+    sig[hdrlen + 3 + lenR] = lenS;
+    memcpy(sig + hdrlen + 4 + lenR, sp, lenS);
     return 1;
 }
 
 static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp384k1_scalar *sigs, const secp384k1_ge *pubkey, const secp384k1_scalar *message) {
-    unsigned char c[48];
+    unsigned char c[64];
     secp384k1_scalar sn, u1, u2;
 #if !defined(EXHAUSTIVE_TEST_ORDER)
     int range;
@@ -222,15 +232,15 @@ static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp38
     secp384k1_ge_set_gej(&pr_ge, &pr);
     secp384k1_fe_normalize(&pr_ge.x);
 
-    secp384k1_fe_get_b48(c, &pr_ge.x);
-    secp384k1_scalar_set_b48(&computed_r, c, NULL);
+    secp384k1_fe_get_b64(c, &pr_ge.x);
+    secp384k1_scalar_set_b64(&computed_r, c, NULL);
     return secp384k1_scalar_eq(sigr, &computed_r);
 }
 #else
 
     /* Interpret sigr as a field element xr  */
-    secp384k1_scalar_get_b48(c, sigr);
-    range = secp384k1_fe_set_b48_limit(&xr, c);
+    secp384k1_scalar_get_b64(c, sigr);
+    range = secp384k1_fe_set_b64_limit(&xr, c);
 #ifdef VERIFY
     /* We know that c is in range; it comes from a scalar. */
     VERIFY_CHECK(range);
@@ -278,7 +288,7 @@ static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp38
 }
 
 static int secp384k1_ecdsa_sig_sign(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_scalar *sigr, secp384k1_scalar *sigs, const secp384k1_scalar *seckey, const secp384k1_scalar *message, const secp384k1_scalar *nonce, int *recid) {
-    unsigned char b[48];
+    unsigned char b[64];
     secp384k1_ge r;
     secp384k1_scalar n;
     int overflow = 0;
@@ -287,11 +297,11 @@ static int secp384k1_ecdsa_sig_sign(const secp384k1_ecmult_gen_context *ecmult_g
     secp384k1_ecmult_gen_ge(ecmult_gen_ctx, &r, nonce);
     secp384k1_fe_normalize(&r.x);
     secp384k1_fe_normalize(&r.y);
-    secp384k1_fe_get_b48(b, &r.x);
-    secp384k1_scalar_set_b48(sigr, b, &overflow);
+    secp384k1_fe_get_b64(b, &r.x);
+    secp384k1_scalar_set_b64(sigr, b, &overflow);
     if (recid) {
         /* The overflow condition is cryptographically unreachable as hitting it requires finding the discrete log
-         * of some P where P.x >= order, and only 1 in about 2^191 points meet this criteria.
+         * of some P where P.x >= order, and only 1 in about 2^255 points meet this criteria.
          */
         *recid = (overflow << 1) | secp384k1_fe_is_odd(&r.y);
     }

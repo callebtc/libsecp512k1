@@ -16,10 +16,8 @@
 /* We need 2^ECMULT_CONST_GROUP_SIZE - 1 to be less than EXHAUSTIVE_TEST_ORDER, because
  * the tables cannot have infinities in them (this breaks the effective-affine technique's
  * z-ratio tracking) */
-#  if EXHAUSTIVE_TEST_ORDER == 751
+#  if EXHAUSTIVE_TEST_ORDER == 271
 #    define ECMULT_CONST_GROUP_SIZE 6
-#  elif EXHAUSTIVE_TEST_ORDER == 37
-#    define ECMULT_CONST_GROUP_SIZE 5
 #  elif EXHAUSTIVE_TEST_ORDER == 13
 #    define ECMULT_CONST_GROUP_SIZE 3
 #  elif EXHAUSTIVE_TEST_ORDER == 7
@@ -33,7 +31,7 @@
 #endif
 
 #define ECMULT_CONST_TABLE_SIZE (1L << (ECMULT_CONST_GROUP_SIZE - 1))
-#define ECMULT_CONST_GROUPS ((193 + ECMULT_CONST_GROUP_SIZE - 1) / ECMULT_CONST_GROUP_SIZE)
+#define ECMULT_CONST_GROUPS ((257 + ECMULT_CONST_GROUP_SIZE - 1) / ECMULT_CONST_GROUP_SIZE)
 #define ECMULT_CONST_BITS (ECMULT_CONST_GROUPS * ECMULT_CONST_GROUP_SIZE)
 
 /** Fill a table 'pre' with precomputed odd multiples of a.
@@ -106,23 +104,23 @@ static void secp384k1_ecmult_const_odd_multiples_table_globalz(secp384k1_ge *pre
  * formulas/constants.
  * - in exhaustive test mode, we give an explicit expression to compute it at compile time: */
 #ifdef EXHAUSTIVE_TEST_ORDER
-static const secp384k1_scalar secp384k1_ecmult_const_K = ((SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, (1U << (ECMULT_CONST_BITS - 192)) - 2U, 0, 0, 0, 0, 0, 0) + EXHAUSTIVE_TEST_ORDER - 1U) * (1U + EXHAUSTIVE_TEST_LAMBDA)) % EXHAUSTIVE_TEST_ORDER;
-/* - for the real secp384k1 group we have constants for various ECMULT_CONST_BITS values. */
-#elif ECMULT_CONST_BITS == 193
+static const secp384k1_scalar secp384k1_ecmult_const_K = ((SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, (1U << (ECMULT_CONST_BITS - 256)) - 2U, 0, 0, 0, 0, 0, 0, 0, 0) + EXHAUSTIVE_TEST_ORDER - 1U) * (1U + EXHAUSTIVE_TEST_LAMBDA)) % EXHAUSTIVE_TEST_ORDER;
+/* - for the real secp512k1 group we have constants for various ECMULT_CONST_BITS values. */
+#elif ECMULT_CONST_BITS == 257
 /* For GROUP_SIZE = 1. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x9be8188dul, 0xad3436d7ul, 0x4956f329ul, 0xad0c944ful, 0x49b112c6ul, 0x432d62d7ul, 0x7f98f61eul, 0x215654baul, 0x19124379ul, 0xe9b489c4ul, 0x6438bf2eul, 0xb0950c9eul);
-#elif ECMULT_CONST_BITS == 194
-/* For GROUP_SIZE = 2. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0xd166608bul, 0xef5b85edul, 0xb357f3eaul, 0x798eea81ul, 0xfb2a52ceul, 0xacd759eaul, 0x5192dea0ul, 0x83f594b6ul, 0x8039bb67ul, 0xd5955e52ul, 0x3ff2e549ul, 0x9cb96ad5ul);
-#elif ECMULT_CONST_BITS == 195
-/* For GROUP_SIZE = 3,5. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x3c62f088ul, 0x73aa241aul, 0x8759f56cul, 0x129396e7ul, 0x5e1cd2dful, 0x802b4811ul, 0x6e9f7b33ul, 0xbc2e974eul, 0xc02199e2ul, 0x18c052d4ul, 0xbbe953b8ul, 0x59c512dcul);
-#elif ECMULT_CONST_BITS == 196
-/* For GROUP_SIZE = 4. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x125c1081ul, 0x7c476074ul, 0x2f5df86ful, 0x449cefb2ul, 0x2401d301ul, 0x26d3245eul, 0x2f9fe8cbul, 0xb9a619dful, 0xce586838ul, 0x33acf072ul, 0xef540e5cul, 0xef197751ul);
-#elif ECMULT_CONST_BITS == 198
-/* For GROUP_SIZE = 6. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x1632d057ul, 0xaff6ca8eul, 0x1f760a82ul, 0x70d50472ul, 0xc75fd3cbul, 0x0ec24e29ul, 0x3c89aecdul, 0x3778a6a6ul, 0xb2084f9eul, 0x69cf56c1ul, 0x5f524bfful, 0x8a50e676ul);
+static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x8d804fb7ul, 0xd93faa7aul, 0xf50794f2ul, 0x5b46e639ul, 0xa307f9f1ul, 0x15be5466ul, 0x77c92a2aul, 0xf2b19001ul, 0x6648d46dul, 0xbf273379ul, 0x0966cb85ul, 0x1c03ea40ul, 0x613f7e2ful, 0x67eacb01ul, 0x2028da5dul, 0xdc41a34aul);
+#elif ECMULT_CONST_BITS == 258
+/* For GROUP_SIZE = 2, 3, 6. */
+static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0xa8deaf07ul, 0xd5234640ul, 0xe9ccf7a0ul, 0xdee81750ul, 0xa56005c5ul, 0x15d259b5ul, 0x723486b8ul, 0xfe61d69cul, 0x826f1050ul, 0x7d530630ul, 0x4688bb61ul, 0x1e89218dul, 0xcde6213eul, 0xdf435e08ul, 0x79e97baaul, 0xe2cf2077ul);
+#elif ECMULT_CONST_BITS == 259
+/* For GROUP_SIZE = 7. */
+static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0xdf9b6da7ul, 0xccea7dccul, 0xd357bcfdul, 0xe62a797eul, 0xaa101d6dul, 0x15fa6453ul, 0x670b3fd5ul, 0x15c263d2ul, 0xbabb8815ul, 0xf9aaab9eul, 0xc0cc9b19ul, 0x23939028ul, 0xa733675dul, 0xcdf48417ul, 0x2d6abe44ul, 0xefea1ad1ul);
+#elif ECMULT_CONST_BITS == 260
+/* For GROUP_SIZE = 4, 5. */
+static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x4d14eae7ul, 0xbc78ece4ul, 0xa66d47b7ul, 0xf4af3ddaul, 0xb3704cbdul, 0x164a798ful, 0x50b8b20dul, 0x44837e41ul, 0x103e90ccul, 0xdd2558f0ul, 0x94371663ul, 0x1c6b204eul, 0x24b77ea4ul, 0x0dee8680ul, 0x948bfb9eul, 0x17bc967cul);
+#elif ECMULT_CONST_BITS == 264
+/* For GROUP_SIZE = 8. */
+static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x21519865ul, 0xcf29f1aful, 0x62f38985ul, 0xa83e40a3ul, 0xccb5d81dul, 0x1facf694ul, 0xb30c14a2ul, 0xbf24970eul, 0xe20dea50ul, 0xee041ec4ul, 0x8da30f95ul, 0x6ac022c6ul, 0x60affd51ul, 0x0127b3ceul, 0xa866f19aul, 0xdb021e1ful);
 #else
 #  error "Unknown ECMULT_CONST_BITS"
 #endif
@@ -194,8 +192,8 @@ static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, 
      * that is not less than 129; this equals ECMULT_CONST_BITS.
      */
 
-    /* The offset to add to s1 and s2 to make them non-negative. Equal to 2^192. */
-    static const secp384k1_scalar S_OFFSET = SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    /* The offset to add to s1 and s2 to make them non-negative. Equal to 2^256. */
+    static const secp384k1_scalar S_OFFSET = SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
     secp384k1_scalar s, v1, v2;
     secp384k1_ge pre_a[ECMULT_CONST_TABLE_SIZE];
     secp384k1_ge pre_a_lam[ECMULT_CONST_TABLE_SIZE];
@@ -218,8 +216,8 @@ static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, 
     secp384k1_scalar_add(&v2, &v2, &S_OFFSET);
 
 #ifdef VERIFY
-    /* Verify that v1 and v2 are in range [0, 2^193-1]. */
-    for (i = 193; i < 384; ++i) {
+    /* Verify that v1 and v2 are in range [0, 2^257-1]. */
+    for (i = 257; i < 512; ++i) {
         VERIFY_CHECK(secp384k1_scalar_get_bits_limb32(&v1, i, 1) == 0);
         VERIFY_CHECK(secp384k1_scalar_get_bits_limb32(&v2, i, 1) == 0);
     }

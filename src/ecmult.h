@@ -11,11 +11,11 @@
 #include "scalar.h"
 #include "scratch.h"
 
-/* See STATIC_ASSERT(sizeof(secp384k1_ge_storage) == 96) in group_impl.h. */
+/* See STATIC_ASSERT(sizeof(secp384k1_ge_storage) == 128) in group_impl.h. */
 /** Larger values for ECMULT_WINDOW_SIZE result in possibly better
  *  performance at the cost of an exponentially larger precomputed
  *  table. The exact table size is
- *      ECMULT_TABLE_SIZE(ECMULT_WINDOW_SIZE) * 96 bytes.
+ *      ECMULT_TABLE_SIZE(ECMULT_WINDOW_SIZE) * 128 bytes.
  *  Two tables of this size are used (due to the endomorphism
  *  optimization).
  */

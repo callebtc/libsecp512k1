@@ -54,34 +54,34 @@ typedef struct secp384k1_context_struct secp384k1_context;
  *
  *  The exact representation of data inside is implementation defined and not
  *  guaranteed to be portable between different platforms or versions. It is
- *  however guaranteed to be 96 bytes in size, and can be safely copied/moved.
+ *  however guaranteed to be 128 bytes in size, and can be safely copied/moved.
  *  If you need to convert to a format suitable for storage or transmission,
  *  use secp384k1_ec_pubkey_serialize and secp384k1_ec_pubkey_parse. To
  *  compare keys, use secp384k1_ec_pubkey_cmp.
  */
 typedef struct secp384k1_pubkey {
-    unsigned char data[96];
+    unsigned char data[128];
 } secp384k1_pubkey;
 
 /** Opaque data structure that holds a parsed ECDSA signature.
  *
  *  The exact representation of data inside is implementation defined and not
  *  guaranteed to be portable between different platforms or versions. It is
- *  however guaranteed to be 96 bytes in size, and can be safely copied/moved.
+ *  however guaranteed to be 128 bytes in size, and can be safely copied/moved.
  *  If you need to convert to a format suitable for storage, transmission, or
  *  comparison, use the secp384k1_ecdsa_signature_serialize_* and
  *  secp384k1_ecdsa_signature_parse_* functions.
  */
 typedef struct secp384k1_ecdsa_signature {
-    unsigned char data[96];
+    unsigned char data[128];
 } secp384k1_ecdsa_signature;
 
 /** A pointer to a function to deterministically generate a nonce.
  *
  * Returns: 1 if a nonce was successfully generated. 0 will cause signing to fail.
- * Out:     nonce48:   pointer to a 48-byte array to be filled by the function.
- * In:      msg48:     the 48-byte message hash being verified (will not be NULL)
- *          key48:     pointer to a 48-byte secret key (will not be NULL)
+ * Out:     nonce64:   pointer to a 64-byte array to be filled by the function.
+ * In:      msg64:     the 64-byte message hash being verified (will not be NULL)
+ *          key64:     pointer to a 64-byte secret key (will not be NULL)
  *          algo16:    pointer to a 16-byte array describing the signature
  *                     algorithm (will be NULL for ECDSA for compatibility).
  *          data:      Arbitrary data pointer that is passed through.
@@ -93,9 +93,9 @@ typedef struct secp384k1_ecdsa_signature {
  * the message, the algorithm, the key and the attempt.
  */
 typedef int (*secp384k1_nonce_function)(
-    unsigned char *nonce48,
-    const unsigned char *msg48,
-    const unsigned char *key48,
+    unsigned char *nonce64,
+    const unsigned char *msg64,
+    const unsigned char *key64,
     const unsigned char *algo16,
     void *data,
     unsigned int attempt
@@ -460,8 +460,8 @@ SECP384K1_API void secp384k1_context_set_sha512_compression(
  *  In:   input:    pointer to a serialized public key
  *        inputlen: length of the array pointed to by input
  *
- *  This function supports parsing compressed (49 bytes, header byte 0x02 or
- *  0x03), uncompressed (97 bytes, header byte 0x04), or hybrid (97 bytes, header
+ *  This function supports parsing compressed (65 bytes, header byte 0x02 or
+ *  0x03), uncompressed (129 bytes, header byte 0x04), or hybrid (129 bytes, header
  *  byte 0x06 or 0x07) format public keys.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_parse(
@@ -475,7 +475,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_parse(
  *
  *  Returns: 1 always.
  *  Args:   ctx:        pointer to a context object.
- *  Out:    output:     pointer to a 97-byte (if compressed==0) or 49-byte (if
+ *  Out:    output:     pointer to a 129-byte (if compressed==0) or 65-byte (if
  *                      compressed==1) byte array to place the serialized key
  *                      in.
  *  In/Out: outputlen:  pointer to an integer which is initially set to the
@@ -523,15 +523,15 @@ SECP384K1_API int secp384k1_ec_pubkey_sort(
     size_t n_pubkeys
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2);
 
-/** Parse an ECDSA signature in compact (96 bytes) format.
+/** Parse an ECDSA signature in compact (128 bytes) format.
  *
  *  Returns: 1 when the signature could be parsed, 0 otherwise.
  *  Args: ctx:      pointer to a context object
  *  Out:  sig:      pointer to a signature object
- *  In:   input96:  pointer to the 96-byte array to parse
+ *  In:   input128: pointer to the 128-byte array to parse
  *
- *  The signature must consist of a 48-byte big endian R value, followed by a
- *  48-byte big endian S value. If R or S fall outside of [0..order-1], the
+ *  The signature must consist of a 64-byte big endian R value, followed by a
+ *  64-byte big endian S value. If R or S fall outside of [0..order-1], the
  *  encoding is invalid. R and S with value 0 are allowed in the encoding.
  *
  *  After the call, sig will always be initialized. If parsing failed or R or
@@ -541,7 +541,7 @@ SECP384K1_API int secp384k1_ec_pubkey_sort(
 SECP384K1_API int secp384k1_ecdsa_signature_parse_compact(
     const secp384k1_context *ctx,
     secp384k1_ecdsa_signature *sig,
-    const unsigned char *input96
+    const unsigned char *input128
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Parse a DER ECDSA signature.
@@ -584,18 +584,18 @@ SECP384K1_API int secp384k1_ecdsa_signature_serialize_der(
     const secp384k1_ecdsa_signature *sig
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
 
-/** Serialize an ECDSA signature in compact (96 byte) format.
+/** Serialize an ECDSA signature in compact (128 byte) format.
  *
  *  Returns: 1
  *  Args:   ctx:       pointer to a context object
- *  Out:    output96:  pointer to a 96-byte array to store the compact serialization
+ *  Out:    output128: pointer to a 128-byte array to store the compact serialization
  *  In:     sig:       pointer to an initialized signature object
  *
  *  See secp384k1_ecdsa_signature_parse_compact for details about the encoding.
  */
 SECP384K1_API int secp384k1_ecdsa_signature_serialize_compact(
     const secp384k1_context *ctx,
-    unsigned char *output96,
+    unsigned char *output128,
     const secp384k1_ecdsa_signature *sig
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
@@ -605,10 +605,10 @@ SECP384K1_API int secp384k1_ecdsa_signature_serialize_compact(
  *           0: incorrect or unparseable signature
  *  Args:    ctx:       pointer to a context object
  *  In:      sig:       the signature being verified.
- *           msghash48: the 48-byte message hash being verified.
+ *           msghash64: the 64-byte message hash being verified.
  *                      The verifier must make sure to apply a cryptographic
  *                      hash function to the message by itself and not accept an
- *                      msghash48 value directly. Otherwise, it would be easy to
+ *                      msghash64 value directly. Otherwise, it would be easy to
  *                      create a "valid" signature without knowledge of the
  *                      secret key. See also
  *                      https://bitcoin.stackexchange.com/a/81116/35586 for more
@@ -627,7 +627,7 @@ SECP384K1_API int secp384k1_ecdsa_signature_serialize_compact(
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ecdsa_verify(
     const secp384k1_context *ctx,
     const secp384k1_ecdsa_signature *sig,
-    const unsigned char *msghash48,
+    const unsigned char *msghash64,
     const secp384k1_pubkey *pubkey
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
 
@@ -658,7 +658,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ecdsa_verify(
  *  property anyway.
  *
  *  The lower S value is always between 0x1 and
- *  0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF43739A38C682BEB0473388B0CA4B5A4C9DBEEEE38D9E8A33,
+ *  0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0D8AF36A0A9A4EC5908EA213089EA6881A8B3A7BCEB424D9FFF0A3ED7931BC84,
  *  inclusive.
  *
  *  No other forms of ECDSA malleability are known and none seem likely, but
@@ -678,8 +678,8 @@ SECP384K1_API int secp384k1_ecdsa_signature_normalize(
     const secp384k1_ecdsa_signature *sigin
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(3);
 
-/** An implementation of RFC6979 (using HMAC-SHA384) as nonce generation function.
- * If a data pointer is passed, it is assumed to be a pointer to 48 bytes of
+/** An implementation of RFC6979 (using HMAC-SHA512) as nonce generation function.
+ * If a data pointer is passed, it is assumed to be a pointer to 64 bytes of
  * extra entropy.
  */
 SECP384K1_API const secp384k1_nonce_function secp384k1_nonce_function_rfc6979;
@@ -693,14 +693,14 @@ SECP384K1_API const secp384k1_nonce_function secp384k1_nonce_function_default;
  *           0: the nonce generation function failed, or the secret key was invalid.
  *  Args:    ctx:       pointer to a context object (not secp384k1_context_static).
  *  Out:     sig:       pointer to a signature object.
- *  In:      msghash48: the 48-byte message hash being signed.
- *           seckey:    pointer to a 48-byte secret key.
+ *  In:      msghash64: the 64-byte message hash being signed.
+ *           seckey:    pointer to a 64-byte secret key.
  *           noncefp:   pointer to a nonce generation function. If NULL,
  *                      secp384k1_nonce_function_default is used.
  *           ndata:     pointer to arbitrary data used by the nonce generation function
  *                      (can be NULL). If it is non-NULL and
  *                      secp384k1_nonce_function_default is used, then ndata must be a
- *                      pointer to 48-bytes of additional data.
+ *                      pointer to 64-bytes of additional data.
  *
  * The created signature is always in lower-S form. See
  * secp384k1_ecdsa_signature_normalize for more details.
@@ -708,7 +708,7 @@ SECP384K1_API const secp384k1_nonce_function secp384k1_nonce_function_default;
 SECP384K1_API int secp384k1_ecdsa_sign(
     const secp384k1_context *ctx,
     secp384k1_ecdsa_signature *sig,
-    const unsigned char *msghash48,
+    const unsigned char *msghash64,
     const unsigned char *seckey,
     secp384k1_nonce_function noncefp,
     const void *ndata
@@ -718,7 +718,7 @@ SECP384K1_API int secp384k1_ecdsa_sign(
  *
  *  A secret key is valid if it is not 0 and less than the secp384k1 curve order
  *  when interpreted as an integer (most significant byte first). The
- *  probability of choosing a 48-byte string uniformly at random which is an
+ *  probability of choosing a 64-byte string uniformly at random which is an
  *  invalid secret key is negligible. However, if it does happen it should
  *  be assumed that the randomness source is severely broken and there should
  *  be no retry.
@@ -726,7 +726,7 @@ SECP384K1_API int secp384k1_ecdsa_sign(
  *  Returns: 1: secret key is valid
  *           0: secret key is invalid
  *  Args:    ctx: pointer to a context object.
- *  In:      seckey: pointer to a 48-byte secret key.
+ *  In:      seckey: pointer to a 64-byte secret key.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_verify(
     const secp384k1_context *ctx,
@@ -739,7 +739,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_verify(
  *           0: secret was invalid, try again.
  *  Args:    ctx:    pointer to a context object (not secp384k1_context_static).
  *  Out:     pubkey: pointer to the created public key.
- *  In:      seckey: pointer to a 48-byte secret key.
+ *  In:      seckey: pointer to a 64-byte secret key.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_create(
     const secp384k1_context *ctx,
@@ -752,7 +752,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_create(
  *  Returns: 0 if the given secret key is invalid according to
  *           secp384k1_ec_seckey_verify. 1 otherwise
  *  Args:   ctx:    pointer to a context object
- *  In/Out: seckey: pointer to the 48-byte secret key to be negated. If the
+ *  In/Out: seckey: pointer to the 64-byte secret key to be negated. If the
  *                  secret key is invalid according to
  *                  secp384k1_ec_seckey_verify, this function returns 0 and
  *                  seckey will be set to some unspecified value.
@@ -779,19 +779,19 @@ SECP384K1_API int secp384k1_ec_pubkey_negate(
  *           invalid (only when the tweak is the negation of the secret key). 1
  *           otherwise.
  *  Args:    ctx:   pointer to a context object.
- *  In/Out: seckey: pointer to a 48-byte secret key. If the secret key is
+ *  In/Out: seckey: pointer to a 64-byte secret key. If the secret key is
  *                  invalid according to secp384k1_ec_seckey_verify, this
  *                  function returns 0. seckey will be set to some unspecified
  *                  value if this function returns 0.
- *  In:    tweak48: pointer to a 48-byte tweak, which must be valid according to
- *                  secp384k1_ec_seckey_verify or 48 zero bytes. For uniformly
- *                  random 48-byte tweaks, the chance of being invalid is
- *                  negligible (around 1 in 2^192).
+ *  In:    tweak64: pointer to a 64-byte tweak, which must be valid according to
+ *                  secp384k1_ec_seckey_verify or 64 zero bytes. For uniformly
+ *                  random 64-byte tweaks, the chance of being invalid is
+ *                  negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_tweak_add(
     const secp384k1_context *ctx,
     unsigned char *seckey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Tweak a public key by adding tweak times the generator to it.
@@ -802,34 +802,34 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_tweak_add(
  *  Args:    ctx:   pointer to a context object.
  *  In/Out: pubkey: pointer to a public key object. pubkey will be set to an
  *                  invalid value if this function returns 0.
- *  In:    tweak48: pointer to a 48-byte tweak, which must be valid according to
- *                  secp384k1_ec_seckey_verify or 48 zero bytes. For uniformly
- *                  random 48-byte tweaks, the chance of being invalid is
- *                  negligible (around 1 in 2^192).
+ *  In:    tweak64: pointer to a 64-byte tweak, which must be valid according to
+ *                  secp384k1_ec_seckey_verify or 64 zero bytes. For uniformly
+ *                  random 64-byte tweaks, the chance of being invalid is
+ *                  negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_tweak_add(
     const secp384k1_context *ctx,
     secp384k1_pubkey *pubkey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Tweak a secret key by multiplying it by a tweak.
  *
  *  Returns: 0 if the arguments are invalid. 1 otherwise.
  *  Args:   ctx:    pointer to a context object.
- *  In/Out: seckey: pointer to a 48-byte secret key. If the secret key is
+ *  In/Out: seckey: pointer to a 64-byte secret key. If the secret key is
  *                  invalid according to secp384k1_ec_seckey_verify, this
  *                  function returns 0. seckey will be set to some unspecified
  *                  value if this function returns 0.
- *  In:    tweak48: pointer to a 48-byte tweak. If the tweak is invalid according to
+ *  In:    tweak64: pointer to a 64-byte tweak. If the tweak is invalid according to
  *                  secp384k1_ec_seckey_verify, this function returns 0. For
- *                  uniformly random 48-byte arrays the chance of being invalid
- *                  is negligible (around 1 in 2^192).
+ *                  uniformly random 64-byte arrays the chance of being invalid
+ *                  is negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_tweak_mul(
     const secp384k1_context *ctx,
     unsigned char *seckey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Tweak a public key by multiplying it by a tweak value.
@@ -838,15 +838,15 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_seckey_tweak_mul(
  *  Args:    ctx:   pointer to a context object.
  *  In/Out: pubkey: pointer to a public key object. pubkey will be set to an
  *                  invalid value if this function returns 0.
- *  In:    tweak48: pointer to a 48-byte tweak. If the tweak is invalid according to
+ *  In:    tweak64: pointer to a 64-byte tweak. If the tweak is invalid according to
  *                  secp384k1_ec_seckey_verify, this function returns 0. For
- *                  uniformly random 48-byte arrays the chance of being invalid
- *                  is negligible (around 1 in 2^192).
+ *                  uniformly random 64-byte arrays the chance of being invalid
+ *                  is negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_tweak_mul(
     const secp384k1_context *ctx,
     secp384k1_pubkey *pubkey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Randomizes the context to provide enhanced protection against side-channel leakage.
@@ -854,7 +854,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_tweak_mul(
  *  Returns: 1: randomization successful
  *           0: error
  *  Args:    ctx:       pointer to a context object (not secp384k1_context_static).
- *  In:      seed48:    pointer to a 48-byte random seed (NULL resets to initial state).
+ *  In:      seed64:    pointer to a 64-byte random seed (NULL resets to initial state).
  *
  * While secp384k1 code is written and tested to be constant-time no matter what
  * secret values are, it is possible that a compiler may output code which is not,
@@ -883,7 +883,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_tweak_mul(
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_context_randomize(
     secp384k1_context *ctx,
-    const unsigned char *seed48
+    const unsigned char *seed64
 ) SECP384K1_ARG_NONNULL(1);
 
 /** Add a number of public keys together.
@@ -902,23 +902,23 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ec_pubkey_combine(
     size_t n
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
-/** Compute a 384-bit tagged hash analog of BIP-340.
+/** Compute a 512-bit tagged hash analog of BIP-340.
  *
  *  This is useful for creating a message hash and achieving domain separation
  *  through an application-specific tag. This function returns
- *  SHA384(SHA384(tag)||SHA384(tag)||msg).
+ *  SHA512(SHA512(tag)||SHA512(tag)||msg).
  *
  *  Returns: 1 always.
  *  Args:    ctx: pointer to a context object
- *  Out:  hash48: pointer to a 48-byte array to store the resulting hash
+ *  Out:  hash64: pointer to a 64-byte array to store the resulting hash
  *  In:      tag: pointer to an array containing the tag
  *        taglen: length of the tag array
  *           msg: pointer to an array containing the message
  *        msglen: length of the message array
  */
-SECP384K1_API int secp384k1_tagged_sha384(
+SECP384K1_API int secp384k1_tagged_sha512(
     const secp384k1_context *ctx,
-    unsigned char *hash48,
+    unsigned char *hash64,
     const unsigned char *tag,
     size_t taglen,
     const unsigned char *msg,

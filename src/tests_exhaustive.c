@@ -14,7 +14,7 @@
 #endif
 
 /* These values of B are all values in [1, 10] that result in a curve with even order. */
-#define EXHAUSTIVE_TEST_CURVE_HAS_EVEN_ORDER (SECP384K1_B == 1 || SECP384K1_B == 2 || SECP384K1_B == 3 || SECP384K1_B == 4 || SECP384K1_B == 6 || SECP384K1_B == 8 || SECP384K1_B == 9)
+#define EXHAUSTIVE_TEST_CURVE_HAS_EVEN_ORDER (SECP384K1_B == 1 || SECP384K1_B == 2 || SECP384K1_B == 4 || SECP384K1_B == 7 || SECP384K1_B == 8)
 
 #ifdef USE_EXTERNAL_DEFAULT_CALLBACKS
     #pragma message("Ignoring USE_EXTERNAL_CALLBACKS in exhaustive_tests.")
@@ -47,13 +47,13 @@ SECP384K1_INLINE static int skip_section(uint64_t* iter) {
     return ((((uint32_t)*iter ^ (*iter >> 32)) * num_cores) >> 32) != this_core;
 }
 
-static int secp384k1_nonce_function_smallint(unsigned char *nonce48, const unsigned char *msg48,
-                                      const unsigned char *key48, const unsigned char *algo16,
+static int secp384k1_nonce_function_smallint(unsigned char *nonce64, const unsigned char *msg64,
+                                      const unsigned char *key64, const unsigned char *algo16,
                                       void *data, unsigned int attempt) {
     secp384k1_scalar s;
     int *idata = data;
-    (void)msg48;
-    (void)key48;
+    (void)msg64;
+    (void)key64;
     (void)algo16;
     /* Some nonces cannot be used because they'd cause s and/or r to be zero.
      * The signing function has retry logic here that just re-calls the nonce
@@ -63,7 +63,7 @@ static int secp384k1_nonce_function_smallint(unsigned char *nonce48, const unsig
         *idata = (*idata + 1) % EXHAUSTIVE_TEST_ORDER;
     }
     secp384k1_scalar_set_int(&s, *idata);
-    secp384k1_scalar_get_b48(nonce48, &s);
+    secp384k1_scalar_get_b64(nonce64, &s);
     return 1;
 }
 
@@ -232,12 +232,12 @@ static void test_exhaustive_ecmult_multi(const secp384k1_context *ctx, const sec
 
 static void r_from_k(secp384k1_scalar *r, const secp384k1_ge *group, int k, int* overflow) {
     secp384k1_fe x;
-    unsigned char x_bin[48];
+    unsigned char x_bin[64];
     k %= EXHAUSTIVE_TEST_ORDER;
     x = group[k].x;
     secp384k1_fe_normalize(&x);
-    secp384k1_fe_get_b48(x_bin, &x);
-    secp384k1_scalar_set_b48(r, x_bin, overflow);
+    secp384k1_fe_get_b64(x_bin, &x);
+    secp384k1_scalar_set_b64(r, x_bin, overflow);
 }
 
 static void test_exhaustive_verify(const secp384k1_context *ctx, const secp384k1_ge *group) {
@@ -253,7 +253,7 @@ static void test_exhaustive_verify(const secp384k1_context *ctx, const secp384k1
                     secp384k1_scalar sk_s, msg_s, r_s, s_s;
                     secp384k1_scalar s_times_k_s, msg_plus_r_times_sk_s;
                     int k, should_verify;
-                    unsigned char msg48[48];
+                    unsigned char msg64[64];
 
                     if (skip_section(&iter)) continue;
 
@@ -284,9 +284,9 @@ static void test_exhaustive_verify(const secp384k1_context *ctx, const secp384k1
                     secp384k1_ecdsa_signature_save(&sig, &r_s, &s_s);
                     memcpy(&nonconst_ge, &group[sk_s], sizeof(nonconst_ge));
                     secp384k1_pubkey_save(&pk, &nonconst_ge);
-                    secp384k1_scalar_get_b48(msg48, &msg_s);
+                    secp384k1_scalar_get_b64(msg64, &msg_s);
                     CHECK(should_verify ==
-                          secp384k1_ecdsa_verify(ctx, &sig, msg48, &pk));
+                          secp384k1_ecdsa_verify(ctx, &sig, msg64, &pk));
                 }
             }
         }
@@ -306,13 +306,13 @@ static void test_exhaustive_sign(const secp384k1_context *ctx, const secp384k1_g
                 int ret;
                 secp384k1_ecdsa_signature sig;
                 secp384k1_scalar sk, msg, r, s, expected_r;
-                unsigned char sk48[48], msg48[48];
+                unsigned char sk64[64], msg64[64];
                 secp384k1_scalar_set_int(&msg, i);
                 secp384k1_scalar_set_int(&sk, j);
-                secp384k1_scalar_get_b48(sk48, &sk);
-                secp384k1_scalar_get_b48(msg48, &msg);
+                secp384k1_scalar_get_b64(sk64, &sk);
+                secp384k1_scalar_get_b64(msg64, &msg);
 
-                ret = secp384k1_ecdsa_sign(ctx, &sig, msg48, sk48, secp384k1_nonce_function_smallint, &k);
+                ret = secp384k1_ecdsa_sign(ctx, &sig, msg64, sk64, secp384k1_nonce_function_smallint, &k);
                 CHECK(ret == 1);
 
                 secp384k1_ecdsa_signature_load(ctx, &r, &s, &sig);
@@ -366,7 +366,7 @@ int main(int argc, char** argv) {
     int i;
     secp384k1_gej groupj[EXHAUSTIVE_TEST_ORDER];
     secp384k1_ge group[EXHAUSTIVE_TEST_ORDER];
-    unsigned char rand48[48];
+    unsigned char rand64[64];
     secp384k1_context *ctx;
 
     /* Disable buffering for stdout to improve reliability of getting
@@ -401,13 +401,13 @@ int main(int argc, char** argv) {
 
     /* Recreate the ecmult{,_gen} tables using the right generator (as selected via EXHAUSTIVE_TEST_ORDER) */
     secp384k1_ecmult_gen_compute_table(&secp384k1_ecmult_gen_prec_table[0][0], &secp384k1_ge_const_g, COMB_BLOCKS, COMB_TEETH, COMB_SPACING);
-    secp384k1_ecmult_compute_two_tables(secp384k1_pre_g, secp384k1_pre_g_192, WINDOW_G, &secp384k1_ge_const_g);
+    secp384k1_ecmult_compute_two_tables(secp384k1_pre_g, secp384k1_pre_g_256, WINDOW_G, &secp384k1_ge_const_g);
 
     while (count--) {
         /* Build context */
         ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
-        testrand384(rand48);
-        CHECK(secp384k1_context_randomize(ctx, rand48));
+        testrand512(rand64);
+        CHECK(secp384k1_context_randomize(ctx, rand64));
 
         /* Generate the entire group */
         secp384k1_gej_set_infinity(&groupj[0]);

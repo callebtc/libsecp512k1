@@ -58,7 +58,7 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
     secp384k1_ge_storage adds;
     secp384k1_scalar d;
     /* Array of uint32_t values large enough to store COMB_BITS bits. Only the bottom
-     * 12 are ever nonzero, but having the zero padding at the end if COMB_BITS>384
+     * 16 are ever nonzero, but having the zero padding at the end if COMB_BITS>512
      * avoids the need to deal with out-of-bounds reads from a scalar. */
     uint32_t recoded[(COMB_BITS + 31) >> 5] = {0};
     int first = 1, i;
@@ -109,7 +109,7 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
     /* Compute the scalar d = (gn + ecmult_gen_ctx->scalar_offset). */
     secp384k1_scalar_add(&d, &ecmult_gen_ctx->scalar_offset, gn);
     /* Convert to recoded array. */
-    for (i = 0; i < 12 && i < ((COMB_BITS + 31) >> 5); ++i) {
+    for (i = 0; i < 16 && i < ((COMB_BITS + 31) >> 5); ++i) {
         recoded[i] = secp384k1_scalar_get_bits_limb32(&d, 32 * i, 32);
     }
     secp384k1_scalar_clear(&d);
@@ -291,18 +291,18 @@ SECP384K1_INLINE static void secp384k1_ecmult_gen_ge(const secp384k1_ecmult_gen_
 }
 
 /* Setup blinding values for secp384k1_ecmult_gen. */
-static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed48) {
+static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed64) {
     secp384k1_scalar b;
     secp384k1_scalar diff;
     secp384k1_fe f;
-    unsigned char nonce48[48];
-    secp384k1_rfc6979_hmac_sha384 rng;
-    unsigned char keydata[96];
+    unsigned char nonce64[64];
+    secp384k1_rfc6979_hmac_sha512 rng;
+    unsigned char keydata[128];
 
     /* Compute the (2^COMB_BITS - 1)/2 term once. */
     secp384k1_ecmult_gen_scalar_diff(&diff);
 
-    if (seed48 == NULL) {
+    if (seed64 == NULL) {
         /* When seed is NULL, reset the final point and blinding value. */
         secp384k1_ge_neg(&ecmult_gen_ctx->ge_offset, &secp384k1_ge_const_g);
         secp384k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &secp384k1_scalar_one, &diff);
@@ -310,38 +310,38 @@ static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_
         return;
     }
     /* The prior blinding value (if not reset) is chained forward by including it in the hash. */
-    secp384k1_scalar_get_b48(keydata, &ecmult_gen_ctx->scalar_offset);
+    secp384k1_scalar_get_b64(keydata, &ecmult_gen_ctx->scalar_offset);
     /** Using a CSPRNG allows a failure free interface, avoids needing large amounts of random data,
      *   and guards against weak or adversarial seeds.  This is a simpler and safer interface than
      *   asking the caller for blinding values directly and expecting them to retry on failure.
      */
-    VERIFY_CHECK(seed48 != NULL);
-    memcpy(keydata + 48, seed48, 48);
-    secp384k1_rfc6979_hmac_sha384_initialize(hash_ctx, &rng, keydata, 96);
+    VERIFY_CHECK(seed64 != NULL);
+    memcpy(keydata + 64, seed64, 64);
+    secp384k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, keydata, 128);
     secp384k1_memclear_explicit(keydata, sizeof(keydata));
 
     /* Compute projective blinding factor (cannot be 0). */
-    secp384k1_rfc6979_hmac_sha384_generate(hash_ctx, &rng, nonce48, 48);
-    secp384k1_fe_set_b48_mod(&f, nonce48);
+    secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
+    secp384k1_fe_set_b64_mod(&f, nonce64);
     secp384k1_fe_cmov(&f, &secp384k1_fe_one, secp384k1_fe_normalizes_to_zero(&f));
     ecmult_gen_ctx->proj_blind = f;
 
     /* For a random blinding value b, set scalar_offset=diff-b, ge_offset=bG */
-    secp384k1_rfc6979_hmac_sha384_generate(hash_ctx, &rng, nonce48, 48);
-    secp384k1_scalar_set_b48(&b, nonce48, NULL);
+    secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
+    secp384k1_scalar_set_b64(&b, nonce64, NULL);
     /* The blinding value cannot be zero, as that would mean ge_offset = infinity,
      * which secp384k1_gej_add_ge cannot handle. */
     secp384k1_scalar_cmov(&b, &secp384k1_scalar_one, secp384k1_scalar_is_zero(&b));
-    secp384k1_rfc6979_hmac_sha384_finalize(&rng);
+    secp384k1_rfc6979_hmac_sha512_finalize(&rng);
     secp384k1_ecmult_gen_ge(ecmult_gen_ctx, &ecmult_gen_ctx->ge_offset, &b);
     secp384k1_scalar_negate(&b, &b);
     secp384k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &b, &diff);
 
     /* Clean up. */
-    secp384k1_memclear_explicit(nonce48, sizeof(nonce48));
+    secp384k1_memclear_explicit(nonce64, sizeof(nonce64));
     secp384k1_scalar_clear(&b);
     secp384k1_fe_clear(&f);
-    secp384k1_rfc6979_hmac_sha384_clear(&rng);
+    secp384k1_rfc6979_hmac_sha512_clear(&rng);
 }
 
 #endif /* SECP384K1_ECMULT_GEN_IMPL_H */

@@ -28,11 +28,11 @@
 #    define WINDOW_A 2
 #  endif
 #else
-/* optimal for 192-bit and 384-bit exponents. */
+/* optimal for 256-bit and 512-bit exponents. */
 #  define WINDOW_A 5
 #endif
 
-#define WNAF_BITS 192
+#define WNAF_BITS 256
 #define WNAF_SIZE_BITS(bits, w) CEIL_DIV(bits, w)
 #define WNAF_SIZE(w) WNAF_SIZE_BITS(WNAF_BITS, w)
 
@@ -147,7 +147,7 @@ SECP384K1_INLINE static void secp384k1_ecmult_table_get_ge_storage(secp384k1_ge 
  *  with the following guarantees:
  *  - each wnaf[i] is either 0, or an odd integer between -(1<<(w-1) - 1) and (1<<(w-1) - 1)
  *  - two non-zero entries in wnaf are separated by at least w-1 zeroes.
- *  - the number of set values in wnaf is returned. This number is at most 384, and at most one more
+ *  - the number of set values in wnaf is returned. This number is at most 512, and at most one more
  *    than the number of bits in the (absolute value) of the input.
  */
 static int secp384k1_ecmult_wnaf(int *wnaf, int len, const secp384k1_scalar *a, int w) {
@@ -158,7 +158,7 @@ static int secp384k1_ecmult_wnaf(int *wnaf, int len, const secp384k1_scalar *a, 
     int carry = 0;
 
     VERIFY_CHECK(wnaf != NULL);
-    VERIFY_CHECK(0 <= len && len <= 384);
+    VERIFY_CHECK(0 <= len && len <= 512);
     VERIFY_CHECK(a != NULL);
     VERIFY_CHECK(2 <= w && w <= 31);
 
@@ -167,7 +167,7 @@ static int secp384k1_ecmult_wnaf(int *wnaf, int len, const secp384k1_scalar *a, 
     }
 
     s = *a;
-    if (secp384k1_scalar_get_bits_limb32(&s, 383, 1)) {
+    if (secp384k1_scalar_get_bits_limb32(&s, 511, 1)) {
         secp384k1_scalar_negate(&s, &s);
         sign = -1;
     }
@@ -202,7 +202,7 @@ static int secp384k1_ecmult_wnaf(int *wnaf, int len, const secp384k1_scalar *a, 
 
         VERIFY_CHECK(carry == 0);
 
-        while (verify_bit < 384) {
+        while (verify_bit < 512) {
             VERIFY_CHECK(secp384k1_scalar_get_bits_limb32(&s, verify_bit, 1) == 0);
             verify_bit++;
         }
@@ -213,7 +213,7 @@ static int secp384k1_ecmult_wnaf(int *wnaf, int len, const secp384k1_scalar *a, 
 
 /* Same as secp384k1_ecmult_wnaf, but stores to int8_t array. Requires w <= 8. */
 static int secp384k1_ecmult_wnaf_small(int8_t *wnaf, int len, const secp384k1_scalar *a, int w) {
-    int wnaf_tmp[384];
+    int wnaf_tmp[512];
     int ret, i;
 
     VERIFY_CHECK(2 <= w && w <= 8);
@@ -227,8 +227,8 @@ static int secp384k1_ecmult_wnaf_small(int8_t *wnaf, int len, const secp384k1_sc
 }
 
 struct secp384k1_strauss_point_state {
-    int8_t wnaf_na_1[193];
-    int8_t wnaf_na_lam[193];
+    int8_t wnaf_na_1[257];
+    int8_t wnaf_na_lam[257];
     int bits_na_1;
     int bits_na_lam;
 };
@@ -244,11 +244,11 @@ static void secp384k1_ecmult_strauss_wnaf(const struct secp384k1_strauss_state *
     secp384k1_ge tmpa;
     secp384k1_fe Z;
     /* Split G factors. */
-    secp384k1_scalar ng_1, ng_192;
-    int wnaf_ng_1[193];
+    secp384k1_scalar ng_1, ng_256;
+    int wnaf_ng_1[257];
     int bits_ng_1 = 0;
-    int wnaf_ng_192[193];
-    int bits_ng_192 = 0;
+    int wnaf_ng_256[257];
+    int bits_ng_256 = 0;
     int i;
     int bits = 0;
     size_t np;
@@ -261,14 +261,14 @@ static void secp384k1_ecmult_strauss_wnaf(const struct secp384k1_strauss_state *
         if (secp384k1_scalar_is_zero(&na[np]) || secp384k1_gej_is_infinity(&a[np])) {
             continue;
         }
-        /* split na into na_1 and na_lam (where na = na_1 + na_lam*lambda, and na_1 and na_lam are ~192 bit) */
+        /* split na into na_1 and na_lam (where na = na_1 + na_lam*lambda, and na_1 and na_lam are ~256 bit) */
         secp384k1_scalar_split_lambda(&na_1, &na_lam, &na[np]);
 
         /* build wnaf representation for na_1 and na_lam. */
-        state->ps[no].bits_na_1   = secp384k1_ecmult_wnaf_small(state->ps[no].wnaf_na_1,   193, &na_1,   WINDOW_A);
-        state->ps[no].bits_na_lam = secp384k1_ecmult_wnaf_small(state->ps[no].wnaf_na_lam, 193, &na_lam, WINDOW_A);
-        VERIFY_CHECK(state->ps[no].bits_na_1 <= 193);
-        VERIFY_CHECK(state->ps[no].bits_na_lam <= 193);
+        state->ps[no].bits_na_1   = secp384k1_ecmult_wnaf_small(state->ps[no].wnaf_na_1,   257, &na_1,   WINDOW_A);
+        state->ps[no].bits_na_lam = secp384k1_ecmult_wnaf_small(state->ps[no].wnaf_na_lam, 257, &na_lam, WINDOW_A);
+        VERIFY_CHECK(state->ps[no].bits_na_1 <= 257);
+        VERIFY_CHECK(state->ps[no].bits_na_lam <= 257);
         if (state->ps[no].bits_na_1 > bits) {
             bits = state->ps[no].bits_na_1;
         }
@@ -309,17 +309,17 @@ static void secp384k1_ecmult_strauss_wnaf(const struct secp384k1_strauss_state *
     }
 
     if (ng) {
-        /* split ng into ng_1 and ng_192 (where gn = gn_1 + gn_192*2^192, and gn_1 and gn_192 are ~192 bit) */
-        secp384k1_scalar_split_192(&ng_1, &ng_192, ng);
+        /* split ng into ng_1 and ng_256 (where gn = gn_1 + gn_256*2^256, and gn_1 and gn_256 are ~256 bit) */
+        secp384k1_scalar_split_256(&ng_1, &ng_256, ng);
 
-        /* Build wnaf representation for ng_1 and ng_192 */
-        bits_ng_1   = secp384k1_ecmult_wnaf(wnaf_ng_1,   193, &ng_1,   WINDOW_G);
-        bits_ng_192 = secp384k1_ecmult_wnaf(wnaf_ng_192, 193, &ng_192, WINDOW_G);
+        /* Build wnaf representation for ng_1 and ng_256 */
+        bits_ng_1   = secp384k1_ecmult_wnaf(wnaf_ng_1,   257, &ng_1,   WINDOW_G);
+        bits_ng_256 = secp384k1_ecmult_wnaf(wnaf_ng_256, 257, &ng_256, WINDOW_G);
         if (bits_ng_1 > bits) {
             bits = bits_ng_1;
         }
-        if (bits_ng_192 > bits) {
-            bits = bits_ng_192;
+        if (bits_ng_256 > bits) {
+            bits = bits_ng_256;
         }
     }
 
@@ -342,8 +342,8 @@ static void secp384k1_ecmult_strauss_wnaf(const struct secp384k1_strauss_state *
             secp384k1_ecmult_table_get_ge_storage(&tmpa, secp384k1_pre_g, n, WINDOW_G);
             secp384k1_gej_add_zinv_var(r, r, &tmpa, &Z);
         }
-        if (i < bits_ng_192 && (n = wnaf_ng_192[i])) {
-            secp384k1_ecmult_table_get_ge_storage(&tmpa, secp384k1_pre_g_192, n, WINDOW_G);
+        if (i < bits_ng_256 && (n = wnaf_ng_256[i])) {
+            secp384k1_ecmult_table_get_ge_storage(&tmpa, secp384k1_pre_g_256, n, WINDOW_G);
             secp384k1_gej_add_zinv_var(r, r, &tmpa, &Z);
         }
     }

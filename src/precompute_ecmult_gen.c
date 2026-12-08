@@ -21,11 +21,11 @@
 static const int CONFIGS[][2] = {
     {2, 5},
     {11, 6},
-    {64, 6}
+    {86, 6}
 };
 
 static void print_table(FILE* fp, int blocks, int teeth) {
-    int spacing = CEIL_DIV(384, blocks * teeth);
+    int spacing = CEIL_DIV(512, blocks * teeth);
     size_t points = ((size_t)1) << (teeth - 1);
     int outer;
     size_t inner;
@@ -38,6 +38,7 @@ static void print_table(FILE* fp, int blocks, int teeth) {
         fprintf(fp,"{");
         for (inner = 0; inner != points; inner++) {
             fprintf(fp, "S(%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32
+                        ",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32
                         ",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32
                         ",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32",%"PRIx32")",
                     SECP384K1_GE_STORAGE_CONST_GET(table[outer * points + inner]));
@@ -77,7 +78,7 @@ int main(int argc, char **argv) {
     fprintf(fp, "#ifdef EXHAUSTIVE_TEST_ORDER\n");
     fprintf(fp, "#    error Cannot compile precomputed_ecmult_gen.c in exhaustive test mode\n");
     fprintf(fp, "#endif /* EXHAUSTIVE_TEST_ORDER */\n");
-    fprintf(fp, "#define S(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,y0,y1,y2,y3,y4,y5,y6,y7,y8,y9,y10,y11) SECP384K1_GE_STORAGE_CONST(0x##x0##u,0x##x1##u,0x##x2##u,0x##x3##u,0x##x4##u,0x##x5##u,0x##x6##u,0x##x7##u,0x##x8##u,0x##x9##u,0x##x10##u,0x##x11##u,0x##y0##u,0x##y1##u,0x##y2##u,0x##y3##u,0x##y4##u,0x##y5##u,0x##y6##u,0x##y7##u,0x##y8##u,0x##y9##u,0x##y10##u,0x##y11##u)\n");
+    fprintf(fp, "#define S(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,y0,y1,y2,y3,y4,y5,y6,y7,y8,y9,y10,y11,y12,y13,y14,y15) SECP384K1_GE_STORAGE_CONST(0x##x0##u,0x##x1##u,0x##x2##u,0x##x3##u,0x##x4##u,0x##x5##u,0x##x6##u,0x##x7##u,0x##x8##u,0x##x9##u,0x##x10##u,0x##x11##u,0x##x12##u,0x##x13##u,0x##x14##u,0x##x15##u,0x##y0##u,0x##y1##u,0x##y2##u,0x##y3##u,0x##y4##u,0x##y5##u,0x##y6##u,0x##y7##u,0x##y8##u,0x##y9##u,0x##y10##u,0x##y11##u,0x##y12##u,0x##y13##u,0x##y14##u,0x##y15##u)\n");
 
     fprintf(fp, "const secp384k1_ge_storage secp384k1_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS] = {\n");
     fprintf(fp, "#if 0\n");
