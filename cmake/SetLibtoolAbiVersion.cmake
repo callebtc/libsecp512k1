@@ -49,7 +49,7 @@ function(set_libtool_abi_version target current revision age)
     # major = $current - $age
     # versuffix = $major
     math(EXPR _major "${current} - ${age}")
-    set(_windows_name "secp384k1")
+    set(_windows_name "secp512k1")
     if(MSVC)
       set(_windows_name "${PROJECT_NAME}")
     endif()

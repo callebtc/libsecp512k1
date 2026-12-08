@@ -5,7 +5,7 @@
  ***********************************************************************/
 
 /****
- * Please do not link this file directly. It is not part of the libsecp384k1
+ * Please do not link this file directly. It is not part of the libsecp512k1
  * project and does not promise any stability in its API, functionality or
  * presence. Projects which use this code should instead copy this header
  * and its accompanying .c file directly into their codebase.
@@ -26,8 +26,8 @@
  * certain violations are easily supported. You may need to adapt it.
  *
  * Do not use this for new systems. Use well-defined DER or compact signatures
- * instead if you have the choice (see secp384k1_ecdsa_signature_parse_der and
- * secp384k1_ecdsa_signature_parse_compact).
+ * instead if you have the choice (see secp512k1_ecdsa_signature_parse_der and
+ * secp512k1_ecdsa_signature_parse_compact).
  *
  * The supported violations are:
  * - All numbers are parsed as nonnegative integers, even though X.609-0207
@@ -48,15 +48,15 @@
  *   8.3.1.
  */
 
-#ifndef SECP384K1_CONTRIB_LAX_DER_PARSING_H
-#define SECP384K1_CONTRIB_LAX_DER_PARSING_H
+#ifndef SECP512K1_CONTRIB_LAX_DER_PARSING_H
+#define SECP512K1_CONTRIB_LAX_DER_PARSING_H
 
-/* #include secp384k1.h only when it hasn't been included yet.
+/* #include secp512k1.h only when it hasn't been included yet.
    This enables this file to be #included directly in other project
    files (such as tests.c) without the need to set an explicit -I flag,
-   which would be necessary to locate secp384k1.h. */
-#ifndef SECP384K1_H
-#include <secp384k1.h>
+   which would be necessary to locate secp512k1.h. */
+#ifndef SECP512K1_H
+#include <secp512k1.h>
 #endif
 
 #ifdef __cplusplus
@@ -66,7 +66,7 @@ extern "C" {
 /** Parse a signature in "lax DER" format
  *
  *  Returns: 1 when the signature could be parsed, 0 otherwise.
- *  Args: ctx:      a secp384k1 context object
+ *  Args: ctx:      a secp512k1 context object
  *  Out:  sig:      pointer to a signature object
  *  In:   input:    pointer to the signature to be parsed
  *        inputlen: the length of the array pointed to be input
@@ -84,14 +84,14 @@ extern "C" {
  *  guaranteed to fail for every message and public key.
  */
 int ecdsa_signature_parse_der_lax(
-    const secp384k1_context* ctx,
-    secp384k1_ecdsa_signature* sig,
+    const secp512k1_context* ctx,
+    secp512k1_ecdsa_signature* sig,
     const unsigned char *input,
     size_t inputlen
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_CONTRIB_LAX_DER_PARSING_H */
+#endif /* SECP512K1_CONTRIB_LAX_DER_PARSING_H */

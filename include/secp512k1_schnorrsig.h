@@ -1,8 +1,8 @@
-#ifndef SECP384K1_SCHNORRSIG_H
-#define SECP384K1_SCHNORRSIG_H
+#ifndef SECP512K1_SCHNORRSIG_H
+#define SECP512K1_SCHNORRSIG_H
 
-#include "secp384k1.h"
-#include "secp384k1_extrakeys.h"
+#include "secp512k1.h"
+#include "secp512k1_extrakeys.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,7 +28,7 @@ extern "C" {
  *        algolen: the length of the algo array
  *           data: arbitrary data pointer that is passed through
  */
-typedef int (*secp384k1_nonce_function_hardened)(
+typedef int (*secp512k1_nonce_function_hardened)(
     unsigned char *nonce64,
     const unsigned char *msg,
     size_t msglen,
@@ -47,18 +47,18 @@ typedef int (*secp384k1_nonce_function_hardened)(
  *  the function will fail and return 0. To create BIP-340-512 signatures, algo
  *  must be set to "BIP0340-512/nonce" and algolen to 17.
  */
-SECP384K1_API const secp384k1_nonce_function_hardened secp384k1_nonce_function_bip340;
+SECP512K1_API const secp512k1_nonce_function_hardened secp512k1_nonce_function_bip340;
 
 /** Data structure that contains additional arguments for schnorrsig_sign_custom. */
-typedef struct secp384k1_schnorrsig_extraparams {
+typedef struct secp512k1_schnorrsig_extraparams {
     unsigned char magic[4];
-    secp384k1_nonce_function_hardened noncefp;
+    secp512k1_nonce_function_hardened noncefp;
     void *ndata;
-} secp384k1_schnorrsig_extraparams;
+} secp512k1_schnorrsig_extraparams;
 
-#define SECP384K1_SCHNORRSIG_EXTRAPARAMS_MAGIC { 0xda, 0x6f, 0xb3, 0x8c }
-#define SECP384K1_SCHNORRSIG_EXTRAPARAMS_INIT {\
-    SECP384K1_SCHNORRSIG_EXTRAPARAMS_MAGIC,\
+#define SECP512K1_SCHNORRSIG_EXTRAPARAMS_MAGIC { 0xda, 0x6f, 0xb3, 0x8c }
+#define SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT {\
+    SECP512K1_SCHNORRSIG_EXTRAPARAMS_MAGIC,\
     NULL,\
     NULL\
 }
@@ -66,38 +66,38 @@ typedef struct secp384k1_schnorrsig_extraparams {
 /** Create a Schnorr signature on a 64-byte message.
  *
  *  Returns 1 on success, 0 on failure.
- *  Args:    ctx: pointer to a context object (not secp384k1_context_static).
+ *  Args:    ctx: pointer to a context object (not secp512k1_context_static).
  *  Out:  sig128: pointer to a 128-byte array to store the serialized signature.
  *  In:    msg64: the 64-byte message being signed.
  *       keypair: pointer to an initialized keypair.
  *    aux_rand64: 64 bytes of fresh randomness (can be NULL).
  */
-SECP384K1_API int secp384k1_schnorrsig_sign64(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_schnorrsig_sign64(
+    const secp512k1_context *ctx,
     unsigned char *sig128,
     const unsigned char *msg64,
-    const secp384k1_keypair *keypair,
+    const secp512k1_keypair *keypair,
     const unsigned char *aux_rand64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Create a Schnorr signature with a more flexible API.
  *
  *  Returns 1 on success, 0 on failure.
- *  Args:   ctx: pointer to a context object (not secp384k1_context_static).
+ *  Args:   ctx: pointer to a context object (not secp512k1_context_static).
  *  Out: sig128: pointer to a 128-byte array to store the serialized signature.
  *  In:     msg: the message being signed. Can only be NULL if msglen is 0.
  *       msglen: length of the message.
  *      keypair: pointer to an initialized keypair.
  *  extraparams: pointer to an extraparams object (can be NULL).
  */
-SECP384K1_API int secp384k1_schnorrsig_sign_custom(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_schnorrsig_sign_custom(
+    const secp512k1_context *ctx,
     unsigned char *sig128,
     const unsigned char *msg,
     size_t msglen,
-    const secp384k1_keypair *keypair,
-    secp384k1_schnorrsig_extraparams *extraparams
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(5);
+    const secp512k1_keypair *keypair,
+    secp512k1_schnorrsig_extraparams *extraparams
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(5);
 
 /** Verify a Schnorr signature.
  *
@@ -109,16 +109,16 @@ SECP384K1_API int secp384k1_schnorrsig_sign_custom(
  *        msglen: length of the message
  *        pubkey: pointer to an x-only public key to verify with
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_schnorrsig_verify(
-    const secp384k1_context *ctx,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_schnorrsig_verify(
+    const secp512k1_context *ctx,
     const unsigned char *sig128,
     const unsigned char *msg,
     size_t msglen,
-    const secp384k1_xonly_pubkey *pubkey
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(5);
+    const secp512k1_xonly_pubkey *pubkey
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(5);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_SCHNORRSIG_H */
+#endif /* SECP512K1_SCHNORRSIG_H */

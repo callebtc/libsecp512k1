@@ -1,4 +1,4 @@
-include_HEADERS += include/secp384k1_musig.h
+include_HEADERS += include/secp512k1_musig.h
 noinst_HEADERS += src/modules/musig/main_impl.h
 noinst_HEADERS += src/modules/musig/keyagg.h
 noinst_HEADERS += src/modules/musig/keyagg_impl.h

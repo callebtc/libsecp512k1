@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_SELFTEST_H
-#define SECP384K1_SELFTEST_H
+#ifndef SECP512K1_SELFTEST_H
+#define SECP512K1_SELFTEST_H
 
 #include "hash.h"
 
@@ -19,15 +19,15 @@
  * On affected compilers, building with -fno-builtin-memcmp works around
  * the bug.
  */
-static int secp384k1_selftest_memcmp(void) {
+static int secp512k1_selftest_memcmp(void) {
     char a[] = "\0abc";
     /* volatile is required to trigger the bug. */
     volatile int res = memcmp(a, "\0\0\0\0", 4);
     return res != 0;
 }
 
-static int secp384k1_selftest_sha512(secp384k1_sha512_compression_function fn_compression) {
-    secp384k1_hash_ctx hash_ctx;
+static int secp512k1_selftest_sha512(secp512k1_sha512_compression_function fn_compression) {
+    secp512k1_hash_ctx hash_ctx;
     static const char *input63 = "For this sample, this 63-byte string will be used as input data";
     static const unsigned char output64[64] = {
         0xb3, 0xde, 0x4a, 0xfb, 0xc5, 0x16, 0xd2, 0x47, 0x8f, 0xe9, 0xb5, 0x18, 0xd0, 0x63, 0xbd, 0xa6,
@@ -36,24 +36,24 @@ static int secp384k1_selftest_sha512(secp384k1_sha512_compression_function fn_co
         0x2a, 0x36, 0xc6, 0xff, 0xea, 0x3e, 0x28, 0xb0, 0x81, 0x8b, 0x05, 0xb0, 0xa8, 0x66, 0x07, 0x66,
     };
     unsigned char out[64];
-    secp384k1_sha512 hasher;
-    secp384k1_sha512_initialize(&hasher);
+    secp512k1_sha512 hasher;
+    secp512k1_sha512_initialize(&hasher);
     hash_ctx.fn_sha512_compression = fn_compression;
-    secp384k1_sha512_write(&hash_ctx, &hasher, (const unsigned char*)input63, 63);
-    secp384k1_sha512_finalize(&hash_ctx, &hasher, out);
+    secp512k1_sha512_write(&hash_ctx, &hasher, (const unsigned char*)input63, 63);
+    secp512k1_sha512_finalize(&hash_ctx, &hasher, out);
     if (memcmp(out, output64, 64) != 0) {
         return 0;
     }
-    if (fn_compression != secp384k1_sha512_transform && !secp384k1_sha512_smoke_test(fn_compression)) {
+    if (fn_compression != secp512k1_sha512_transform && !secp512k1_sha512_smoke_test(fn_compression)) {
         return 0;
     }
     return 1;
 }
 
-static int secp384k1_selftest_passes(void) {
-    return secp384k1_selftest_memcmp()
+static int secp512k1_selftest_passes(void) {
+    return secp512k1_selftest_memcmp()
         /* Use default sha512 compression */
-        && secp384k1_selftest_sha512(secp384k1_sha512_transform);
+        && secp512k1_selftest_sha512(secp512k1_sha512_transform);
 }
 
-#endif /* SECP384K1_SELFTEST_H */
+#endif /* SECP512K1_SELFTEST_H */

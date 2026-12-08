@@ -12,7 +12,7 @@
 #include <assert.h>
 #include <string.h>
 
-#include <secp384k1.h>
+#include <secp512k1.h>
 
 #include "examples_util.h"
 
@@ -39,18 +39,18 @@ int main(void) {
     size_t len;
     int is_signature_valid, is_signature_valid2;
     int return_val;
-    secp384k1_pubkey pubkey;
-    secp384k1_ecdsa_signature sig;
+    secp512k1_pubkey pubkey;
+    secp512k1_ecdsa_signature sig;
     /* Before we can call actual API functions, we need to create a "context". */
-    secp384k1_context* ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    secp512k1_context* ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
     /* Randomizing the context is recommended to protect against side-channel
-     * leakage See `secp384k1_context_randomize` in secp384k1.h for more
+     * leakage See `secp512k1_context_randomize` in secp512k1.h for more
      * information about it. This should never fail. */
-    return_val = secp384k1_context_randomize(ctx, randomize);
+    return_val = secp512k1_context_randomize(ctx, randomize);
     assert(return_val);
 
     /*** Key Generation ***/
@@ -58,21 +58,21 @@ int main(void) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
-    /* If the secret key is zero or out of range (greater than secp384k1's
+    /* If the secret key is zero or out of range (greater than secp512k1's
     * order), we fail. Note that the probability of this occurring is negligible
     * with a properly functioning random number generator. */
-    if (!secp384k1_ec_seckey_verify(ctx, seckey)) {
+    if (!secp512k1_ec_seckey_verify(ctx, seckey)) {
         printf("Generated secret key is invalid. This indicates an issue with the random number generator.\n");
         return EXIT_FAILURE;
     }
 
     /* Public key creation using a valid context with a verified secret key should never fail */
-    return_val = secp384k1_ec_pubkey_create(ctx, &pubkey, seckey);
+    return_val = secp512k1_ec_pubkey_create(ctx, &pubkey, seckey);
     assert(return_val);
 
     /* Serialize the pubkey in a compressed form(65 bytes). Should always return 1. */
     len = sizeof(compressed_pubkey);
-    return_val = secp384k1_ec_pubkey_serialize(ctx, compressed_pubkey, &len, &pubkey, SECP384K1_EC_COMPRESSED);
+    return_val = secp512k1_ec_pubkey_serialize(ctx, compressed_pubkey, &len, &pubkey, SECP512K1_EC_COMPRESSED);
     assert(return_val);
     /* Should be the same size as the size of the output, because we passed a 65 byte array. */
     assert(len == sizeof(compressed_pubkey));
@@ -83,31 +83,31 @@ int main(void) {
      * custom nonce function, passing `NULL` will use the RFC-6979 safe default.
      * Signing with a valid context, verified secret key
      * and the default nonce function should never fail. */
-    return_val = secp384k1_ecdsa_sign(ctx, &sig, msg_hash, seckey, NULL, NULL);
+    return_val = secp512k1_ecdsa_sign(ctx, &sig, msg_hash, seckey, NULL, NULL);
     assert(return_val);
 
     /* Serialize the signature in a compact form. Should always return 1
-     * according to the documentation in secp384k1.h. */
-    return_val = secp384k1_ecdsa_signature_serialize_compact(ctx, serialized_signature, &sig);
+     * according to the documentation in secp512k1.h. */
+    return_val = secp512k1_ecdsa_signature_serialize_compact(ctx, serialized_signature, &sig);
     assert(return_val);
 
 
     /*** Verification ***/
 
     /* Deserialize the signature. This will return 0 if the signature can't be parsed correctly. */
-    if (!secp384k1_ecdsa_signature_parse_compact(ctx, &sig, serialized_signature)) {
+    if (!secp512k1_ecdsa_signature_parse_compact(ctx, &sig, serialized_signature)) {
         printf("Failed parsing the signature\n");
         return EXIT_FAILURE;
     }
 
     /* Deserialize the public key. This will return 0 if the public key can't be parsed correctly. */
-    if (!secp384k1_ec_pubkey_parse(ctx, &pubkey, compressed_pubkey, sizeof(compressed_pubkey))) {
+    if (!secp512k1_ec_pubkey_parse(ctx, &pubkey, compressed_pubkey, sizeof(compressed_pubkey))) {
         printf("Failed parsing the public key\n");
         return EXIT_FAILURE;
     }
 
     /* Verify a signature. This will return 1 if it's valid and 0 if it's not. */
-    is_signature_valid = secp384k1_ecdsa_verify(ctx, &sig, msg_hash, &pubkey);
+    is_signature_valid = secp512k1_ecdsa_verify(ctx, &sig, msg_hash, &pubkey);
 
     printf("Is the signature valid? %s\n", is_signature_valid ? "true" : "false");
     printf("Secret Key: ");
@@ -118,14 +118,14 @@ int main(void) {
     print_hex(serialized_signature, sizeof(serialized_signature));
 
     /* This will clear everything from the context and free the memory */
-    secp384k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx);
 
     /* Bonus example: if all we need is signature verification (and no key
        generation or signing), we don't need to use a context created via
-       secp384k1_context_create(). We can simply use the static (i.e., global)
-       context secp384k1_context_static. See its description in
-       include/secp384k1.h for details. */
-    is_signature_valid2 = secp384k1_ecdsa_verify(secp384k1_context_static,
+       secp512k1_context_create(). We can simply use the static (i.e., global)
+       context secp512k1_context_static. See its description in
+       include/secp512k1.h for details. */
+    is_signature_valid2 = secp512k1_ecdsa_verify(secp512k1_context_static,
                                                  &sig, msg_hash, &pubkey);
     assert(is_signature_valid2 == is_signature_valid);
 

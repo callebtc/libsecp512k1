@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_HSORT_H
-#define SECP384K1_HSORT_H
+#ifndef SECP512K1_HSORT_H
+#define SECP512K1_HSORT_H
 
 #include <stddef.h>
 #include <string.h>
@@ -21,13 +21,13 @@
  *        size: size in bytes of each element.
  *         cmp: pointer to a comparison function that is called with two
  *              arguments that point to the objects being compared. The cmp_data
- *              argument of secp384k1_hsort is passed as third argument. The
+ *              argument of secp512k1_hsort is passed as third argument. The
  *              function must return an integer less than, equal to, or greater
  *              than zero if the first argument is considered to be respectively
  *              less than, equal to, or greater than the second.
  *    cmp_data: pointer passed as third argument to cmp.
  */
-static void secp384k1_hsort(void *ptr, size_t count, size_t size,
+static void secp512k1_hsort(void *ptr, size_t count, size_t size,
                             int (*cmp)(const void *, const void *, void *),
                             void *cmp_data);
 #endif

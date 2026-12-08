@@ -4,74 +4,74 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_EXTRAKEYS_MAIN_H
-#define SECP384K1_MODULE_EXTRAKEYS_MAIN_H
+#ifndef SECP512K1_MODULE_EXTRAKEYS_MAIN_H
+#define SECP512K1_MODULE_EXTRAKEYS_MAIN_H
 
-#include "../../../include/secp384k1.h"
-#include "../../../include/secp384k1_extrakeys.h"
+#include "../../../include/secp512k1.h"
+#include "../../../include/secp512k1_extrakeys.h"
 #include "../../util.h"
 
-static SECP384K1_INLINE int secp384k1_xonly_pubkey_load(const secp384k1_context* ctx, secp384k1_ge *ge, const secp384k1_xonly_pubkey *pubkey) {
-    return secp384k1_pubkey_load(ctx, ge, (const secp384k1_pubkey *) pubkey);
+static SECP512K1_INLINE int secp512k1_xonly_pubkey_load(const secp512k1_context* ctx, secp512k1_ge *ge, const secp512k1_xonly_pubkey *pubkey) {
+    return secp512k1_pubkey_load(ctx, ge, (const secp512k1_pubkey *) pubkey);
 }
 
-static SECP384K1_INLINE void secp384k1_xonly_pubkey_save(secp384k1_xonly_pubkey *pubkey, secp384k1_ge *ge) {
+static SECP512K1_INLINE void secp512k1_xonly_pubkey_save(secp512k1_xonly_pubkey *pubkey, secp512k1_ge *ge) {
 #ifdef VERIFY
     /* ensure that the group element's Y coordinate is even, as per definition of x-only public keys */
-    secp384k1_fe y = ge->y;
-    secp384k1_fe_normalize_var(&y);
-    VERIFY_CHECK(!secp384k1_fe_is_odd(&y));
+    secp512k1_fe y = ge->y;
+    secp512k1_fe_normalize_var(&y);
+    VERIFY_CHECK(!secp512k1_fe_is_odd(&y));
 #endif
 
-    secp384k1_pubkey_save((secp384k1_pubkey *) pubkey, ge);
+    secp512k1_pubkey_save((secp512k1_pubkey *) pubkey, ge);
 }
 
-int secp384k1_xonly_pubkey_parse(const secp384k1_context* ctx, secp384k1_xonly_pubkey *pubkey, const unsigned char *input64) {
-    secp384k1_ge pk;
-    secp384k1_fe x;
+int secp512k1_xonly_pubkey_parse(const secp512k1_context* ctx, secp512k1_xonly_pubkey *pubkey, const unsigned char *input64) {
+    secp512k1_ge pk;
+    secp512k1_fe x;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(pubkey != NULL);
     memset(pubkey, 0, sizeof(*pubkey));
     ARG_CHECK(input64 != NULL);
 
-    if (!secp384k1_fe_set_b64_limit(&x, input64)) {
+    if (!secp512k1_fe_set_b64_limit(&x, input64)) {
         return 0;
     }
-    if (!secp384k1_ge_set_xo_var(&pk, &x, 0)) {
+    if (!secp512k1_ge_set_xo_var(&pk, &x, 0)) {
         return 0;
     }
-    if (!secp384k1_ge_is_in_correct_subgroup(&pk)) {
+    if (!secp512k1_ge_is_in_correct_subgroup(&pk)) {
         return 0;
     }
-    secp384k1_xonly_pubkey_save(pubkey, &pk);
+    secp512k1_xonly_pubkey_save(pubkey, &pk);
     return 1;
 }
 
-int secp384k1_xonly_pubkey_serialize(const secp384k1_context* ctx, unsigned char *output64, const secp384k1_xonly_pubkey *pubkey) {
-    secp384k1_ge pk;
+int secp512k1_xonly_pubkey_serialize(const secp512k1_context* ctx, unsigned char *output64, const secp512k1_xonly_pubkey *pubkey) {
+    secp512k1_ge pk;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(output64 != NULL);
     memset(output64, 0, 64);
     ARG_CHECK(pubkey != NULL);
 
-    if (!secp384k1_xonly_pubkey_load(ctx, &pk, pubkey)) {
+    if (!secp512k1_xonly_pubkey_load(ctx, &pk, pubkey)) {
         return 0;
     }
-    secp384k1_fe_get_b64(output64, &pk.x);
+    secp512k1_fe_get_b64(output64, &pk.x);
     return 1;
 }
 
-int secp384k1_xonly_pubkey_cmp(const secp384k1_context* ctx, const secp384k1_xonly_pubkey* pk0, const secp384k1_xonly_pubkey* pk1) {
+int secp512k1_xonly_pubkey_cmp(const secp512k1_context* ctx, const secp512k1_xonly_pubkey* pk0, const secp512k1_xonly_pubkey* pk1) {
     unsigned char out[2][64];
-    const secp384k1_xonly_pubkey* pk[2];
+    const secp512k1_xonly_pubkey* pk[2];
     int i;
 
     VERIFY_CHECK(ctx != NULL);
     pk[0] = pk0; pk[1] = pk1;
     for (i = 0; i < 2; i++) {
-        if (!secp384k1_xonly_pubkey_serialize(ctx, out[i], pk[i])) {
+        if (!secp512k1_xonly_pubkey_serialize(ctx, out[i], pk[i])) {
             memset(out[i], 0, sizeof(out[i]));
         }
     }
@@ -81,38 +81,38 @@ int secp384k1_xonly_pubkey_cmp(const secp384k1_context* ctx, const secp384k1_xon
 /** Keeps a group element as is if it has an even Y and otherwise negates it.
  *  y_parity is set to 0 in the former case and to 1 in the latter case.
  *  Requires that the coordinates of r are normalized. */
-static int secp384k1_extrakeys_ge_even_y(secp384k1_ge *r) {
+static int secp512k1_extrakeys_ge_even_y(secp512k1_ge *r) {
     int y_parity = 0;
-    VERIFY_CHECK(!secp384k1_ge_is_infinity(r));
+    VERIFY_CHECK(!secp512k1_ge_is_infinity(r));
 
-    if (secp384k1_fe_is_odd(&r->y)) {
-        secp384k1_fe_negate(&r->y, &r->y, 1);
+    if (secp512k1_fe_is_odd(&r->y)) {
+        secp512k1_fe_negate(&r->y, &r->y, 1);
         y_parity = 1;
     }
     return y_parity;
 }
 
-int secp384k1_xonly_pubkey_from_pubkey(const secp384k1_context* ctx, secp384k1_xonly_pubkey *xonly_pubkey, int *pk_parity, const secp384k1_pubkey *pubkey) {
-    secp384k1_ge pk;
+int secp512k1_xonly_pubkey_from_pubkey(const secp512k1_context* ctx, secp512k1_xonly_pubkey *xonly_pubkey, int *pk_parity, const secp512k1_pubkey *pubkey) {
+    secp512k1_ge pk;
     int tmp;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(xonly_pubkey != NULL);
     ARG_CHECK(pubkey != NULL);
 
-    if (!secp384k1_pubkey_load(ctx, &pk, pubkey)) {
+    if (!secp512k1_pubkey_load(ctx, &pk, pubkey)) {
         return 0;
     }
-    tmp = secp384k1_extrakeys_ge_even_y(&pk);
+    tmp = secp512k1_extrakeys_ge_even_y(&pk);
     if (pk_parity != NULL) {
         *pk_parity = tmp;
     }
-    secp384k1_xonly_pubkey_save(xonly_pubkey, &pk);
+    secp512k1_xonly_pubkey_save(xonly_pubkey, &pk);
     return 1;
 }
 
-int secp384k1_xonly_pubkey_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
-    secp384k1_ge pk;
+int secp512k1_xonly_pubkey_tweak_add(const secp512k1_context* ctx, secp512k1_pubkey *output_pubkey, const secp512k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
+    secp512k1_ge pk;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(output_pubkey != NULL);
@@ -120,16 +120,16 @@ int secp384k1_xonly_pubkey_tweak_add(const secp384k1_context* ctx, secp384k1_pub
     ARG_CHECK(internal_pubkey != NULL);
     ARG_CHECK(tweak64 != NULL);
 
-    if (!secp384k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
-        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
+    if (!secp512k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
+        || !secp512k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
         return 0;
     }
-    secp384k1_pubkey_save(output_pubkey, &pk);
+    secp512k1_pubkey_save(output_pubkey, &pk);
     return 1;
 }
 
-int secp384k1_xonly_pubkey_tweak_add_check(const secp384k1_context* ctx, const unsigned char *tweaked_pubkey64, int tweaked_pk_parity, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
-    secp384k1_ge pk;
+int secp512k1_xonly_pubkey_tweak_add_check(const secp512k1_context* ctx, const unsigned char *tweaked_pubkey64, int tweaked_pk_parity, const secp512k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
+    secp512k1_ge pk;
     unsigned char pk_expected64[64];
 
     VERIFY_CHECK(ctx != NULL);
@@ -137,31 +137,31 @@ int secp384k1_xonly_pubkey_tweak_add_check(const secp384k1_context* ctx, const u
     ARG_CHECK(tweaked_pubkey64 != NULL);
     ARG_CHECK(tweak64 != NULL);
 
-    if (!secp384k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
-        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
+    if (!secp512k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
+        || !secp512k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
         return 0;
     }
-    secp384k1_fe_normalize_var(&pk.x);
-    secp384k1_fe_normalize_var(&pk.y);
-    secp384k1_fe_get_b64(pk_expected64, &pk.x);
+    secp512k1_fe_normalize_var(&pk.x);
+    secp512k1_fe_normalize_var(&pk.y);
+    secp512k1_fe_get_b64(pk_expected64, &pk.x);
 
     return memcmp(&pk_expected64, tweaked_pubkey64, 64) == 0
-            && secp384k1_fe_is_odd(&pk.y) == tweaked_pk_parity;
+            && secp512k1_fe_is_odd(&pk.y) == tweaked_pk_parity;
 }
 
-static void secp384k1_keypair_save(secp384k1_keypair *keypair, const secp384k1_scalar *sk, secp384k1_ge *pk) {
-    secp384k1_scalar_get_b64(&keypair->data[0], sk);
-    secp384k1_pubkey_save((secp384k1_pubkey *)&keypair->data[64], pk);
+static void secp512k1_keypair_save(secp512k1_keypair *keypair, const secp512k1_scalar *sk, secp512k1_ge *pk) {
+    secp512k1_scalar_get_b64(&keypair->data[0], sk);
+    secp512k1_pubkey_save((secp512k1_pubkey *)&keypair->data[64], pk);
 }
 
 
-static int secp384k1_keypair_seckey_load(const secp384k1_context* ctx, secp384k1_scalar *sk, const secp384k1_keypair *keypair) {
+static int secp512k1_keypair_seckey_load(const secp512k1_context* ctx, secp512k1_scalar *sk, const secp512k1_keypair *keypair) {
     int ret;
 
-    ret = secp384k1_scalar_set_b64_seckey(sk, &keypair->data[0]);
+    ret = secp512k1_scalar_set_b64_seckey(sk, &keypair->data[0]);
     /* We can declassify ret here because sk is only zero if a keypair function
      * failed (which zeroes the keypair) and its return value is ignored. */
-    secp384k1_declassify(ctx, &ret, sizeof(ret));
+    secp512k1_declassify(ctx, &ret, sizeof(ret));
     ARG_CHECK(ret);
     return ret;
 }
@@ -169,45 +169,45 @@ static int secp384k1_keypair_seckey_load(const secp384k1_context* ctx, secp384k1
 /* Load a keypair into pk and sk (if non-NULL). This function declassifies pk
  * and ARG_CHECKs that the keypair is not invalid. It always initializes sk and
  * pk with dummy values. */
-static int secp384k1_keypair_load(const secp384k1_context* ctx, secp384k1_scalar *sk, secp384k1_ge *pk, const secp384k1_keypair *keypair) {
+static int secp512k1_keypair_load(const secp512k1_context* ctx, secp512k1_scalar *sk, secp512k1_ge *pk, const secp512k1_keypair *keypair) {
     int ret;
-    const secp384k1_pubkey *pubkey = (const secp384k1_pubkey *)&keypair->data[64];
+    const secp512k1_pubkey *pubkey = (const secp512k1_pubkey *)&keypair->data[64];
 
     /* Need to declassify the pubkey because pubkey_load ARG_CHECKs if it's
      * invalid. */
-    secp384k1_declassify(ctx, pubkey, sizeof(*pubkey));
-    ret = secp384k1_pubkey_load(ctx, pk, pubkey);
+    secp512k1_declassify(ctx, pubkey, sizeof(*pubkey));
+    ret = secp512k1_pubkey_load(ctx, pk, pubkey);
     if (sk != NULL) {
-        ret = ret && secp384k1_keypair_seckey_load(ctx, sk, keypair);
+        ret = ret && secp512k1_keypair_seckey_load(ctx, sk, keypair);
     }
     if (!ret) {
-        *pk = secp384k1_ge_const_g;
+        *pk = secp512k1_ge_const_g;
         if (sk != NULL) {
-            *sk = secp384k1_scalar_one;
+            *sk = secp512k1_scalar_one;
         }
     }
     return ret;
 }
 
-int secp384k1_keypair_create(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *seckey64) {
-    secp384k1_scalar sk;
-    secp384k1_ge pk;
+int secp512k1_keypair_create(const secp512k1_context* ctx, secp512k1_keypair *keypair, const unsigned char *seckey64) {
+    secp512k1_scalar sk;
+    secp512k1_ge pk;
     int ret = 0;
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(keypair != NULL);
     memset(keypair, 0, sizeof(*keypair));
-    ARG_CHECK(secp384k1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
+    ARG_CHECK(secp512k1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
     ARG_CHECK(seckey64 != NULL);
 
-    ret = secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &sk, &pk, seckey64);
-    secp384k1_keypair_save(keypair, &sk, &pk);
-    secp384k1_memczero(keypair, sizeof(*keypair), !ret);
+    ret = secp512k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &sk, &pk, seckey64);
+    secp512k1_keypair_save(keypair, &sk, &pk);
+    secp512k1_memczero(keypair, sizeof(*keypair), !ret);
 
-    secp384k1_scalar_clear(&sk);
+    secp512k1_scalar_clear(&sk);
     return ret;
 }
 
-int secp384k1_keypair_sec(const secp384k1_context* ctx, unsigned char *seckey, const secp384k1_keypair *keypair) {
+int secp512k1_keypair_sec(const secp512k1_context* ctx, unsigned char *seckey, const secp512k1_keypair *keypair) {
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(seckey != NULL);
     memset(seckey, 0, 64);
@@ -217,7 +217,7 @@ int secp384k1_keypair_sec(const secp384k1_context* ctx, unsigned char *seckey, c
     return 1;
 }
 
-int secp384k1_keypair_pub(const secp384k1_context* ctx, secp384k1_pubkey *pubkey, const secp384k1_keypair *keypair) {
+int secp512k1_keypair_pub(const secp512k1_context* ctx, secp512k1_pubkey *pubkey, const secp512k1_keypair *keypair) {
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(pubkey != NULL);
     memset(pubkey, 0, sizeof(*pubkey));
@@ -227,8 +227,8 @@ int secp384k1_keypair_pub(const secp384k1_context* ctx, secp384k1_pubkey *pubkey
     return 1;
 }
 
-int secp384k1_keypair_xonly_pub(const secp384k1_context* ctx, secp384k1_xonly_pubkey *pubkey, int *pk_parity, const secp384k1_keypair *keypair) {
-    secp384k1_ge pk;
+int secp512k1_keypair_xonly_pub(const secp512k1_context* ctx, secp512k1_xonly_pubkey *pubkey, int *pk_parity, const secp512k1_keypair *keypair) {
+    secp512k1_ge pk;
     int tmp;
 
     VERIFY_CHECK(ctx != NULL);
@@ -236,21 +236,21 @@ int secp384k1_keypair_xonly_pub(const secp384k1_context* ctx, secp384k1_xonly_pu
     memset(pubkey, 0, sizeof(*pubkey));
     ARG_CHECK(keypair != NULL);
 
-    if (!secp384k1_keypair_load(ctx, NULL, &pk, keypair)) {
+    if (!secp512k1_keypair_load(ctx, NULL, &pk, keypair)) {
         return 0;
     }
-    tmp = secp384k1_extrakeys_ge_even_y(&pk);
+    tmp = secp512k1_extrakeys_ge_even_y(&pk);
     if (pk_parity != NULL) {
         *pk_parity = tmp;
     }
-    secp384k1_xonly_pubkey_save(pubkey, &pk);
+    secp512k1_xonly_pubkey_save(pubkey, &pk);
 
     return 1;
 }
 
-int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *tweak64) {
-    secp384k1_ge pk;
-    secp384k1_scalar sk;
+int secp512k1_keypair_xonly_tweak_add(const secp512k1_context* ctx, secp512k1_keypair *keypair, const unsigned char *tweak64) {
+    secp512k1_ge pk;
+    secp512k1_scalar sk;
     int y_parity;
     int ret;
 
@@ -258,23 +258,23 @@ int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_ke
     ARG_CHECK(keypair != NULL);
     ARG_CHECK(tweak64 != NULL);
 
-    ret = secp384k1_keypair_load(ctx, &sk, &pk, keypair);
+    ret = secp512k1_keypair_load(ctx, &sk, &pk, keypair);
     memset(keypair, 0, sizeof(*keypair));
 
-    y_parity = secp384k1_extrakeys_ge_even_y(&pk);
+    y_parity = secp512k1_extrakeys_ge_even_y(&pk);
     if (y_parity == 1) {
-        secp384k1_scalar_negate(&sk, &sk);
+        secp512k1_scalar_negate(&sk, &sk);
     }
 
-    ret &= secp384k1_ec_seckey_tweak_add_helper(&sk, tweak64);
-    ret &= secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64);
+    ret &= secp512k1_ec_seckey_tweak_add_helper(&sk, tweak64);
+    ret &= secp512k1_ec_pubkey_tweak_add_helper(&pk, tweak64);
 
-    secp384k1_declassify(ctx, &ret, sizeof(ret));
+    secp512k1_declassify(ctx, &ret, sizeof(ret));
     if (ret) {
-        secp384k1_keypair_save(keypair, &sk, &pk);
+        secp512k1_keypair_save(keypair, &sk, &pk);
     }
 
-    secp384k1_scalar_clear(&sk);
+    secp512k1_scalar_clear(&sk);
     return ret;
 }
 

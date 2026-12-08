@@ -4,14 +4,14 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ECMULT_H
-#define SECP384K1_ECMULT_H
+#ifndef SECP512K1_ECMULT_H
+#define SECP512K1_ECMULT_H
 
 #include "group.h"
 #include "scalar.h"
 #include "scratch.h"
 
-/* See STATIC_ASSERT(sizeof(secp384k1_ge_storage) == 128) in group_impl.h. */
+/* See STATIC_ASSERT(sizeof(secp512k1_ge_storage) == 128) in group_impl.h. */
 /** Larger values for ECMULT_WINDOW_SIZE result in possibly better
  *  performance at the cost of an exponentially larger precomputed
  *  table. The exact table size is
@@ -52,9 +52,9 @@
  *
  * Passing NULL as ng is equivalent to the zero scalar but a tiny bit faster.
  */
-static void secp384k1_ecmult(secp384k1_gej *r, const secp384k1_gej *a, const secp384k1_scalar *na, const secp384k1_scalar *ng);
+static void secp512k1_ecmult(secp512k1_gej *r, const secp512k1_gej *a, const secp512k1_scalar *na, const secp512k1_scalar *ng);
 
-typedef int (secp384k1_ecmult_multi_callback)(secp384k1_scalar *sc, secp384k1_ge *pt, size_t idx, void *data);
+typedef int (secp512k1_ecmult_multi_callback)(secp512k1_scalar *sc, secp512k1_ge *pt, size_t idx, void *data);
 
 /**
  * Multi-multiply: R = inp_g_sc * G + sum_i ni * Ai.
@@ -67,6 +67,6 @@ typedef int (secp384k1_ecmult_multi_callback)(secp384k1_scalar *sc, secp384k1_ge
  *          0 if there is not enough scratch space for a single point or
  *          callback returns 0
  */
-static int secp384k1_ecmult_multi_var(const secp384k1_callback* error_callback, secp384k1_scratch *scratch, secp384k1_gej *r, const secp384k1_scalar *inp_g_sc, secp384k1_ecmult_multi_callback cb, void *cbdata, size_t n);
+static int secp512k1_ecmult_multi_var(const secp512k1_callback* error_callback, secp512k1_scratch *scratch, secp512k1_gej *r, const secp512k1_scalar *inp_g_sc, secp512k1_ecmult_multi_callback cb, void *cbdata, size_t n);
 
-#endif /* SECP384K1_ECMULT_H */
+#endif /* SECP512K1_ECMULT_H */

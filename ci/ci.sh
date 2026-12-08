@@ -14,7 +14,7 @@ print_environment() {
     for var in WERROR_CFLAGS MAKEFLAGS BUILD \
             ECMULTWINDOW ECMULTGENKB WIDEMUL WITH_VALGRIND EXTRAFLAGS \
             EXPERIMENTAL ECDH RECOVERY EXTRAKEYS MUSIG SCHNORRSIG ELLSWIFT SILENTPAYMENTS \
-            SECP384K1_TEST_ITERS BENCH SECP384K1_BENCH_ITERS CTIMETESTS SYMBOL_CHECK \
+            SECP512K1_TEST_ITERS BENCH SECP512K1_BENCH_ITERS CTIMETESTS SYMBOL_CHECK \
             EXAMPLES EXHAUSTIVE_TEST_ORDER EXHAUSTIVE_TEST_ARGS \
             HOST WRAPPER_CMD \
             CC CFLAGS CPPFLAGS AR NM \
@@ -98,10 +98,10 @@ then
     case "$HOST" in
         *mingw*)
             ls -l .libs
-            python3 ./tools/symbol-check.py .libs/libsecp384k1-*.dll
+            python3 ./tools/symbol-check.py .libs/libsecp512k1-*.dll
             ;;
         *)
-            python3 ./tools/symbol-check.py .libs/libsecp384k1.so
+            python3 ./tools/symbol-check.py .libs/libsecp512k1.so
             ;;
     esac
 fi

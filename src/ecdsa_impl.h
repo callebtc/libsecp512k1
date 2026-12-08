@@ -5,8 +5,8 @@
  ***********************************************************************/
 
 
-#ifndef SECP384K1_ECDSA_IMPL_H
-#define SECP384K1_ECDSA_IMPL_H
+#ifndef SECP512K1_ECDSA_IMPL_H
+#define SECP512K1_ECDSA_IMPL_H
 
 #include "scalar.h"
 #include "field.h"
@@ -18,7 +18,7 @@
 /** Group order for secp512k1:
  *  0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1b15e6d415349d8b211d4426113d4d10351674f79d6849b3ffe147daf2637909
  */
-static const secp384k1_fe secp384k1_ecdsa_const_order_as_fe = SECP384K1_FE_CONST(
+static const secp512k1_fe secp512k1_ecdsa_const_order_as_fe = SECP512K1_FE_CONST(
     0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
     0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
     0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
@@ -28,14 +28,14 @@ static const secp384k1_fe secp384k1_ecdsa_const_order_as_fe = SECP384K1_FE_CONST
 /** Difference between field and order (p - n) for secp512k1:
  *  0x1e4ea192beacb6274dee2bbd9eec2b2efcae98b086297b64c001eb82506bba2d2
  */
-static const secp384k1_fe secp384k1_ecdsa_const_p_minus_order = SECP384K1_FE_CONST(
+static const secp512k1_fe secp512k1_ecdsa_const_p_minus_order = SECP512K1_FE_CONST(
     0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL,
     0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL,
     0xe4ea192bUL, 0xeacb6274UL, 0xdee2bbd9UL, 0xeec2b2efUL,
     0xcae98b08UL, 0x6297b64cUL, 0x001eb825UL, 0x06bba2d2UL
 );
 
-static int secp384k1_der_read_len(size_t *len, const unsigned char **sigp, const unsigned char *sigend) {
+static int secp512k1_der_read_len(size_t *len, const unsigned char **sigp, const unsigned char *sigend) {
     size_t lenleft;
     unsigned char b1;
     VERIFY_CHECK(len != NULL);
@@ -89,7 +89,7 @@ static int secp384k1_der_read_len(size_t *len, const unsigned char **sigp, const
     return 1;
 }
 
-static int secp384k1_der_parse_integer(secp384k1_scalar *r, const unsigned char **sig, const unsigned char *sigend) {
+static int secp512k1_der_parse_integer(secp512k1_scalar *r, const unsigned char **sig, const unsigned char *sigend) {
     int overflow = 0;
     unsigned char ra[64] = {0};
     size_t rlen;
@@ -99,7 +99,7 @@ static int secp384k1_der_parse_integer(secp384k1_scalar *r, const unsigned char 
         return 0;
     }
     (*sig)++;
-    if (secp384k1_der_read_len(&rlen, sig, sigend) == 0) {
+    if (secp512k1_der_read_len(&rlen, sig, sigend) == 0) {
         return 0;
     }
     if (rlen == 0 || rlen > (size_t)(sigend - *sig)) {
@@ -131,23 +131,23 @@ static int secp384k1_der_parse_integer(secp384k1_scalar *r, const unsigned char 
     }
     if (!overflow) {
         if (rlen) memcpy(ra + 64 - rlen, *sig, rlen);
-        secp384k1_scalar_set_b64(r, ra, &overflow);
+        secp512k1_scalar_set_b64(r, ra, &overflow);
     }
     if (overflow) {
-        secp384k1_scalar_set_int(r, 0);
+        secp512k1_scalar_set_int(r, 0);
     }
     (*sig) += rlen;
     return 1;
 }
 
-static int secp384k1_ecdsa_sig_parse(secp384k1_scalar *rr, secp384k1_scalar *rs, const unsigned char *sig, size_t size) {
+static int secp512k1_ecdsa_sig_parse(secp512k1_scalar *rr, secp512k1_scalar *rs, const unsigned char *sig, size_t size) {
     const unsigned char *sigend = sig + size;
     size_t rlen;
     if (sig == sigend || *(sig++) != 0x30) {
         /* The encoding doesn't start with a constructed sequence (X.690-0207 8.9.1). */
         return 0;
     }
-    if (secp384k1_der_read_len(&rlen, &sig, sigend) == 0) {
+    if (secp512k1_der_read_len(&rlen, &sig, sigend) == 0) {
         return 0;
     }
     if (rlen != (size_t)(sigend - sig)) {
@@ -155,10 +155,10 @@ static int secp384k1_ecdsa_sig_parse(secp384k1_scalar *rr, secp384k1_scalar *rs,
         return 0;
     }
 
-    if (!secp384k1_der_parse_integer(rr, &sig, sigend)) {
+    if (!secp512k1_der_parse_integer(rr, &sig, sigend)) {
         return 0;
     }
-    if (!secp384k1_der_parse_integer(rs, &sig, sigend)) {
+    if (!secp512k1_der_parse_integer(rs, &sig, sigend)) {
         return 0;
     }
 
@@ -170,13 +170,13 @@ static int secp384k1_ecdsa_sig_parse(secp384k1_scalar *rr, secp384k1_scalar *rs,
     return 1;
 }
 
-static int secp384k1_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const secp384k1_scalar* ar, const secp384k1_scalar* as) {
+static int secp512k1_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const secp512k1_scalar* ar, const secp512k1_scalar* as) {
     unsigned char r[65] = {0}, s[65] = {0};
     unsigned char *rp = r, *sp = s;
     size_t lenR = 65, lenS = 65;
     size_t seqlen, hdrlen;
-    secp384k1_scalar_get_b64(&r[1], ar);
-    secp384k1_scalar_get_b64(&s[1], as);
+    secp512k1_scalar_get_b64(&r[1], ar);
+    secp512k1_scalar_get_b64(&s[1], as);
     while (lenR > 1 && rp[0] == 0 && rp[1] < 0x80) { lenR--; rp++; }
     while (lenS > 1 && sp[0] == 0 && sp[1] < 0x80) { lenS--; sp++; }
     seqlen = 4 + lenS + lenR;
@@ -202,45 +202,45 @@ static int secp384k1_ecdsa_sig_serialize(unsigned char *sig, size_t *size, const
     return 1;
 }
 
-static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp384k1_scalar *sigs, const secp384k1_ge *pubkey, const secp384k1_scalar *message) {
+static int secp512k1_ecdsa_sig_verify(const secp512k1_scalar *sigr, const secp512k1_scalar *sigs, const secp512k1_ge *pubkey, const secp512k1_scalar *message) {
     unsigned char c[64];
-    secp384k1_scalar sn, u1, u2;
+    secp512k1_scalar sn, u1, u2;
 #if !defined(EXHAUSTIVE_TEST_ORDER)
     int range;
-    secp384k1_fe xr;
+    secp512k1_fe xr;
 #endif
-    secp384k1_gej pubkeyj;
-    secp384k1_gej pr;
+    secp512k1_gej pubkeyj;
+    secp512k1_gej pr;
 
-    if (secp384k1_scalar_is_zero(sigr) || secp384k1_scalar_is_zero(sigs)) {
+    if (secp512k1_scalar_is_zero(sigr) || secp512k1_scalar_is_zero(sigs)) {
         return 0;
     }
 
-    secp384k1_scalar_inverse_var(&sn, sigs);
-    secp384k1_scalar_mul(&u1, &sn, message);
-    secp384k1_scalar_mul(&u2, &sn, sigr);
-    secp384k1_gej_set_ge(&pubkeyj, pubkey);
-    secp384k1_ecmult(&pr, &pubkeyj, &u2, &u1);
-    if (secp384k1_gej_is_infinity(&pr)) {
+    secp512k1_scalar_inverse_var(&sn, sigs);
+    secp512k1_scalar_mul(&u1, &sn, message);
+    secp512k1_scalar_mul(&u2, &sn, sigr);
+    secp512k1_gej_set_ge(&pubkeyj, pubkey);
+    secp512k1_ecmult(&pr, &pubkeyj, &u2, &u1);
+    if (secp512k1_gej_is_infinity(&pr)) {
         return 0;
     }
 
 #if defined(EXHAUSTIVE_TEST_ORDER)
 {
-    secp384k1_scalar computed_r;
-    secp384k1_ge pr_ge;
-    secp384k1_ge_set_gej(&pr_ge, &pr);
-    secp384k1_fe_normalize(&pr_ge.x);
+    secp512k1_scalar computed_r;
+    secp512k1_ge pr_ge;
+    secp512k1_ge_set_gej(&pr_ge, &pr);
+    secp512k1_fe_normalize(&pr_ge.x);
 
-    secp384k1_fe_get_b64(c, &pr_ge.x);
-    secp384k1_scalar_set_b64(&computed_r, c, NULL);
-    return secp384k1_scalar_eq(sigr, &computed_r);
+    secp512k1_fe_get_b64(c, &pr_ge.x);
+    secp512k1_scalar_set_b64(&computed_r, c, NULL);
+    return secp512k1_scalar_eq(sigr, &computed_r);
 }
 #else
 
     /* Interpret sigr as a field element xr  */
-    secp384k1_scalar_get_b64(c, sigr);
-    range = secp384k1_fe_set_b64_limit(&xr, c);
+    secp512k1_scalar_get_b64(c, sigr);
+    range = secp512k1_fe_set_b64_limit(&xr, c);
 #ifdef VERIFY
     /* We know that c is in range; it comes from a scalar. */
     VERIFY_CHECK(range);
@@ -268,18 +268,18 @@ static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp38
      *   <=>  xr * pr.z^2 === pr.x (mod p)  ||  (xr + n < p  &&  (xr + n) * pr.z^2 === pr.x (mod p))
      *
      *  Thus, we can avoid the inversion, but we have to check both cases separately.
-     *  secp384k1_gej_eq_x implements the (xr * pr.z^2 === pr.x (mod p)) test.
+     *  secp512k1_gej_eq_x implements the (xr * pr.z^2 === pr.x (mod p)) test.
      */
-    if (secp384k1_gej_eq_x_var(&xr, &pr)) {
+    if (secp512k1_gej_eq_x_var(&xr, &pr)) {
         /* xr * pr.z^2 === pr.x (mod p), so the signature is valid. */
         return 1;
     }
-    if (secp384k1_fe_cmp_var(&xr, &secp384k1_ecdsa_const_p_minus_order) >= 0) {
+    if (secp512k1_fe_cmp_var(&xr, &secp512k1_ecdsa_const_p_minus_order) >= 0) {
         /* xr + n >= p, so the second case cannot hold. */
         return 0;
     }
-    secp384k1_fe_add(&xr, &secp384k1_ecdsa_const_order_as_fe);
-    if (secp384k1_gej_eq_x_var(&xr, &pr)) {
+    secp512k1_fe_add(&xr, &secp512k1_ecdsa_const_order_as_fe);
+    if (secp512k1_gej_eq_x_var(&xr, &pr)) {
         /* (xr + n) * pr.z^2 === pr.x (mod p), so the signature is valid. */
         return 1;
     }
@@ -287,39 +287,39 @@ static int secp384k1_ecdsa_sig_verify(const secp384k1_scalar *sigr, const secp38
 #endif
 }
 
-static int secp384k1_ecdsa_sig_sign(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_scalar *sigr, secp384k1_scalar *sigs, const secp384k1_scalar *seckey, const secp384k1_scalar *message, const secp384k1_scalar *nonce, int *recid) {
+static int secp512k1_ecdsa_sig_sign(const secp512k1_ecmult_gen_context *ecmult_gen_ctx, secp512k1_scalar *sigr, secp512k1_scalar *sigs, const secp512k1_scalar *seckey, const secp512k1_scalar *message, const secp512k1_scalar *nonce, int *recid) {
     unsigned char b[64];
-    secp384k1_ge r;
-    secp384k1_scalar n;
+    secp512k1_ge r;
+    secp512k1_scalar n;
     int overflow = 0;
     int high;
 
-    secp384k1_ecmult_gen_ge(ecmult_gen_ctx, &r, nonce);
-    secp384k1_fe_normalize(&r.x);
-    secp384k1_fe_normalize(&r.y);
-    secp384k1_fe_get_b64(b, &r.x);
-    secp384k1_scalar_set_b64(sigr, b, &overflow);
+    secp512k1_ecmult_gen_ge(ecmult_gen_ctx, &r, nonce);
+    secp512k1_fe_normalize(&r.x);
+    secp512k1_fe_normalize(&r.y);
+    secp512k1_fe_get_b64(b, &r.x);
+    secp512k1_scalar_set_b64(sigr, b, &overflow);
     if (recid) {
         /* The overflow condition is cryptographically unreachable as hitting it requires finding the discrete log
          * of some P where P.x >= order, and only 1 in about 2^255 points meet this criteria.
          */
-        *recid = (overflow << 1) | secp384k1_fe_is_odd(&r.y);
+        *recid = (overflow << 1) | secp512k1_fe_is_odd(&r.y);
     }
-    secp384k1_scalar_mul(&n, sigr, seckey);
-    secp384k1_scalar_add(&n, &n, message);
-    secp384k1_scalar_inverse(sigs, nonce);
-    secp384k1_scalar_mul(sigs, sigs, &n);
-    secp384k1_scalar_clear(&n);
-    secp384k1_ge_clear(&r);
-    high = secp384k1_scalar_is_high(sigs);
-    secp384k1_scalar_cond_negate(sigs, high);
+    secp512k1_scalar_mul(&n, sigr, seckey);
+    secp512k1_scalar_add(&n, &n, message);
+    secp512k1_scalar_inverse(sigs, nonce);
+    secp512k1_scalar_mul(sigs, sigs, &n);
+    secp512k1_scalar_clear(&n);
+    secp512k1_ge_clear(&r);
+    high = secp512k1_scalar_is_high(sigs);
+    secp512k1_scalar_cond_negate(sigs, high);
     if (recid) {
         *recid ^= high;
     }
     /* P.x = order is on the curve, so technically sig->r could end up being zero, which would be an invalid signature.
      * This is cryptographically unreachable as hitting it requires finding the discrete log of P.x = N.
      */
-    return (int)(!secp384k1_scalar_is_zero(sigr)) & (int)(!secp384k1_scalar_is_zero(sigs));
+    return (int)(!secp512k1_scalar_is_zero(sigr)) & (int)(!secp512k1_scalar_is_zero(sigs));
 }
 
-#endif /* SECP384K1_ECDSA_IMPL_H */
+#endif /* SECP512K1_ECDSA_IMPL_H */

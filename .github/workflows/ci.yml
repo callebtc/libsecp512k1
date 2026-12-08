@@ -24,13 +24,13 @@ env:
   WERROR_CFLAGS: '-Werror -pedantic-errors'
   MAKEFLAGS: '-j4'
   BUILD: 'check'
-  ### secp384k1 config
+  ### secp512k1 config
   ECMULTWINDOW: 15
-  ECMULTGENKB: 192
+  ECMULTGENKB: 444
   WIDEMUL: 'auto'
   WITH_VALGRIND: 'yes'
   EXTRAFLAGS:
-  ### secp384k1 modules
+  ### secp512k1 modules
   EXPERIMENTAL: 'no'
   ECDH: 'yes'
   RECOVERY: 'yes'
@@ -40,9 +40,9 @@ env:
   ELLSWIFT: 'yes'
   SILENTPAYMENTS: 'yes'
   ### test options
-  SECP384K1_TEST_ITERS: 64
+  SECP512K1_TEST_ITERS: 64
   BENCH: 'yes'
-  SECP384K1_BENCH_ITERS: 2
+  SECP512K1_BENCH_ITERS: 2
   CTIMETESTS: 'yes'
   SYMBOL_CHECK: 'yes'
   # Compile and run the examples.
@@ -106,8 +106,8 @@ jobs:
           - env_vars: { CPPFLAGS: '-DDETERMINISTIC' }
           - env_vars: { CFLAGS: '-O0', CTIMETESTS: 'no' }
           - env_vars: { CFLAGS: '-O1' }
-          - env_vars: { ECMULTGENKB: 3, ECMULTWINDOW: 2 }
-          - env_vars: { ECMULTGENKB: 192, ECMULTWINDOW: 4 }
+          - env_vars: { ECMULTGENKB: 4, ECMULTWINDOW: 2 }
+          - env_vars: { ECMULTGENKB: 444, ECMULTWINDOW: 4 }
           - env_vars: { ECDH: 'no' }
           - env_vars: { RECOVERY: 'no' }
           - env_vars: { EXTRAKEYS: 'no', SCHNORRSIG: 'no', MUSIG: 'no', SILENTPAYMENTS: 'no' }
@@ -178,7 +178,7 @@ jobs:
 
     env:
       WRAPPER_CMD: 'qemu-s390x'
-      SECP384K1_TEST_ITERS: 16
+      SECP512K1_TEST_ITERS: 16
       HOST: 's390x-linux-gnu'
       WITH_VALGRIND: 'no'
       CTIMETESTS: 'no'
@@ -201,7 +201,7 @@ jobs:
 
     env:
       WRAPPER_CMD: 'qemu-arm'
-      SECP384K1_TEST_ITERS: 16
+      SECP512K1_TEST_ITERS: 16
       HOST: 'arm-linux-gnueabihf'
       WITH_VALGRIND: 'no'
       CTIMETESTS: 'no'
@@ -217,7 +217,7 @@ jobs:
     needs: docker_cache
 
     env:
-      SECP384K1_TEST_ITERS: 16
+      SECP512K1_TEST_ITERS: 16
       CC: ${{ matrix.cc }}
 
     strategy:
@@ -248,7 +248,7 @@ jobs:
 
     env:
       WRAPPER_CMD: 'qemu-ppc64le'
-      SECP384K1_TEST_ITERS: 16
+      SECP512K1_TEST_ITERS: 16
       HOST: 'powerpc64le-linux-gnu'
       WITH_VALGRIND: 'no'
       CTIMETESTS: 'no'
@@ -270,7 +270,7 @@ jobs:
 
     env:
       WRAPPER_CMD: 'qemu-riscv64'
-      SECP384K1_TEST_ITERS: 16
+      SECP512K1_TEST_ITERS: 16
       HOST: 'riscv64-linux-gnu'
       WITH_VALGRIND: 'no'
       CTIMETESTS: 'no'
@@ -300,20 +300,20 @@ jobs:
             env_vars: { CC: 'clang',                                      CTIMETESTS: 'yes' }
           - runner: ubuntu-latest
             binary_arch: x64
-            env_vars: { CC: 'clang',                                      ECMULTGENKB: 3, ECMULTWINDOW: 2 }
+            env_vars: { CC: 'clang',                                      ECMULTGENKB: 4, ECMULTWINDOW: 2 }
           - runner: ubuntu-latest
             binary_arch: i686
-            env_vars: { CC: 'i686-linux-gnu-gcc', HOST: 'i686-linux-gnu', ECMULTGENKB: 3, ECMULTWINDOW: 2 }
+            env_vars: { CC: 'i686-linux-gnu-gcc', HOST: 'i686-linux-gnu', ECMULTGENKB: 4, ECMULTWINDOW: 2 }
           - runner: ubuntu-24.04-arm
             binary_arch: arm64
-            env_vars: { CC: 'clang',                                      ECMULTGENKB: 3, ECMULTWINDOW: 2, CTIMETESTS: 'yes' }
+            env_vars: { CC: 'clang',                                      ECMULTGENKB: 4, ECMULTWINDOW: 2, CTIMETESTS: 'yes' }
 
     env:
       # The `--error-exitcode` is required to make the test fail if valgrind found errors,
       # otherwise it will return 0 (https://www.valgrind.org/docs/manual/manual-core.html).
       WRAPPER_CMD: 'valgrind --error-exitcode=42'
       CTIMETESTS: 'no'
-      SECP384K1_TEST_ITERS: 2
+      SECP512K1_TEST_ITERS: 2
 
     steps:
       - *CHECKOUT
@@ -331,8 +331,8 @@ jobs:
         configuration:
           - env_vars: { CC: 'clang' }
           - env_vars: { CC: 'i686-linux-gnu-gcc', HOST: 'i686-linux-gnu' }
-          - env_vars: { CC: 'clang',                                      ECMULTGENKB: 3, ECMULTWINDOW: 2 }
-          - env_vars: { CC: 'i686-linux-gnu-gcc', HOST: 'i686-linux-gnu', ECMULTGENKB: 3, ECMULTWINDOW: 2 }
+          - env_vars: { CC: 'clang',                                      ECMULTGENKB: 4, ECMULTWINDOW: 2 }
+          - env_vars: { CC: 'i686-linux-gnu-gcc', HOST: 'i686-linux-gnu', ECMULTGENKB: 4, ECMULTWINDOW: 2 }
 
     env:
       CTIMETESTS: 'no'
@@ -340,7 +340,7 @@ jobs:
       UBSAN_OPTIONS: 'print_stacktrace=1:halt_on_error=1'
       ASAN_OPTIONS: 'strict_string_checks=1:detect_stack_use_after_return=1:detect_leaks=1'
       LSAN_OPTIONS: 'use_unaligned=1'
-      SECP384K1_TEST_ITERS: 32
+      SECP512K1_TEST_ITERS: 32
       SYMBOL_CHECK: 'no'
 
     steps:
@@ -359,9 +359,8 @@ jobs:
         configuration:
           - env_vars: { EXHAUSTIVE_TEST_ORDER: 7 }
           - env_vars: { EXHAUSTIVE_TEST_ORDER: 13 }
-          - env_vars: { EXHAUSTIVE_TEST_ORDER: 37, EXHAUSTIVE_TEST_ARGS: '2 00000000000000000000000000000000 16 0' }
-          # A full run takes weeks: run one part in 50000000.
-          - env_vars: { EXHAUSTIVE_TEST_ORDER: 751, EXHAUSTIVE_TEST_ARGS: '1 00000000000000000000000000000000 50000000 0' }
+          # A full run takes hours: run one part in 500000.
+          - env_vars: { EXHAUSTIVE_TEST_ORDER: 271, EXHAUSTIVE_TEST_ARGS: '1 00000000000000000000000000000000 500000 0' }
 
     env:
       CC: 'gcc'
@@ -390,7 +389,7 @@ jobs:
               CTIMETESTS: 'yes'
               CFLAGS: '-fsanitize=memory -fsanitize-recover=memory -g'
           - env_vars:
-              ECMULTGENKB: 3
+              ECMULTGENKB: 4
               ECMULTWINDOW: 2
               CTIMETESTS: 'yes'
               CFLAGS: '-fsanitize=memory -fsanitize-recover=memory -g -O3'
@@ -405,7 +404,7 @@ jobs:
 
     env:
       CC: ${{ matrix.cc }}
-      SECP384K1_TEST_ITERS: 32
+      SECP512K1_TEST_ITERS: 32
       WITH_VALGRIND: 'no'
       SYMBOL_CHECK: 'no'
 
@@ -454,11 +453,11 @@ jobs:
       matrix:
         env_vars:
           - { WIDEMUL: 'int64' }
-          - { WIDEMUL: 'int128_struct', ECMULTGENKB: 3, ECMULTWINDOW: 4 }
+          - { WIDEMUL: 'int128_struct', ECMULTGENKB: 4, ECMULTWINDOW: 4 }
           - { WIDEMUL: 'int128' }
           - { WIDEMUL: 'int128', CC: 'gcc' }
-          - { WIDEMUL: 'int128',            WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP384K1_TEST_ITERS: 2 }
-          - { WIDEMUL: 'int128', CC: 'gcc', WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP384K1_TEST_ITERS: 2 }
+          - { WIDEMUL: 'int128',            WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP512K1_TEST_ITERS: 2 }
+          - { WIDEMUL: 'int128', CC: 'gcc', WRAPPER_CMD: 'valgrind --error-exitcode=42', SECP512K1_TEST_ITERS: 2 }
           - { WIDEMUL: 'int128', CPPFLAGS: '-DVERIFY', CTIMETESTS: 'no' }
           - BUILD: 'distcheck'
 
@@ -491,7 +490,7 @@ jobs:
           python3 -m venv $VIRTUAL_ENV
           export PATH="$VIRTUAL_ENV/bin:$PATH"
           python3 -m pip install lief
-          python3 ./tools/symbol-check.py .libs/libsecp384k1.dylib
+          python3 ./tools/symbol-check.py .libs/libsecp512k1.dylib
 
       - *PRINT_LOGS
 
@@ -511,7 +510,7 @@ jobs:
       matrix:
         env_vars:
           - { WIDEMUL: 'int64' }
-          - { WIDEMUL: 'int128_struct', ECMULTGENKB: 3, ECMULTWINDOW: 4 }
+          - { WIDEMUL: 'int128_struct', ECMULTGENKB: 4, ECMULTWINDOW: 4 }
           - { WIDEMUL: 'int128' }
           - { WIDEMUL: 'int128', CC: 'gcc' }
           - { WIDEMUL: 'int128', CPPFLAGS: '-DVERIFY' }
@@ -545,10 +544,10 @@ jobs:
           - job_name: 'x64 (MSVC): Windows (VS 2022, static)'
             cmake_options: '-A x64 -DBUILD_SHARED_LIBS=OFF'
           - job_name: 'x64 (MSVC): Windows (VS 2022, int128_struct)'
-            cmake_options: '-A x64 -DSECP384K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
+            cmake_options: '-A x64 -DSECP512K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
           - job_name: 'x64 (MSVC): Windows (VS 2022, int128_struct with __(u)mulh)'
-            cmake_options: '-A x64 -DSECP384K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
-            cpp_flags: '/DSECP384K1_MSVC_MULH_TEST_OVERRIDE'
+            cmake_options: '-A x64 -DSECP512K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
+            cpp_flags: '/DSECP512K1_MSVC_MULH_TEST_OVERRIDE'
           - job_name: 'x86 (MSVC): Windows (VS 2022)'
             cmake_options: '-A Win32'
           - job_name: 'x64 (clang-cl): Windows (VS 2022, shared)'
@@ -557,16 +556,16 @@ jobs:
           - job_name: 'x64 (clang-cl): Windows (VS 2022, static)'
             cmake_options: '-T ClangCL -DBUILD_SHARED_LIBS=OFF'
           - job_name: 'x64 (clang-cl): Windows (VS 2022, int128_struct)'
-            cmake_options: '-T ClangCL -DSECP384K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
+            cmake_options: '-T ClangCL -DSECP512K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
           - job_name: 'x64 (clang-cl): Windows (VS 2022, int128_struct with __(u)mulh)'
-            cmake_options: '-T ClangCL -DSECP384K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
-            cpp_flags: '/DSECP384K1_MSVC_MULH_TEST_OVERRIDE'
+            cmake_options: '-T ClangCL -DSECP512K1_TEST_OVERRIDE_WIDE_MULTIPLY=int128_struct'
+            cpp_flags: '/DSECP512K1_MSVC_MULH_TEST_OVERRIDE'
 
     steps:
       - *CHECKOUT
 
       - name: Generate buildsystem
-        run: cmake -E env CFLAGS="/WX ${{ matrix.configuration.cpp_flags }}" cmake -B build -DSECP384K1_ENABLE_MODULE_RECOVERY=ON -DSECP384K1_BUILD_EXAMPLES=ON ${{ matrix.configuration.cmake_options }}
+        run: cmake -E env CFLAGS="/WX ${{ matrix.configuration.cpp_flags }}" cmake -B build -DSECP512K1_ENABLE_MODULE_RECOVERY=ON -DSECP512K1_BUILD_EXAMPLES=ON ${{ matrix.configuration.cmake_options }}
 
       - name: Build
         run: cmake --build build --config RelWithDebInfo -- /p:UseMultiToolTask=true /maxCpuCount
@@ -575,7 +574,7 @@ jobs:
         # Use the bash shell included with Git for Windows.
         shell: bash
         run: |
-          cd build/bin/RelWithDebInfo && file *tests.exe bench*.exe libsecp384k1-*.dll || true
+          cd build/bin/RelWithDebInfo && file *tests.exe bench*.exe libsecp512k1-*.dll || true
 
       - name: Symbol check
         if: ${{ matrix.configuration.symbol_check }}
@@ -583,7 +582,7 @@ jobs:
         run: |
           py -3 --version
           py -3 -m pip install lief
-          py -3 ./tools/symbol-check.py build/bin/RelWithDebInfo/libsecp384k1-*.dll
+          py -3 ./tools/symbol-check.py build/bin/RelWithDebInfo/libsecp512k1-*.dll
 
       - name: Check
         run: |
@@ -619,7 +618,7 @@ jobs:
     env:
       CC: 'g++'
       CFLAGS: '-fpermissive -g'
-      CPPFLAGS: '-DSECP384K1_CPLUSPLUS_TEST_OVERRIDE'
+      CPPFLAGS: '-DSECP512K1_CPLUSPLUS_TEST_OVERRIDE'
       WERROR_CFLAGS:
 
     steps:
@@ -656,8 +655,8 @@ jobs:
 
       - name: CI script
         run: |
-          python3 tools/gen_secp384k1_params.py
-          python3 tools/verify_secp384k1_certs.py
+          python3 tools/gen_secp512k1_params.py
+          python3 tools/verify_secp512k1_certs.py
           cd sage
           sage prove_group_implementations.sage
 
@@ -674,7 +673,7 @@ jobs:
           CI_INSTALL: ${{ runner.temp }}/${{ github.run_id }}${{ github.action }}/install
         run: |
           ./autogen.sh && ./configure --prefix=${{ env.CI_INSTALL }} && make clean && make install && ls -RlAh ${{ env.CI_INSTALL }}
-          gcc -o ecdsa examples/ecdsa.c $(PKG_CONFIG_PATH=${{ env.CI_INSTALL }}/lib/pkgconfig pkg-config --cflags --libs libsecp384k1) -Wl,-rpath,"${{ env.CI_INSTALL }}/lib" && ./ecdsa
+          gcc -o ecdsa examples/ecdsa.c $(PKG_CONFIG_PATH=${{ env.CI_INSTALL }}/lib/pkgconfig pkg-config --cflags --libs libsecp512k1) -Wl,-rpath,"${{ env.CI_INSTALL }}/lib" && ./ecdsa
 
       - name: Check installation with CMake
         env:
@@ -682,4 +681,4 @@ jobs:
           CI_INSTALL: ${{ runner.temp }}/${{ github.run_id }}${{ github.action }}/install
         run: |
           cmake -B ${{ env.CI_BUILD }} -DCMAKE_INSTALL_PREFIX=${{ env.CI_INSTALL }} && cmake --build ${{ env.CI_BUILD }} && cmake --install ${{ env.CI_BUILD }} && ls -RlAh ${{ env.CI_INSTALL }}
-          gcc -o ecdsa examples/ecdsa.c -I ${{ env.CI_INSTALL }}/include -L ${{ env.CI_INSTALL }}/lib*/ -l secp384k1 -Wl,-rpath,"${{ env.CI_INSTALL }}/lib",-rpath,"${{ env.CI_INSTALL }}/lib64" && ./ecdsa
+          gcc -o ecdsa examples/ecdsa.c -I ${{ env.CI_INSTALL }}/include -L ${{ env.CI_INSTALL }}/lib*/ -l secp512k1 -Wl,-rpath,"${{ env.CI_INSTALL }}/lib",-rpath,"${{ env.CI_INSTALL }}/lib64" && ./ecdsa

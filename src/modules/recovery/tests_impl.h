@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_RECOVERY_TESTS_H
-#define SECP384K1_MODULE_RECOVERY_TESTS_H
+#ifndef SECP512K1_MODULE_RECOVERY_TESTS_H
+#define SECP512K1_MODULE_RECOVERY_TESTS_H
 
 #include "../../unit_test.h"
 
@@ -32,122 +32,122 @@ static int recovery_test_nonce_function(unsigned char *nonce64, const unsigned c
 
 static void test_ecdsa_recovery_api_internal(void) {
     /* Setup contexts that just count errors */
-    secp384k1_pubkey pubkey;
-    secp384k1_pubkey recpubkey;
-    secp384k1_ecdsa_signature normal_sig;
-    secp384k1_ecdsa_recoverable_signature recsig;
+    secp512k1_pubkey pubkey;
+    secp512k1_pubkey recpubkey;
+    secp512k1_ecdsa_signature normal_sig;
+    secp512k1_ecdsa_recoverable_signature recsig;
     unsigned char privkey[64] = { 1 };
     unsigned char message[64] = { 2 };
     int recid = 0;
     unsigned char sig[140];
     unsigned char zero_privkey[64] = { 0 };
-    const unsigned char *over_privkey = secp384k1_group_order_bytes;
+    const unsigned char *over_privkey = secp512k1_group_order_bytes;
 
     /* Construct and verify corresponding public key. */
-    CHECK(secp384k1_ec_seckey_verify(CTX, privkey) == 1);
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, privkey) == 1);
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
 
     /* Check bad contexts and NULLs for signing */
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign_recoverable(CTX, NULL, message, privkey, NULL, NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign_recoverable(CTX, &recsig, NULL, privkey, NULL, NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, NULL, NULL, NULL));
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_ecdsa_sign_recoverable(STATIC_CTX, &recsig, message, privkey, NULL, NULL));
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign_recoverable(CTX, NULL, message, privkey, NULL, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign_recoverable(CTX, &recsig, NULL, privkey, NULL, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, NULL, NULL, NULL));
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_ecdsa_sign_recoverable(STATIC_CTX, &recsig, message, privkey, NULL, NULL));
     /* This will fail or succeed randomly, and in either case will not ARG_CHECK failure */
-    secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, recovery_test_nonce_function, NULL);
+    secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, recovery_test_nonce_function, NULL);
     /* These will all fail, but not in ARG_CHECK way */
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, zero_privkey, NULL, NULL) == 0);
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, over_privkey, NULL, NULL) == 0);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, zero_privkey, NULL, NULL) == 0);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, over_privkey, NULL, NULL) == 0);
     /* This one will succeed. */
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
 
     /* Check bad contexts and NULLs for recovery */
-    CHECK(secp384k1_ecdsa_recover(CTX, &recpubkey, &recsig, message) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recover(CTX, NULL, &recsig, message));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recover(CTX, &recpubkey, NULL, message));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recover(CTX, &recpubkey, &recsig, NULL));
+    CHECK(secp512k1_ecdsa_recover(CTX, &recpubkey, &recsig, message) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recover(CTX, NULL, &recsig, message));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recover(CTX, &recpubkey, NULL, message));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recover(CTX, &recpubkey, &recsig, NULL));
 
     /* Check NULLs for conversion */
-    CHECK(secp384k1_ecdsa_sign(CTX, &normal_sig, message, privkey, NULL, NULL) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_convert(CTX, NULL, &recsig));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_convert(CTX, &normal_sig, NULL));
-    CHECK(secp384k1_ecdsa_recoverable_signature_convert(CTX, &normal_sig, &recsig) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &normal_sig, message, privkey, NULL, NULL) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_convert(CTX, NULL, &recsig));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_convert(CTX, &normal_sig, NULL));
+    CHECK(secp512k1_ecdsa_recoverable_signature_convert(CTX, &normal_sig, &recsig) == 1);
 
     /* Check NULLs for de/serialization */
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, NULL, &recid, &recsig));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, NULL, &recsig));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, NULL));
-    CHECK(secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &recsig) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &recsig, message, privkey, NULL, NULL) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, NULL, &recid, &recsig));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, NULL, &recsig));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, NULL));
+    CHECK(secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &recsig) == 1);
 
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, NULL, sig, recid));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, NULL, recid));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, -1));
-    CHECK_ILLEGAL(CTX, secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, 5));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, NULL, sig, recid));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, NULL, recid));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, -1));
+    CHECK_ILLEGAL(CTX, secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, 5));
     /* overflow in signature will not result in calling illegal_callback */
     memcpy(sig, over_privkey, 64);
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, recid) == 0);
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, recid) == 0);
     /* Same if only S overflows */
     memcpy(sig, privkey, 64);
     memcpy(sig + 64, over_privkey, 64);
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, recid) == 0);
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &recsig, sig, recid) == 0);
 }
 
 static void test_ecdsa_recovery_end_to_end_internal(void) {
     unsigned char extra[64] = {0x00};
     unsigned char privkey[64];
     unsigned char message[64];
-    secp384k1_ecdsa_signature signature[5];
-    secp384k1_ecdsa_recoverable_signature rsignature[5];
+    secp512k1_ecdsa_signature signature[5];
+    secp512k1_ecdsa_recoverable_signature rsignature[5];
     unsigned char sig[140];
-    secp384k1_pubkey pubkey;
-    secp384k1_pubkey recpubkey;
+    secp512k1_pubkey pubkey;
+    secp512k1_pubkey recpubkey;
     int recid = 0;
 
     /* Generate a random key and message. */
     {
-        secp384k1_scalar msg, key;
+        secp512k1_scalar msg, key;
         testutil_random_scalar_order_test(&msg);
         testutil_random_scalar_order_test(&key);
-        secp384k1_scalar_get_b64(privkey, &key);
-        secp384k1_scalar_get_b64(message, &msg);
+        secp512k1_scalar_get_b64(privkey, &key);
+        secp512k1_scalar_get_b64(message, &msg);
     }
 
     /* Construct and verify corresponding public key. */
-    CHECK(secp384k1_ec_seckey_verify(CTX, privkey) == 1);
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, privkey) == 1);
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
 
     /* Serialize/parse compact and verify/recover. */
     extra[0] = 0;
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &rsignature[0], message, privkey, NULL, NULL) == 1);
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[0], message, privkey, NULL, NULL) == 1);
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &rsignature[4], message, privkey, NULL, NULL) == 1);
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &rsignature[1], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &rsignature[0], message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[0], message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &rsignature[4], message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &rsignature[1], message, privkey, NULL, extra) == 1);
     extra[63] = 1;
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &rsignature[2], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &rsignature[2], message, privkey, NULL, extra) == 1);
     extra[63] = 0;
     extra[0] = 1;
-    CHECK(secp384k1_ecdsa_sign_recoverable(CTX, &rsignature[3], message, privkey, NULL, extra) == 1);
-    CHECK(secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &rsignature[4]) == 1);
-    CHECK(secp384k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
+    CHECK(secp512k1_ecdsa_sign_recoverable(CTX, &rsignature[3], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &rsignature[4]) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
     CHECK(memcmp(&signature[4], &signature[0], 128) == 0);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 1);
     memset(&rsignature[4], 0, sizeof(rsignature[4]));
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
-    CHECK(secp384k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 1);
     /* Parse compact (with recovery id) and recover. */
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
-    CHECK(secp384k1_ecdsa_recover(CTX, &recpubkey, &rsignature[4], message) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
+    CHECK(secp512k1_ecdsa_recover(CTX, &recpubkey, &rsignature[4], message) == 1);
     CHECK(memcmp(&pubkey, &recpubkey, sizeof(pubkey)) == 0);
     /* Serialize/destroy/parse signature and verify again. */
-    CHECK(secp384k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &rsignature[4]) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_serialize_compact(CTX, sig, &recid, &rsignature[4]) == 1);
     sig[testrand_int(128)] += 1 + testrand_int(255);
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
-    CHECK(secp384k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 0);
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsignature[4], sig, recid) == 1);
+    CHECK(secp512k1_ecdsa_recoverable_signature_convert(CTX, &signature[4], &rsignature[4]) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[4], message, &pubkey) == 0);
     /* Recover again */
-    CHECK(secp384k1_ecdsa_recover(CTX, &recpubkey, &rsignature[4], message) == 0 ||
+    CHECK(secp512k1_ecdsa_recover(CTX, &recpubkey, &rsignature[4], message) == 0 ||
           memcmp(&pubkey, &recpubkey, sizeof(pubkey)) != 0);
 }
 
@@ -182,7 +182,7 @@ static void test_ecdsa_recovery_edge_cases(void) {
         0x4B, 0x55, 0x02, 0xBA, 0x9A, 0x83, 0x10, 0x2F,
         0xA1, 0xA7, 0xDB, 0xF8, 0x0D, 0x47, 0x2A, 0x40
     };
-    secp384k1_pubkey pubkey;
+    secp512k1_pubkey pubkey;
     /* signature (r,s) = (3,3), which can be recovered with all 4 recids on secp512k1. */
     const unsigned char sigb128[128] = {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -202,19 +202,19 @@ static void test_ecdsa_recovery_edge_cases(void) {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03
     };
-    secp384k1_pubkey pubkeyb;
-    secp384k1_ecdsa_recoverable_signature rsig;
-    secp384k1_ecdsa_signature sig;
+    secp512k1_pubkey pubkeyb;
+    secp512k1_ecdsa_recoverable_signature rsig;
+    secp512k1_ecdsa_signature sig;
     int recid;
 
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 0));
-    CHECK(!secp384k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 1));
-    CHECK(secp384k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 2));
-    CHECK(!secp384k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
-    CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 3));
-    CHECK(!secp384k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 0));
+    CHECK(!secp512k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 1));
+    CHECK(secp512k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 2));
+    CHECK(!secp512k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
+    CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sig128, 3));
+    CHECK(!secp512k1_ecdsa_recover(CTX, &pubkey, &rsig, msg64));
 
     for (recid = 0; recid < 4; recid++) {
         int i;
@@ -279,40 +279,40 @@ static void test_ecdsa_recovery_edge_cases(void) {
             0xF7, 0x9D, 0x68, 0x49, 0xB3, 0xFF, 0xE1, 0x47,
             0xDA, 0xF2, 0x63, 0x79, 0x0C, 0x02, 0x01, 0x03
         };
-        CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigb128, recid) == 1);
-        CHECK(secp384k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 1);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 1);
+        CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigb128, recid) == 1);
+        CHECK(secp512k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 1);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 1);
         for (recid2 = 0; recid2 < 4; recid2++) {
-            secp384k1_pubkey pubkey2b;
-            CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigb128, recid2) == 1);
-            CHECK(secp384k1_ecdsa_recover(CTX, &pubkey2b, &rsig, msg64) == 1);
+            secp512k1_pubkey pubkey2b;
+            CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigb128, recid2) == 1);
+            CHECK(secp512k1_ecdsa_recover(CTX, &pubkey2b, &rsig, msg64) == 1);
             /* Verifying with (order + r, 3) should always fail. */
-            CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderlong, sizeof(sigbderlong)) == 1);
-            CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
+            CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderlong, sizeof(sigbderlong)) == 1);
+            CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
         }
         /* DER parsing tests. */
         /* Zero length r/s. */
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigcder_zr, sizeof(sigcder_zr)) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigcder_zs, sizeof(sigcder_zs)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigcder_zr, sizeof(sigcder_zr)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigcder_zs, sizeof(sigcder_zs)) == 0);
         /* Leading zeros. */
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt1, sizeof(sigbderalt1)) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt2, sizeof(sigbderalt2)) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt3, sizeof(sigbderalt3)) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt4, sizeof(sigbderalt4)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt1, sizeof(sigbderalt1)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt2, sizeof(sigbderalt2)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt3, sizeof(sigbderalt3)) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt4, sizeof(sigbderalt4)) == 0);
         sigbderalt3[4] = 1;
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt3, sizeof(sigbderalt3)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt3, sizeof(sigbderalt3)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
         sigbderalt4[7] = 1;
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt4, sizeof(sigbderalt4)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbderalt4, sizeof(sigbderalt4)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
         /* Damage signature. */
         sigbder[7]++;
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
         sigbder[7]--;
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, 6) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder) - 1) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, 6) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder) - 1) == 0);
         for (i = 0; i < 8; i++) {
             int c;
             unsigned char orig = sigbder[i];
@@ -322,7 +322,7 @@ static void test_ecdsa_recovery_edge_cases(void) {
                     continue;
                 }
                 sigbder[i] = c;
-                CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 0 || secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
+                CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigbder, sizeof(sigbder)) == 0 || secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyb) == 0);
             }
             sigbder[i] = orig;
         }
@@ -350,25 +350,25 @@ static void test_ecdsa_recovery_edge_cases(void) {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01
         };
-        secp384k1_pubkey pubkeyc;
-        CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
-        CHECK(secp384k1_ecdsa_recover(CTX, &pubkeyc, &rsig, msg64) == 1);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 1);
+        secp512k1_pubkey pubkeyc;
+        CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
+        CHECK(secp512k1_ecdsa_recover(CTX, &pubkeyc, &rsig, msg64) == 1);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 1);
         sigcder[4] = 0;
         sigc128[63] = 0;
-        CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
-        CHECK(secp384k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 0);
+        CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
+        CHECK(secp512k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 0);
         sigcder[4] = 3;
         sigcder[7] = 0;
         sigc128[63] = 3;
         sigc128[127] = 0;
-        CHECK(secp384k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
-        CHECK(secp384k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 0);
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 0);
+        CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(CTX, &rsig, sigc128, 0) == 1);
+        CHECK(secp512k1_ecdsa_recover(CTX, &pubkeyb, &rsig, msg64) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, sigcder, sizeof(sigcder)) == 1);
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg64, &pubkeyc) == 0);
     }
 }
 
@@ -382,4 +382,4 @@ static const struct tf_test_entry tests_recovery[] = {
     CASE1(test_ecdsa_recovery_edge_cases)
 };
 
-#endif /* SECP384K1_MODULE_RECOVERY_TESTS_H */
+#endif /* SECP512K1_MODULE_RECOVERY_TESTS_H */

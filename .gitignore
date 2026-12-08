@@ -47,9 +47,9 @@ coverage.*.html
 *.gcov
 
 /autotools-aux/
-!/autotools-aux/m4/secp384k1.m4
+!/autotools-aux/m4/secp512k1.m4
 
-libsecp384k1.pc
+libsecp512k1.pc
 
 ### CMake
 /CMakeUserPresets.json

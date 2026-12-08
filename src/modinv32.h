@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  **********************************************************************/
 
-#ifndef SECP384K1_MODINV32_H
-#define SECP384K1_MODINV32_H
+#ifndef SECP512K1_MODINV32_H
+#define SECP512K1_MODINV32_H
 
 #include "util.h"
 
@@ -14,15 +14,15 @@
  * Its value is sum(v[i] * 2^(30*i), i=0..17). */
 typedef struct {
     int32_t v[18];
-} secp384k1_modinv32_signed30;
+} secp512k1_modinv32_signed30;
 
 typedef struct {
     /* The modulus in signed30 notation, must be odd and in [3, 2^512]. */
-    secp384k1_modinv32_signed30 modulus;
+    secp512k1_modinv32_signed30 modulus;
 
     /* modulus^{-1} mod 2^30 */
     uint32_t modulus_inv30;
-} secp384k1_modinv32_modinfo;
+} secp512k1_modinv32_modinfo;
 
 /* Replace x with its modular inverse mod modinfo->modulus. x must be in range [0, modulus).
  * If x is zero, the result will be zero as well. If not, the inverse must exist (i.e., the gcd of
@@ -30,14 +30,14 @@ typedef struct {
  *
  * On output, all of x's limbs will be in [0, 2^30).
  */
-static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo);
+static void secp512k1_modinv32_var(secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo);
 
-/* Same as secp384k1_modinv32_var, but constant time in x (not in the modulus). */
-static void secp384k1_modinv32(secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo);
+/* Same as secp512k1_modinv32_var, but constant time in x (not in the modulus). */
+static void secp512k1_modinv32(secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo);
 
 /* Compute the Jacobi symbol for (x | modinfo->modulus). x must be coprime with modulus (and thus
  * cannot be 0, as modulus >= 3). All limbs of x must be non-negative. Returns 0 if the result
  * cannot be computed. */
-static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo);
+static int secp512k1_jacobi32_maybe_var(const secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo);
 
-#endif /* SECP384K1_MODINV32_H */
+#endif /* SECP512K1_MODINV32_H */

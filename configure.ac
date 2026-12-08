@@ -17,7 +17,7 @@ define(_LIB_VERSION_CURRENT, 1)
 define(_LIB_VERSION_REVISION, 0)
 define(_LIB_VERSION_AGE, 0)
 
-AC_INIT([libsecp384k1],m4_join([.], _PKG_VERSION_MAJOR, _PKG_VERSION_MINOR, _PKG_VERSION_PATCH)m4_if(_PKG_VERSION_IS_RELEASE, [true], [], [-dev]),[https://github.com/callebtc/secp384k1/issues],[libsecp384k1],[https://github.com/callebtc/secp384k1])
+AC_INIT([libsecp512k1],m4_join([.], _PKG_VERSION_MAJOR, _PKG_VERSION_MINOR, _PKG_VERSION_PATCH)m4_if(_PKG_VERSION_IS_RELEASE, [true], [], [-dev]),[https://github.com/callebtc/secp512k1/issues],[libsecp512k1],[https://github.com/callebtc/secp512k1])
 
 AC_CONFIG_AUX_DIR([autotools-aux])
 AC_CONFIG_MACRO_DIR([autotools-aux/m4])
@@ -403,7 +403,7 @@ fi
 ### Generate output
 ###
 
-AC_CONFIG_FILES([Makefile libsecp384k1.pc])
+AC_CONFIG_FILES([Makefile libsecp512k1.pc])
 AC_SUBST(SECP_CFLAGS)
 AC_SUBST(SECP_CONFIG_DEFINES)
 AM_CONDITIONAL([ENABLE_COVERAGE], [test x"$enable_coverage" = x"yes"])

@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  **********************************************************************/
 
-#ifndef SECP384K1_MODINV32_IMPL_H
-#define SECP384K1_MODINV32_IMPL_H
+#ifndef SECP512K1_MODINV32_IMPL_H
+#define SECP512K1_MODINV32_IMPL_H
 
 #include "modinv32.h"
 
@@ -21,9 +21,9 @@
  */
 
 #ifdef VERIFY
-static const secp384k1_modinv32_signed30 SECP384K1_SIGNED30_ONE = {{1}};
+static const secp512k1_modinv32_signed30 SECP512K1_SIGNED30_ONE = {{1}};
 
-static void secp384k1_modinv32_mul_30(secp384k1_modinv32_signed30 *r, const secp384k1_modinv32_signed30 *a, int alen, int32_t factor) {
+static void secp512k1_modinv32_mul_30(secp512k1_modinv32_signed30 *r, const secp512k1_modinv32_signed30 *a, int alen, int32_t factor) {
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     int64_t c = 0;
     int i;
@@ -36,11 +36,11 @@ static void secp384k1_modinv32_mul_30(secp384k1_modinv32_signed30 *r, const secp
     r->v[17] = (int32_t)c;
 }
 
-static int secp384k1_modinv32_mul_cmp_30(const secp384k1_modinv32_signed30 *a, int alen, const secp384k1_modinv32_signed30 *b, int32_t factor) {
+static int secp512k1_modinv32_mul_cmp_30(const secp512k1_modinv32_signed30 *a, int alen, const secp512k1_modinv32_signed30 *b, int32_t factor) {
     int i;
-    secp384k1_modinv32_signed30 am, bm;
-    secp384k1_modinv32_mul_30(&am, a, alen, 1);
-    secp384k1_modinv32_mul_30(&bm, b, 18, factor);
+    secp512k1_modinv32_signed30 am, bm;
+    secp512k1_modinv32_mul_30(&am, a, alen, 1);
+    secp512k1_modinv32_mul_30(&bm, b, 18, factor);
     for (i = 0; i < 17; ++i) {
         VERIFY_CHECK(am.v[i] >> 30 == 0);
         VERIFY_CHECK(bm.v[i] >> 30 == 0);
@@ -53,7 +53,7 @@ static int secp384k1_modinv32_mul_cmp_30(const secp384k1_modinv32_signed30 *a, i
 }
 #endif
 
-static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int32_t sign, const secp384k1_modinv32_modinfo *modinfo) {
+static void secp512k1_modinv32_normalize_30(secp512k1_modinv32_signed30 *r, int32_t sign, const secp512k1_modinv32_modinfo *modinfo) {
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     int32_t r0 = r->v[0], r1 = r->v[1], r2 = r->v[2], r3 = r->v[3], r4 = r->v[4],
             r5 = r->v[5], r6 = r->v[6], r7 = r->v[7], r8 = r->v[8], r9 = r->v[9],
@@ -68,8 +68,8 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
         VERIFY_CHECK(r->v[i] >= -M30);
         VERIFY_CHECK(r->v[i] <= M30);
     }
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
 #endif
 
     vcond_add = r17 >> 31;
@@ -203,15 +203,15 @@ static void secp384k1_modinv32_normalize_30(secp384k1_modinv32_signed30 *r, int3
     VERIFY_CHECK(r15 >> 30 == 0);
     VERIFY_CHECK(r16 >> 30 == 0);
     VERIFY_CHECK(r17 >> 30 == 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 0) >= 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 0) >= 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(r, 18, &modinfo->modulus, 1) < 0);
 }
 
 typedef struct {
     int32_t u, v, q, r;
-} secp384k1_modinv32_trans2x2;
+} secp512k1_modinv32_trans2x2;
 
-static int32_t secp384k1_modinv32_divsteps_30(int32_t zeta, uint32_t f0, uint32_t g0, secp384k1_modinv32_trans2x2 *t) {
+static int32_t secp512k1_modinv32_divsteps_30(int32_t zeta, uint32_t f0, uint32_t g0, secp512k1_modinv32_trans2x2 *t) {
     uint32_t u = 1, v = 0, q = 0, r = 1;
     volatile uint32_t c1, c2;
     uint32_t mask1, mask2, f = f0, g = g0, x, y, z;
@@ -250,7 +250,7 @@ static int32_t secp384k1_modinv32_divsteps_30(int32_t zeta, uint32_t f0, uint32_
     return zeta;
 }
 
-static const uint8_t secp384k1_modinv32_inv256[128] = {
+static const uint8_t secp512k1_modinv32_inv256[128] = {
     0xFF, 0x55, 0x33, 0x49, 0xC7, 0x5D, 0x3B, 0x11, 0x0F, 0xE5, 0xC3, 0x59,
     0xD7, 0xED, 0xCB, 0x21, 0x1F, 0x75, 0x53, 0x69, 0xE7, 0x7D, 0x5B, 0x31,
     0x2F, 0x05, 0xE3, 0x79, 0xF7, 0x0D, 0xEB, 0x41, 0x3F, 0x95, 0x73, 0x89,
@@ -264,14 +264,14 @@ static const uint8_t secp384k1_modinv32_inv256[128] = {
     0xEF, 0xC5, 0xA3, 0x39, 0xB7, 0xCD, 0xAB, 0x01
 };
 
-static int32_t secp384k1_modinv32_divsteps_30_var(int32_t eta, uint32_t f0, uint32_t g0, secp384k1_modinv32_trans2x2 *t) {
+static int32_t secp512k1_modinv32_divsteps_30_var(int32_t eta, uint32_t f0, uint32_t g0, secp512k1_modinv32_trans2x2 *t) {
     uint32_t u = 1, v = 0, q = 0, r = 1;
     uint32_t f = f0, g = g0, m;
     uint16_t w;
     int i = 30, limit, zeros;
 
     for (;;) {
-        zeros = secp384k1_ctz32_var(g | (UINT32_MAX << i));
+        zeros = secp512k1_ctz32_var(g | (UINT32_MAX << i));
         g >>= zeros;
         u <<= zeros;
         v <<= zeros;
@@ -294,7 +294,7 @@ static int32_t secp384k1_modinv32_divsteps_30_var(int32_t eta, uint32_t f0, uint
         limit = ((int)eta + 1) > i ? i : ((int)eta + 1);
         VERIFY_CHECK(limit > 0 && limit <= 30);
         m = (UINT32_MAX >> (32 - limit)) & 255U;
-        w = (g * secp384k1_modinv32_inv256[(f >> 1) & 127]) & m;
+        w = (g * secp512k1_modinv32_inv256[(f >> 1) & 127]) & m;
         g += f * w;
         q += u * w;
         r += v * w;
@@ -308,7 +308,7 @@ static int32_t secp384k1_modinv32_divsteps_30_var(int32_t eta, uint32_t f0, uint
     return eta;
 }
 
-static int32_t secp384k1_modinv32_posdivsteps_30_var(int32_t eta, uint32_t f0, uint32_t g0, secp384k1_modinv32_trans2x2 *t, int *jacp) {
+static int32_t secp512k1_modinv32_posdivsteps_30_var(int32_t eta, uint32_t f0, uint32_t g0, secp512k1_modinv32_trans2x2 *t, int *jacp) {
     uint32_t u = 1, v = 0, q = 0, r = 1;
     uint32_t f = f0, g = g0, m;
     uint16_t w;
@@ -316,7 +316,7 @@ static int32_t secp384k1_modinv32_posdivsteps_30_var(int32_t eta, uint32_t f0, u
     int jac = *jacp;
 
     for (;;) {
-        zeros = secp384k1_ctz32_var(g | (UINT32_MAX << i));
+        zeros = secp512k1_ctz32_var(g | (UINT32_MAX << i));
         g >>= zeros;
         u <<= zeros;
         v <<= zeros;
@@ -339,7 +339,7 @@ static int32_t secp384k1_modinv32_posdivsteps_30_var(int32_t eta, uint32_t f0, u
         limit = ((int)eta + 1) > i ? i : ((int)eta + 1);
         VERIFY_CHECK(limit > 0 && limit <= 30);
         m = (UINT32_MAX >> (32 - limit)) & 255U;
-        w = (g * secp384k1_modinv32_inv256[(f >> 1) & 127]) & m;
+        w = (g * secp512k1_modinv32_inv256[(f >> 1) & 127]) & m;
         g += f * w;
         q += u * w;
         r += v * w;
@@ -355,16 +355,16 @@ static int32_t secp384k1_modinv32_posdivsteps_30_var(int32_t eta, uint32_t f0, u
     return eta;
 }
 
-static void secp384k1_modinv32_update_de_30(secp384k1_modinv32_signed30 *d, secp384k1_modinv32_signed30 *e, const secp384k1_modinv32_trans2x2 *t, const secp384k1_modinv32_modinfo* modinfo) {
+static void secp512k1_modinv32_update_de_30(secp512k1_modinv32_signed30 *d, secp512k1_modinv32_signed30 *e, const secp512k1_modinv32_trans2x2 *t, const secp512k1_modinv32_modinfo* modinfo) {
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     const int32_t u = t->u, v = t->v, q = t->q, r = t->r;
     int32_t di, ei, md, me, sd, se;
     int64_t cd, ce;
     int i;
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
     VERIFY_CHECK(labs(u) <= (M30 + 1 - labs(v)));
     VERIFY_CHECK(labs(q) <= (M30 + 1 - labs(r)));
 
@@ -395,13 +395,13 @@ static void secp384k1_modinv32_update_de_30(secp384k1_modinv32_signed30 *d, secp
     d->v[17] = (int32_t)cd;
     e->v[17] = (int32_t)ce;
 
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(d, 18, &modinfo->modulus, 1) < 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, -2) > 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(e, 18, &modinfo->modulus, 1) < 0);
 }
 
-static void secp384k1_modinv32_update_fg_30(secp384k1_modinv32_signed30 *f, secp384k1_modinv32_signed30 *g, const secp384k1_modinv32_trans2x2 *t) {
+static void secp512k1_modinv32_update_fg_30(secp512k1_modinv32_signed30 *f, secp512k1_modinv32_signed30 *g, const secp512k1_modinv32_trans2x2 *t) {
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     const int32_t u = t->u, v = t->v, q = t->q, r = t->r;
     int32_t fi, gi;
@@ -425,7 +425,7 @@ static void secp384k1_modinv32_update_fg_30(secp384k1_modinv32_signed30 *f, secp
     g->v[17] = (int32_t)cg;
 }
 
-static void secp384k1_modinv32_update_fg_30_var(int len, secp384k1_modinv32_signed30 *f, secp384k1_modinv32_signed30 *g, const secp384k1_modinv32_trans2x2 *t) {
+static void secp512k1_modinv32_update_fg_30_var(int len, secp512k1_modinv32_signed30 *f, secp512k1_modinv32_signed30 *g, const secp512k1_modinv32_trans2x2 *t) {
     const int32_t M30 = (int32_t)(UINT32_MAX >> 2);
     const int32_t u = t->u, v = t->v, q = t->q, r = t->r;
     int32_t fi, gi;
@@ -450,48 +450,48 @@ static void secp384k1_modinv32_update_fg_30_var(int len, secp384k1_modinv32_sign
     g->v[len - 1] = (int32_t)cg;
 }
 
-static void secp384k1_modinv32(secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo) {
-    secp384k1_modinv32_signed30 d = {{0}};
-    secp384k1_modinv32_signed30 e = {{1}};
-    secp384k1_modinv32_signed30 f = modinfo->modulus;
-    secp384k1_modinv32_signed30 g = *x;
+static void secp512k1_modinv32(secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo) {
+    secp512k1_modinv32_signed30 d = {{0}};
+    secp512k1_modinv32_signed30 e = {{1}};
+    secp512k1_modinv32_signed30 f = modinfo->modulus;
+    secp512k1_modinv32_signed30 g = *x;
     int i;
     int32_t zeta = -1;
 
     /* Do 40 iterations of 30 divsteps each = 1200 divsteps. 1180 suffices for 512-bit inputs. */
     for (i = 0; i < 40; ++i) {
-        secp384k1_modinv32_trans2x2 t;
-        zeta = secp384k1_modinv32_divsteps_30(zeta, f.v[0], g.v[0], &t);
-        secp384k1_modinv32_update_de_30(&d, &e, &t, modinfo);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
+        secp512k1_modinv32_trans2x2 t;
+        zeta = secp512k1_modinv32_divsteps_30(zeta, f.v[0], g.v[0], &t);
+        secp512k1_modinv32_update_de_30(&d, &e, &t, modinfo);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
 
-        secp384k1_modinv32_update_fg_30(&f, &g, &t);
+        secp512k1_modinv32_update_fg_30(&f, &g, &t);
 
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, 18, &modinfo->modulus, 1) < 0);
     }
 
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, 18, &SECP384K1_SIGNED30_ONE, 0) == 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, 18, &SECP384K1_SIGNED30_ONE, -1) == 0 ||
-                 secp384k1_modinv32_mul_cmp_30(&f, 18, &SECP384K1_SIGNED30_ONE, 1) == 0 ||
-                 (secp384k1_modinv32_mul_cmp_30(x, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&d, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) == 0));
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, 18, &SECP512K1_SIGNED30_ONE, 0) == 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, 18, &SECP512K1_SIGNED30_ONE, -1) == 0 ||
+                 secp512k1_modinv32_mul_cmp_30(&f, 18, &SECP512K1_SIGNED30_ONE, 1) == 0 ||
+                 (secp512k1_modinv32_mul_cmp_30(x, 18, &SECP512K1_SIGNED30_ONE, 0) == 0 &&
+                  secp512k1_modinv32_mul_cmp_30(&d, 18, &SECP512K1_SIGNED30_ONE, 0) == 0 &&
+                  secp512k1_modinv32_mul_cmp_30(&f, 18, &modinfo->modulus, 1) == 0));
 
-    secp384k1_modinv32_normalize_30(&d, f.v[17], modinfo);
+    secp512k1_modinv32_normalize_30(&d, f.v[17], modinfo);
     *x = d;
 }
 
-static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo) {
-    secp384k1_modinv32_signed30 d = {{0}};
-    secp384k1_modinv32_signed30 e = {{1}};
-    secp384k1_modinv32_signed30 f = modinfo->modulus;
-    secp384k1_modinv32_signed30 g = *x;
+static void secp512k1_modinv32_var(secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo) {
+    secp512k1_modinv32_signed30 d = {{0}};
+    secp512k1_modinv32_signed30 e = {{1}};
+    secp512k1_modinv32_signed30 f = modinfo->modulus;
+    secp512k1_modinv32_signed30 g = *x;
 #ifdef VERIFY
     int i = 0;
 #endif
@@ -500,16 +500,16 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
     int32_t cond, fn, gn;
 
     while (1) {
-        secp384k1_modinv32_trans2x2 t;
-        eta = secp384k1_modinv32_divsteps_30_var(eta, f.v[0], g.v[0], &t);
-        secp384k1_modinv32_update_de_30(&d, &e, &t, modinfo);
+        secp512k1_modinv32_trans2x2 t;
+        eta = secp512k1_modinv32_divsteps_30_var(eta, f.v[0], g.v[0], &t);
+        secp512k1_modinv32_update_de_30(&d, &e, &t, modinfo);
 
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
 
-        secp384k1_modinv32_update_fg_30_var(len, &f, &g, &t);
+        secp512k1_modinv32_update_fg_30_var(len, &f, &g, &t);
         if (g.v[0] == 0) {
             cond = 0;
             for (j = 1; j < len; ++j) {
@@ -530,20 +530,20 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
         }
 
         VERIFY_CHECK(++i < 50); /* We should never need more than 50*30 = 1500 >= 1479 divsteps */
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, -1) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, -1) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
     }
 
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &SECP384K1_SIGNED30_ONE, 0) == 0);
-    VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &SECP384K1_SIGNED30_ONE, -1) == 0 ||
-                 secp384k1_modinv32_mul_cmp_30(&f, len, &SECP384K1_SIGNED30_ONE, 1) == 0 ||
-                 (secp384k1_modinv32_mul_cmp_30(x, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&d, 18, &SECP384K1_SIGNED30_ONE, 0) == 0 &&
-                  secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) == 0));
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &SECP512K1_SIGNED30_ONE, 0) == 0);
+    VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &SECP512K1_SIGNED30_ONE, -1) == 0 ||
+                 secp512k1_modinv32_mul_cmp_30(&f, len, &SECP512K1_SIGNED30_ONE, 1) == 0 ||
+                 (secp512k1_modinv32_mul_cmp_30(x, 18, &SECP512K1_SIGNED30_ONE, 0) == 0 &&
+                  secp512k1_modinv32_mul_cmp_30(&d, 18, &SECP512K1_SIGNED30_ONE, 0) == 0 &&
+                  secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) == 0));
 
-    secp384k1_modinv32_normalize_30(&d, f.v[len - 1], modinfo);
+    secp512k1_modinv32_normalize_30(&d, f.v[len - 1], modinfo);
     *x = d;
 }
 
@@ -553,9 +553,9 @@ static void secp384k1_modinv32_var(secp384k1_modinv32_signed30 *x, const secp384
 #define JACOBI32_ITERATIONS 100
 #endif
 
-static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, const secp384k1_modinv32_modinfo *modinfo) {
-    secp384k1_modinv32_signed30 f = modinfo->modulus;
-    secp384k1_modinv32_signed30 g = *x;
+static int secp512k1_jacobi32_maybe_var(const secp512k1_modinv32_signed30 *x, const secp512k1_modinv32_modinfo *modinfo) {
+    secp512k1_modinv32_signed30 f = modinfo->modulus;
+    secp512k1_modinv32_signed30 g = *x;
     int j, len = 18;
     int32_t eta = -1;
     int32_t cond, fn, gn;
@@ -570,14 +570,14 @@ static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, co
                   g.v[9] | g.v[10] | g.v[11] | g.v[12] | g.v[13] | g.v[14] | g.v[15] | g.v[16] | g.v[17]) != 0);
 
     for (count = 0; count < JACOBI32_ITERATIONS; ++count) {
-        secp384k1_modinv32_trans2x2 t;
-        eta = secp384k1_modinv32_posdivsteps_30_var(eta, f.v[0] | ((uint32_t)f.v[1] << 30), g.v[0] | ((uint32_t)g.v[1] << 30), &t, &jac);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 0) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 0) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
+        secp512k1_modinv32_trans2x2 t;
+        eta = secp512k1_modinv32_posdivsteps_30_var(eta, f.v[0] | ((uint32_t)f.v[1] << 30), g.v[0] | ((uint32_t)g.v[1] << 30), &t, &jac);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 0) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 0) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
 
-        secp384k1_modinv32_update_fg_30_var(len, &f, &g, &t);
+        secp512k1_modinv32_update_fg_30_var(len, &f, &g, &t);
         if (f.v[0] == 1) {
             cond = 0;
             for (j = 1; j < len; ++j) {
@@ -593,13 +593,13 @@ static int secp384k1_jacobi32_maybe_var(const secp384k1_modinv32_signed30 *x, co
         cond |= gn;
         if (cond == 0) --len;
 
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 0) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 0) > 0);
-        VERIFY_CHECK(secp384k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 0) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&f, len, &modinfo->modulus, 1) <= 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 0) > 0);
+        VERIFY_CHECK(secp512k1_modinv32_mul_cmp_30(&g, len, &modinfo->modulus, 1) < 0);
     }
 
     return 0;
 }
 
-#endif /* SECP384K1_MODINV32_IMPL_H */
+#endif /* SECP512K1_MODINV32_IMPL_H */

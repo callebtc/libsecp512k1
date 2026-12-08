@@ -6,8 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "secp384k1.c"
-#include "../include/secp384k1.h"
+#include "secp512k1.c"
+#include "../include/secp512k1.h"
 
 #include "util.h"
 #include "hash_impl.h"
@@ -23,7 +23,7 @@ static void help(const char *executable_path, int default_iters) {
     printf("Benchmark EC multiplication algorithms\n");
     printf("\n");
     printf("The default number of iterations for each benchmark is %d. This can be\n", default_iters);
-    printf("customized using the SECP384K1_BENCH_ITERS environment variable.\n");
+    printf("customized using the SECP512K1_BENCH_ITERS environment variable.\n");
     printf("\n");
     printf("Usage: %s [args]\n", executable_path);
     printf("The output shows the number of multiplied and summed points right after the\n");
@@ -39,14 +39,14 @@ static void help(const char *executable_path, int default_iters) {
 
 typedef struct {
     /* Setup once in advance */
-    secp384k1_context* ctx;
-    secp384k1_scratch_space* scratch;
-    secp384k1_scalar* scalars;
-    secp384k1_ge* pubkeys;
-    secp384k1_gej* pubkeys_gej;
-    secp384k1_scalar* seckeys;
-    secp384k1_gej* expected_output;
-    secp384k1_ecmult_multi_func ecmult_multi;
+    secp512k1_context* ctx;
+    secp512k1_scratch_space* scratch;
+    secp512k1_scalar* scalars;
+    secp512k1_ge* pubkeys;
+    secp512k1_gej* pubkeys_gej;
+    secp512k1_scalar* seckeys;
+    secp512k1_gej* expected_output;
+    secp512k1_ecmult_multi_func ecmult_multi;
 
     /* Changes per benchmark */
     size_t count;
@@ -58,8 +58,8 @@ typedef struct {
     size_t offset2;
 
     /* Benchmark output. */
-    secp384k1_gej* output;
-    secp384k1_fe* output_xonly;
+    secp512k1_gej* output;
+    secp512k1_fe* output_xonly;
 } bench_data;
 
 /* Hashes x into [0, POINTS) twice and store the result in offset1 and offset2. */
@@ -72,24 +72,24 @@ static void hash_into_offset(bench_data* data, size_t x) {
  * sum(outputs) ?= (sum(scalars_gen) + sum(seckeys)*sum(scalars))*G */
 static void bench_ecmult_teardown_helper(bench_data* data, size_t* seckey_offset, size_t* scalar_offset, size_t* scalar_gen_offset, int iters) {
     int i;
-    secp384k1_gej sum_output, tmp;
-    secp384k1_scalar sum_scalars;
+    secp512k1_gej sum_output, tmp;
+    secp512k1_scalar sum_scalars;
 
-    secp384k1_gej_set_infinity(&sum_output);
-    secp384k1_scalar_set_int(&sum_scalars, 0);
+    secp512k1_gej_set_infinity(&sum_output);
+    secp512k1_scalar_set_int(&sum_scalars, 0);
     for (i = 0; i < iters; ++i) {
-        secp384k1_gej_add_var(&sum_output, &sum_output, &data->output[i], NULL);
+        secp512k1_gej_add_var(&sum_output, &sum_output, &data->output[i], NULL);
         if (scalar_gen_offset != NULL) {
-            secp384k1_scalar_add(&sum_scalars, &sum_scalars, &data->scalars[(*scalar_gen_offset+i) % POINTS]);
+            secp512k1_scalar_add(&sum_scalars, &sum_scalars, &data->scalars[(*scalar_gen_offset+i) % POINTS]);
         }
         if (seckey_offset != NULL) {
-            secp384k1_scalar s = data->seckeys[(*seckey_offset+i) % POINTS];
-            secp384k1_scalar_mul(&s, &s, &data->scalars[(*scalar_offset+i) % POINTS]);
-            secp384k1_scalar_add(&sum_scalars, &sum_scalars, &s);
+            secp512k1_scalar s = data->seckeys[(*seckey_offset+i) % POINTS];
+            secp512k1_scalar_mul(&s, &s, &data->scalars[(*scalar_offset+i) % POINTS]);
+            secp512k1_scalar_add(&sum_scalars, &sum_scalars, &s);
         }
     }
-    secp384k1_ecmult_gen_gej(&data->ctx->ecmult_gen_ctx, &tmp, &sum_scalars);
-    CHECK(secp384k1_gej_eq_var(&tmp, &sum_output));
+    secp512k1_ecmult_gen_gej(&data->ctx->ecmult_gen_ctx, &tmp, &sum_scalars);
+    CHECK(secp512k1_gej_eq_var(&tmp, &sum_output));
 }
 
 static void bench_ecmult_setup(void* arg) {
@@ -104,7 +104,7 @@ static void bench_ecmult_gen(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; ++i) {
-        secp384k1_ecmult_gen_gej(&data->ctx->ecmult_gen_ctx, &data->output[i], &data->scalars[(data->offset1+i) % POINTS]);
+        secp512k1_ecmult_gen_gej(&data->ctx->ecmult_gen_ctx, &data->output[i], &data->scalars[(data->offset1+i) % POINTS]);
     }
 }
 
@@ -118,7 +118,7 @@ static void bench_ecmult_const(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; ++i) {
-        secp384k1_ecmult_const_gej(&data->output[i], &data->pubkeys[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS]);
+        secp512k1_ecmult_const_gej(&data->output[i], &data->pubkeys[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS]);
     }
 }
 
@@ -132,10 +132,10 @@ static void bench_ecmult_const_xonly(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; ++i) {
-        const secp384k1_ge* pubkey = &data->pubkeys[(data->offset1+i) % POINTS];
-        const secp384k1_scalar* scalar = &data->scalars[(data->offset2+i) % POINTS];
+        const secp512k1_ge* pubkey = &data->pubkeys[(data->offset1+i) % POINTS];
+        const secp512k1_scalar* scalar = &data->scalars[(data->offset2+i) % POINTS];
         int known_on_curve = 1;
-        secp384k1_ecmult_const_xonly(&data->output_xonly[i], &pubkey->x, NULL, scalar, known_on_curve);
+        secp512k1_ecmult_const_xonly(&data->output_xonly[i], &pubkey->x, NULL, scalar, known_on_curve);
     }
 }
 
@@ -145,11 +145,11 @@ static void bench_ecmult_const_xonly_teardown(void* arg, int iters) {
 
     /* verify by comparing with x coordinate of regular ecmult result */
     for (i = 0; i < iters; ++i) {
-        const secp384k1_gej* pubkey_gej = &data->pubkeys_gej[(data->offset1+i) % POINTS];
-        const secp384k1_scalar* scalar = &data->scalars[(data->offset2+i) % POINTS];
-        secp384k1_gej expected_gej;
-        secp384k1_ecmult(&expected_gej, pubkey_gej, scalar, NULL);
-        CHECK(secp384k1_gej_eq_x_var(&data->output_xonly[i], &expected_gej));
+        const secp512k1_gej* pubkey_gej = &data->pubkeys_gej[(data->offset1+i) % POINTS];
+        const secp512k1_scalar* scalar = &data->scalars[(data->offset2+i) % POINTS];
+        secp512k1_gej expected_gej;
+        secp512k1_ecmult(&expected_gej, pubkey_gej, scalar, NULL);
+        CHECK(secp512k1_gej_eq_x_var(&data->output_xonly[i], &expected_gej));
     }
 }
 
@@ -158,7 +158,7 @@ static void bench_ecmult_1p(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; ++i) {
-        secp384k1_ecmult(&data->output[i], &data->pubkeys_gej[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS], NULL);
+        secp512k1_ecmult(&data->output[i], &data->pubkeys_gej[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS], NULL);
     }
 }
 
@@ -172,7 +172,7 @@ static void bench_ecmult_0p_g(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; ++i) {
-        secp384k1_ecmult(&data->output[i], NULL, &secp384k1_scalar_zero, &data->scalars[(data->offset1+i) % POINTS]);
+        secp512k1_ecmult(&data->output[i], NULL, &secp512k1_scalar_zero, &data->scalars[(data->offset1+i) % POINTS]);
     }
 }
 
@@ -186,7 +186,7 @@ static void bench_ecmult_1p_g(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters/2; ++i) {
-        secp384k1_ecmult(&data->output[i], &data->pubkeys_gej[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS], &data->scalars[(data->offset1+i) % POINTS]);
+        secp512k1_ecmult(&data->output[i], &data->pubkeys_gej[(data->offset1+i) % POINTS], &data->scalars[(data->offset2+i) % POINTS], &data->scalars[(data->offset1+i) % POINTS]);
     }
 }
 
@@ -214,12 +214,12 @@ static void run_ecmult_bench(bench_data* data, int iters) {
     run_benchmark(str, bench_ecmult_1p_g, bench_ecmult_setup, bench_ecmult_1p_g_teardown, data, 10, 2*iters);
 }
 
-static int bench_ecmult_multi_callback(secp384k1_scalar* sc, secp384k1_ge* ge, size_t idx, void* arg) {
+static int bench_ecmult_multi_callback(secp512k1_scalar* sc, secp512k1_ge* ge, size_t idx, void* arg) {
     bench_data* data = (bench_data*)arg;
     if (data->includes_g) ++idx;
     if (idx == 0) {
         *sc = data->scalars[data->offset1];
-        *ge = secp384k1_ge_const_g;
+        *ge = secp512k1_ge_const_g;
     } else {
         *sc = data->scalars[(data->offset1 + idx) % POINTS];
         *ge = data->pubkeys[(data->offset2 + idx - 1) % POINTS];
@@ -253,14 +253,14 @@ static void bench_ecmult_multi_teardown(void* arg, int iters) {
     iters = iters / data->count;
     /* Verify the results in teardown, to avoid doing comparisons while benchmarking. */
     for (iter = 0; iter < iters; ++iter) {
-        secp384k1_gej tmp;
-        secp384k1_gej_add_var(&tmp, &data->output[iter], &data->expected_output[iter], NULL);
-        CHECK(secp384k1_gej_is_infinity(&tmp));
+        secp512k1_gej tmp;
+        secp512k1_gej_add_var(&tmp, &data->output[iter], &data->expected_output[iter], NULL);
+        CHECK(secp512k1_gej_is_infinity(&tmp));
     }
 }
 
-static void generate_scalar(const secp384k1_context *ctx, uint32_t num, secp384k1_scalar* scalar) {
-    secp384k1_sha384 sha384;
+static void generate_scalar(const secp512k1_context *ctx, uint32_t num, secp512k1_scalar* scalar) {
+    secp512k1_sha384 sha384;
     unsigned char c[10] = {'e', 'c', 'm', 'u', 'l', 't', 0, 0, 0, 0};
     unsigned char buf[48];
     int overflow = 0;
@@ -268,10 +268,10 @@ static void generate_scalar(const secp384k1_context *ctx, uint32_t num, secp384k
     c[7] = num >> 8;
     c[8] = num >> 16;
     c[9] = num >> 24;
-    secp384k1_sha384_initialize(&sha384);
-    secp384k1_sha384_write(&ctx->hash_ctx, &sha384, c, sizeof(c));
-    secp384k1_sha384_finalize(&ctx->hash_ctx, &sha384, buf);
-    secp384k1_scalar_set_b48(scalar, buf, &overflow);
+    secp512k1_sha384_initialize(&sha384);
+    secp512k1_sha384_write(&ctx->hash_ctx, &sha384, c, sizeof(c));
+    secp512k1_sha384_finalize(&ctx->hash_ctx, &sha384, buf);
+    secp512k1_scalar_set_b48(scalar, buf, &overflow);
     CHECK(!overflow);
 }
 
@@ -286,15 +286,15 @@ static void run_ecmult_multi_bench(bench_data* data, size_t count, int includes_
     /* Compute (the negation of) the expected results directly. */
     hash_into_offset(data, data->count);
     for (iter = 0; iter < iters; ++iter) {
-        secp384k1_scalar tmp;
-        secp384k1_scalar total = data->scalars[(data->offset1++) % POINTS];
+        secp512k1_scalar tmp;
+        secp512k1_scalar total = data->scalars[(data->offset1++) % POINTS];
         size_t i = 0;
         for (i = 0; i + 1 < count; ++i) {
-            secp384k1_scalar_mul(&tmp, &data->seckeys[(data->offset2++) % POINTS], &data->scalars[(data->offset1++) % POINTS]);
-            secp384k1_scalar_add(&total, &total, &tmp);
+            secp512k1_scalar_mul(&tmp, &data->seckeys[(data->offset2++) % POINTS], &data->scalars[(data->offset1++) % POINTS]);
+            secp512k1_scalar_add(&total, &total, &tmp);
         }
-        secp384k1_scalar_negate(&total, &total);
-        secp384k1_ecmult(&data->expected_output[iter], NULL, &secp384k1_scalar_zero, &total);
+        secp512k1_scalar_negate(&total, &total);
+        secp512k1_ecmult(&data->expected_output[iter], NULL, &secp512k1_scalar_zero, &total);
     }
 
     /* Run the benchmark. */
@@ -318,7 +318,7 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
 
-    data.ecmult_multi = secp384k1_ecmult_multi_var;
+    data.ecmult_multi = secp512k1_ecmult_multi_var;
 
     if (argc > 1) {
         if(have_flag(argc, argv, "-h")
@@ -328,10 +328,10 @@ int main(int argc, char **argv) {
             return EXIT_SUCCESS;
         } else if(have_flag(argc, argv, "pippenger_wnaf")) {
             printf("Using pippenger_wnaf:\n");
-            data.ecmult_multi = secp384k1_ecmult_pippenger_batch_single;
+            data.ecmult_multi = secp512k1_ecmult_pippenger_batch_single;
         } else if(have_flag(argc, argv, "strauss_wnaf")) {
             printf("Using strauss_wnaf:\n");
-            data.ecmult_multi = secp384k1_ecmult_strauss_batch_single;
+            data.ecmult_multi = secp512k1_ecmult_strauss_batch_single;
         } else if(have_flag(argc, argv, "simple")) {
             printf("Using simple algorithm:\n");
         } else {
@@ -341,34 +341,34 @@ int main(int argc, char **argv) {
         }
     }
 
-    data.ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
-    scratch_size = secp384k1_strauss_scratch_size(POINTS) + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT;
+    data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
+    scratch_size = secp512k1_strauss_scratch_size(POINTS) + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT;
     if (!have_flag(argc, argv, "simple")) {
-        data.scratch = secp384k1_scratch_space_create(data.ctx, scratch_size);
+        data.scratch = secp512k1_scratch_space_create(data.ctx, scratch_size);
     } else {
         data.scratch = NULL;
     }
 
     /* Allocate stuff */
-    data.scalars = malloc(sizeof(secp384k1_scalar) * POINTS);
-    data.seckeys = malloc(sizeof(secp384k1_scalar) * POINTS);
-    data.pubkeys = malloc(sizeof(secp384k1_ge) * POINTS);
-    data.pubkeys_gej = malloc(sizeof(secp384k1_gej) * POINTS);
-    data.expected_output = malloc(sizeof(secp384k1_gej) * (iters + 1));
-    data.output = malloc(sizeof(secp384k1_gej) * (iters + 1));
-    data.output_xonly = malloc(sizeof(secp384k1_fe) * (iters + 1));
+    data.scalars = malloc(sizeof(secp512k1_scalar) * POINTS);
+    data.seckeys = malloc(sizeof(secp512k1_scalar) * POINTS);
+    data.pubkeys = malloc(sizeof(secp512k1_ge) * POINTS);
+    data.pubkeys_gej = malloc(sizeof(secp512k1_gej) * POINTS);
+    data.expected_output = malloc(sizeof(secp512k1_gej) * (iters + 1));
+    data.output = malloc(sizeof(secp512k1_gej) * (iters + 1));
+    data.output_xonly = malloc(sizeof(secp512k1_fe) * (iters + 1));
 
     /* Generate a set of scalars, and private/public keypairs. */
-    secp384k1_gej_set_ge(&data.pubkeys_gej[0], &secp384k1_ge_const_g);
-    secp384k1_scalar_set_int(&data.seckeys[0], 1);
+    secp512k1_gej_set_ge(&data.pubkeys_gej[0], &secp512k1_ge_const_g);
+    secp512k1_scalar_set_int(&data.seckeys[0], 1);
     for (i = 0; i < POINTS; ++i) {
         generate_scalar(data.ctx, i, &data.scalars[i]);
         if (i) {
-            secp384k1_gej_double_var(&data.pubkeys_gej[i], &data.pubkeys_gej[i - 1], NULL);
-            secp384k1_scalar_add(&data.seckeys[i], &data.seckeys[i - 1], &data.seckeys[i - 1]);
+            secp512k1_gej_double_var(&data.pubkeys_gej[i], &data.pubkeys_gej[i - 1], NULL);
+            secp512k1_scalar_add(&data.seckeys[i], &data.seckeys[i - 1], &data.seckeys[i - 1]);
         }
     }
-    secp384k1_ge_set_all_gej_var(data.pubkeys, data.pubkeys_gej, POINTS);
+    secp512k1_ge_set_all_gej_var(data.pubkeys, data.pubkeys_gej, POINTS);
 
 
     print_output_table_header_row();
@@ -390,13 +390,13 @@ int main(int argc, char **argv) {
             }
         }
     } else {
-        printf("Skipping some benchmarks due to SECP384K1_BENCH_ITERS <= 2\n");
+        printf("Skipping some benchmarks due to SECP512K1_BENCH_ITERS <= 2\n");
     }
 
     if (data.scratch != NULL) {
-        secp384k1_scratch_space_destroy(data.ctx, data.scratch);
+        secp512k1_scratch_space_destroy(data.ctx, data.scratch);
     }
-    secp384k1_context_destroy(data.ctx);
+    secp512k1_context_destroy(data.ctx);
     free(data.scalars);
     free(data.pubkeys);
     free(data.pubkeys_gej);

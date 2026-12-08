@@ -14,15 +14,15 @@
 #endif
 
 /* These values of B are all values in [1, 10] that result in a curve with even order. */
-#define EXHAUSTIVE_TEST_CURVE_HAS_EVEN_ORDER (SECP384K1_B == 1 || SECP384K1_B == 2 || SECP384K1_B == 4 || SECP384K1_B == 7 || SECP384K1_B == 8)
+#define EXHAUSTIVE_TEST_CURVE_HAS_EVEN_ORDER (SECP512K1_B == 1 || SECP512K1_B == 2 || SECP512K1_B == 4 || SECP512K1_B == 7 || SECP512K1_B == 8)
 
 #ifdef USE_EXTERNAL_DEFAULT_CALLBACKS
     #pragma message("Ignoring USE_EXTERNAL_CALLBACKS in exhaustive_tests.")
     #undef USE_EXTERNAL_DEFAULT_CALLBACKS
 #endif
-#include "secp384k1.c"
+#include "secp512k1.c"
 
-#include "../include/secp384k1.h"
+#include "../include/secp512k1.h"
 #include "assumptions.h"
 #include "group.h"
 #include "testrand_impl.h"
@@ -41,16 +41,16 @@ static int count = 2;
 static uint32_t num_cores = 1;
 static uint32_t this_core = 0;
 
-SECP384K1_INLINE static int skip_section(uint64_t* iter) {
+SECP512K1_INLINE static int skip_section(uint64_t* iter) {
     if (num_cores == 1) return 0;
     *iter += 0xe7037ed1a0b428dbULL;
     return ((((uint32_t)*iter ^ (*iter >> 32)) * num_cores) >> 32) != this_core;
 }
 
-static int secp384k1_nonce_function_smallint(unsigned char *nonce64, const unsigned char *msg64,
+static int secp512k1_nonce_function_smallint(unsigned char *nonce64, const unsigned char *msg64,
                                       const unsigned char *key64, const unsigned char *algo16,
                                       void *data, unsigned int attempt) {
-    secp384k1_scalar s;
+    secp512k1_scalar s;
     int *idata = data;
     (void)msg64;
     (void)key64;
@@ -62,96 +62,96 @@ static int secp384k1_nonce_function_smallint(unsigned char *nonce64, const unsig
     if (attempt > 0) {
         *idata = (*idata + 1) % EXHAUSTIVE_TEST_ORDER;
     }
-    secp384k1_scalar_set_int(&s, *idata);
-    secp384k1_scalar_get_b64(nonce64, &s);
+    secp512k1_scalar_set_int(&s, *idata);
+    secp512k1_scalar_get_b64(nonce64, &s);
     return 1;
 }
 
-static void test_exhaustive_endomorphism(const secp384k1_ge *group) {
+static void test_exhaustive_endomorphism(const secp512k1_ge *group) {
     int i;
     for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
-        secp384k1_ge res;
-        secp384k1_ge_mul_lambda(&res, &group[i]);
-        CHECK(secp384k1_ge_eq_var(&group[i * EXHAUSTIVE_TEST_LAMBDA % EXHAUSTIVE_TEST_ORDER], &res));
+        secp512k1_ge res;
+        secp512k1_ge_mul_lambda(&res, &group[i]);
+        CHECK(secp512k1_ge_eq_var(&group[i * EXHAUSTIVE_TEST_LAMBDA % EXHAUSTIVE_TEST_ORDER], &res));
     }
 }
 
-static void test_exhaustive_addition(const secp384k1_ge *group, const secp384k1_gej *groupj) {
+static void test_exhaustive_addition(const secp512k1_ge *group, const secp512k1_gej *groupj) {
     int i, j;
     uint64_t iter = 0;
 
     /* Sanity-check (and check infinity functions) */
-    CHECK(secp384k1_ge_is_infinity(&group[0]));
-    CHECK(secp384k1_gej_is_infinity(&groupj[0]));
+    CHECK(secp512k1_ge_is_infinity(&group[0]));
+    CHECK(secp512k1_gej_is_infinity(&groupj[0]));
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
-        CHECK(!secp384k1_ge_is_infinity(&group[i]));
-        CHECK(!secp384k1_gej_is_infinity(&groupj[i]));
+        CHECK(!secp512k1_ge_is_infinity(&group[i]));
+        CHECK(!secp512k1_gej_is_infinity(&groupj[i]));
     }
 
     /* Check all addition formulae */
     for (j = 0; j < EXHAUSTIVE_TEST_ORDER; j++) {
-        secp384k1_fe fe_inv;
+        secp512k1_fe fe_inv;
         if (skip_section(&iter)) continue;
-        secp384k1_fe_inv(&fe_inv, &groupj[j].z);
+        secp512k1_fe_inv(&fe_inv, &groupj[j].z);
         for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
-            secp384k1_ge zless_gej;
-            secp384k1_gej tmp;
+            secp512k1_ge zless_gej;
+            secp512k1_gej tmp;
             /* add_var */
-            secp384k1_gej_add_var(&tmp, &groupj[i], &groupj[j], NULL);
-            CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
+            secp512k1_gej_add_var(&tmp, &groupj[i], &groupj[j], NULL);
+            CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
             /* add_ge */
             if (j > 0) {
-                secp384k1_gej_add_ge(&tmp, &groupj[i], &group[j]);
-                CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
+                secp512k1_gej_add_ge(&tmp, &groupj[i], &group[j]);
+                CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
             }
             /* add_ge_var */
-            secp384k1_gej_add_ge_var(&tmp, &groupj[i], &group[j], NULL);
-            CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
+            secp512k1_gej_add_ge_var(&tmp, &groupj[i], &group[j], NULL);
+            CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
             /* add_zinv_var */
-            if (secp384k1_gej_is_infinity(&groupj[j])) {
-                secp384k1_ge_set_infinity(&zless_gej);
+            if (secp512k1_gej_is_infinity(&groupj[j])) {
+                secp512k1_ge_set_infinity(&zless_gej);
             } else {
-                secp384k1_ge_set_xy(&zless_gej, &groupj[j].x, &groupj[j].y);
+                secp512k1_ge_set_xy(&zless_gej, &groupj[j].x, &groupj[j].y);
             }
-            secp384k1_gej_add_zinv_var(&tmp, &groupj[i], &zless_gej, &fe_inv);
-            CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
+            secp512k1_gej_add_zinv_var(&tmp, &groupj[i], &zless_gej, &fe_inv);
+            CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i + j) % EXHAUSTIVE_TEST_ORDER]));
         }
     }
 
     /* Check doubling */
     for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
-        secp384k1_gej tmp;
-        secp384k1_gej_double(&tmp, &groupj[i]);
-        CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(2 * i) % EXHAUSTIVE_TEST_ORDER]));
-        secp384k1_gej_double_var(&tmp, &groupj[i], NULL);
-        CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(2 * i) % EXHAUSTIVE_TEST_ORDER]));
+        secp512k1_gej tmp;
+        secp512k1_gej_double(&tmp, &groupj[i]);
+        CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(2 * i) % EXHAUSTIVE_TEST_ORDER]));
+        secp512k1_gej_double_var(&tmp, &groupj[i], NULL);
+        CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(2 * i) % EXHAUSTIVE_TEST_ORDER]));
     }
 
     /* Check negation */
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
-        secp384k1_ge tmp;
-        secp384k1_gej tmpj;
-        secp384k1_ge_neg(&tmp, &group[i]);
-        CHECK(secp384k1_ge_eq_var(&tmp, &group[EXHAUSTIVE_TEST_ORDER - i]));
-        secp384k1_gej_neg(&tmpj, &groupj[i]);
-        CHECK(secp384k1_gej_eq_ge_var(&tmpj, &group[EXHAUSTIVE_TEST_ORDER - i]));
+        secp512k1_ge tmp;
+        secp512k1_gej tmpj;
+        secp512k1_ge_neg(&tmp, &group[i]);
+        CHECK(secp512k1_ge_eq_var(&tmp, &group[EXHAUSTIVE_TEST_ORDER - i]));
+        secp512k1_gej_neg(&tmpj, &groupj[i]);
+        CHECK(secp512k1_gej_eq_ge_var(&tmpj, &group[EXHAUSTIVE_TEST_ORDER - i]));
     }
 }
 
-static void test_exhaustive_ecmult(const secp384k1_ge *group, const secp384k1_gej *groupj) {
+static void test_exhaustive_ecmult(const secp512k1_ge *group, const secp512k1_gej *groupj) {
     int i, j, r_log;
     uint64_t iter = 0;
     for (r_log = 1; r_log < EXHAUSTIVE_TEST_ORDER; r_log++) {
         for (j = 0; j < EXHAUSTIVE_TEST_ORDER; j++) {
             if (skip_section(&iter)) continue;
             for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
-                secp384k1_gej tmp;
-                secp384k1_scalar na, ng;
-                secp384k1_scalar_set_int(&na, i);
-                secp384k1_scalar_set_int(&ng, j);
+                secp512k1_gej tmp;
+                secp512k1_scalar na, ng;
+                secp512k1_scalar_set_int(&na, i);
+                secp512k1_scalar_set_int(&ng, j);
 
-                secp384k1_ecmult(&tmp, &groupj[r_log], &na, &ng);
-                CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i * r_log + j) % EXHAUSTIVE_TEST_ORDER]));
+                secp512k1_ecmult(&tmp, &groupj[r_log], &na, &ng);
+                CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i * r_log + j) % EXHAUSTIVE_TEST_ORDER]));
             }
         }
     }
@@ -159,141 +159,141 @@ static void test_exhaustive_ecmult(const secp384k1_ge *group, const secp384k1_ge
     for (j = 0; j < EXHAUSTIVE_TEST_ORDER; j++) {
         for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
             int ret;
-            secp384k1_gej tmp;
-            secp384k1_fe xn, xd, tmpf;
-            secp384k1_scalar ng;
+            secp512k1_gej tmp;
+            secp512k1_fe xn, xd, tmpf;
+            secp512k1_scalar ng;
 
             if (skip_section(&iter)) continue;
 
-            secp384k1_scalar_set_int(&ng, j);
+            secp512k1_scalar_set_int(&ng, j);
 
-            /* Test secp384k1_ecmult_const. */
-            secp384k1_ecmult_const_gej(&tmp, &group[i], &ng);
-            CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i * j) % EXHAUSTIVE_TEST_ORDER]));
+            /* Test secp512k1_ecmult_const. */
+            secp512k1_ecmult_const_gej(&tmp, &group[i], &ng);
+            CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i * j) % EXHAUSTIVE_TEST_ORDER]));
 
             if (i != 0 && j != 0) {
-                /* Test secp384k1_ecmult_const_xonly with all curve X coordinates, and xd=NULL. */
-                ret = secp384k1_ecmult_const_xonly(&tmpf, &group[i].x, NULL, &ng, 0);
+                /* Test secp512k1_ecmult_const_xonly with all curve X coordinates, and xd=NULL. */
+                ret = secp512k1_ecmult_const_xonly(&tmpf, &group[i].x, NULL, &ng, 0);
                 CHECK(ret);
-                CHECK(secp384k1_fe_equal(&tmpf, &group[(i * j) % EXHAUSTIVE_TEST_ORDER].x));
+                CHECK(secp512k1_fe_equal(&tmpf, &group[(i * j) % EXHAUSTIVE_TEST_ORDER].x));
 
-                /* Test secp384k1_ecmult_const_xonly with all curve X coordinates, with random xd. */
+                /* Test secp512k1_ecmult_const_xonly with all curve X coordinates, with random xd. */
                 testutil_random_fe_non_zero(&xd);
-                secp384k1_fe_mul(&xn, &xd, &group[i].x);
-                ret = secp384k1_ecmult_const_xonly(&tmpf, &xn, &xd, &ng, 0);
+                secp512k1_fe_mul(&xn, &xd, &group[i].x);
+                ret = secp512k1_ecmult_const_xonly(&tmpf, &xn, &xd, &ng, 0);
                 CHECK(ret);
-                CHECK(secp384k1_fe_equal(&tmpf, &group[(i * j) % EXHAUSTIVE_TEST_ORDER].x));
+                CHECK(secp512k1_fe_equal(&tmpf, &group[(i * j) % EXHAUSTIVE_TEST_ORDER].x));
             }
         }
     }
 }
 
 typedef struct {
-    secp384k1_scalar sc[2];
-    secp384k1_ge pt[2];
+    secp512k1_scalar sc[2];
+    secp512k1_ge pt[2];
 } ecmult_multi_data;
 
-static int ecmult_multi_callback(secp384k1_scalar *sc, secp384k1_ge *pt, size_t idx, void *cbdata) {
+static int ecmult_multi_callback(secp512k1_scalar *sc, secp512k1_ge *pt, size_t idx, void *cbdata) {
     ecmult_multi_data *data = (ecmult_multi_data*) cbdata;
     *sc = data->sc[idx];
     *pt = data->pt[idx];
     return 1;
 }
 
-static void test_exhaustive_ecmult_multi(const secp384k1_context *ctx, const secp384k1_ge *group) {
+static void test_exhaustive_ecmult_multi(const secp512k1_context *ctx, const secp512k1_ge *group) {
     int i, j, k, x, y;
     uint64_t iter = 0;
-    secp384k1_scratch *scratch = secp384k1_scratch_create(&ctx->error_callback, 4096);
+    secp512k1_scratch *scratch = secp512k1_scratch_create(&ctx->error_callback, 4096);
     for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
         for (j = 0; j < EXHAUSTIVE_TEST_ORDER; j++) {
             for (k = 0; k < EXHAUSTIVE_TEST_ORDER; k++) {
                 for (x = 0; x < EXHAUSTIVE_TEST_ORDER; x++) {
                     if (skip_section(&iter)) continue;
                     for (y = 0; y < EXHAUSTIVE_TEST_ORDER; y++) {
-                        secp384k1_gej tmp;
-                        secp384k1_scalar g_sc;
+                        secp512k1_gej tmp;
+                        secp512k1_scalar g_sc;
                         ecmult_multi_data data;
 
-                        secp384k1_scalar_set_int(&data.sc[0], i);
-                        secp384k1_scalar_set_int(&data.sc[1], j);
-                        secp384k1_scalar_set_int(&g_sc, k);
+                        secp512k1_scalar_set_int(&data.sc[0], i);
+                        secp512k1_scalar_set_int(&data.sc[1], j);
+                        secp512k1_scalar_set_int(&g_sc, k);
                         data.pt[0] = group[x];
                         data.pt[1] = group[y];
 
-                        CHECK(secp384k1_ecmult_multi_var(&ctx->error_callback, scratch, &tmp, &g_sc, ecmult_multi_callback, &data, 2) == 1);
-                        CHECK(secp384k1_gej_eq_ge_var(&tmp, &group[(i * x + j * y + k) % EXHAUSTIVE_TEST_ORDER]));
+                        CHECK(secp512k1_ecmult_multi_var(&ctx->error_callback, scratch, &tmp, &g_sc, ecmult_multi_callback, &data, 2) == 1);
+                        CHECK(secp512k1_gej_eq_ge_var(&tmp, &group[(i * x + j * y + k) % EXHAUSTIVE_TEST_ORDER]));
                     }
                 }
             }
         }
     }
-    secp384k1_scratch_destroy(&ctx->error_callback, scratch);
+    secp512k1_scratch_destroy(&ctx->error_callback, scratch);
 }
 
-static void r_from_k(secp384k1_scalar *r, const secp384k1_ge *group, int k, int* overflow) {
-    secp384k1_fe x;
+static void r_from_k(secp512k1_scalar *r, const secp512k1_ge *group, int k, int* overflow) {
+    secp512k1_fe x;
     unsigned char x_bin[64];
     k %= EXHAUSTIVE_TEST_ORDER;
     x = group[k].x;
-    secp384k1_fe_normalize(&x);
-    secp384k1_fe_get_b64(x_bin, &x);
-    secp384k1_scalar_set_b64(r, x_bin, overflow);
+    secp512k1_fe_normalize(&x);
+    secp512k1_fe_get_b64(x_bin, &x);
+    secp512k1_scalar_set_b64(r, x_bin, overflow);
 }
 
-static void test_exhaustive_verify(const secp384k1_context *ctx, const secp384k1_ge *group) {
+static void test_exhaustive_verify(const secp512k1_context *ctx, const secp512k1_ge *group) {
     int s, r, msg, key;
     uint64_t iter = 0;
     for (s = 1; s < EXHAUSTIVE_TEST_ORDER; s++) {
         for (r = 1; r < EXHAUSTIVE_TEST_ORDER; r++) {
             for (msg = 1; msg < EXHAUSTIVE_TEST_ORDER; msg++) {
                 for (key = 1; key < EXHAUSTIVE_TEST_ORDER; key++) {
-                    secp384k1_ge nonconst_ge;
-                    secp384k1_ecdsa_signature sig;
-                    secp384k1_pubkey pk;
-                    secp384k1_scalar sk_s, msg_s, r_s, s_s;
-                    secp384k1_scalar s_times_k_s, msg_plus_r_times_sk_s;
+                    secp512k1_ge nonconst_ge;
+                    secp512k1_ecdsa_signature sig;
+                    secp512k1_pubkey pk;
+                    secp512k1_scalar sk_s, msg_s, r_s, s_s;
+                    secp512k1_scalar s_times_k_s, msg_plus_r_times_sk_s;
                     int k, should_verify;
                     unsigned char msg64[64];
 
                     if (skip_section(&iter)) continue;
 
-                    secp384k1_scalar_set_int(&s_s, s);
-                    secp384k1_scalar_set_int(&r_s, r);
-                    secp384k1_scalar_set_int(&msg_s, msg);
-                    secp384k1_scalar_set_int(&sk_s, key);
+                    secp512k1_scalar_set_int(&s_s, s);
+                    secp512k1_scalar_set_int(&r_s, r);
+                    secp512k1_scalar_set_int(&msg_s, msg);
+                    secp512k1_scalar_set_int(&sk_s, key);
 
                     /* Verify by hand */
                     /* Run through every k value that gives us this r and check that *one* works.
                      * Note there could be none, there could be multiple, ECDSA is weird. */
                     should_verify = 0;
                     for (k = 0; k < EXHAUSTIVE_TEST_ORDER; k++) {
-                        secp384k1_scalar check_x_s;
+                        secp512k1_scalar check_x_s;
                         r_from_k(&check_x_s, group, k, NULL);
                         if (r_s == check_x_s) {
-                            secp384k1_scalar_set_int(&s_times_k_s, k);
-                            secp384k1_scalar_mul(&s_times_k_s, &s_times_k_s, &s_s);
-                            secp384k1_scalar_mul(&msg_plus_r_times_sk_s, &r_s, &sk_s);
-                            secp384k1_scalar_add(&msg_plus_r_times_sk_s, &msg_plus_r_times_sk_s, &msg_s);
-                            should_verify |= secp384k1_scalar_eq(&s_times_k_s, &msg_plus_r_times_sk_s);
+                            secp512k1_scalar_set_int(&s_times_k_s, k);
+                            secp512k1_scalar_mul(&s_times_k_s, &s_times_k_s, &s_s);
+                            secp512k1_scalar_mul(&msg_plus_r_times_sk_s, &r_s, &sk_s);
+                            secp512k1_scalar_add(&msg_plus_r_times_sk_s, &msg_plus_r_times_sk_s, &msg_s);
+                            should_verify |= secp512k1_scalar_eq(&s_times_k_s, &msg_plus_r_times_sk_s);
                         }
                     }
                     /* nb we have a "high s" rule */
-                    should_verify &= !secp384k1_scalar_is_high(&s_s);
+                    should_verify &= !secp512k1_scalar_is_high(&s_s);
 
                     /* Verify by calling verify */
-                    secp384k1_ecdsa_signature_save(&sig, &r_s, &s_s);
+                    secp512k1_ecdsa_signature_save(&sig, &r_s, &s_s);
                     memcpy(&nonconst_ge, &group[sk_s], sizeof(nonconst_ge));
-                    secp384k1_pubkey_save(&pk, &nonconst_ge);
-                    secp384k1_scalar_get_b64(msg64, &msg_s);
+                    secp512k1_pubkey_save(&pk, &nonconst_ge);
+                    secp512k1_scalar_get_b64(msg64, &msg_s);
                     CHECK(should_verify ==
-                          secp384k1_ecdsa_verify(ctx, &sig, msg64, &pk));
+                          secp512k1_ecdsa_verify(ctx, &sig, msg64, &pk));
                 }
             }
         }
     }
 }
 
-static void test_exhaustive_sign(const secp384k1_context *ctx, const secp384k1_ge *group) {
+static void test_exhaustive_sign(const secp512k1_context *ctx, const secp512k1_ge *group) {
     int i, j, k;
     uint64_t iter = 0;
 
@@ -304,18 +304,18 @@ static void test_exhaustive_sign(const secp384k1_context *ctx, const secp384k1_g
             for (k = 1; k < EXHAUSTIVE_TEST_ORDER; k++) {  /* nonce */
                 const int starting_k = k;
                 int ret;
-                secp384k1_ecdsa_signature sig;
-                secp384k1_scalar sk, msg, r, s, expected_r;
+                secp512k1_ecdsa_signature sig;
+                secp512k1_scalar sk, msg, r, s, expected_r;
                 unsigned char sk64[64], msg64[64];
-                secp384k1_scalar_set_int(&msg, i);
-                secp384k1_scalar_set_int(&sk, j);
-                secp384k1_scalar_get_b64(sk64, &sk);
-                secp384k1_scalar_get_b64(msg64, &msg);
+                secp512k1_scalar_set_int(&msg, i);
+                secp512k1_scalar_set_int(&sk, j);
+                secp512k1_scalar_get_b64(sk64, &sk);
+                secp512k1_scalar_get_b64(msg64, &msg);
 
-                ret = secp384k1_ecdsa_sign(ctx, &sig, msg64, sk64, secp384k1_nonce_function_smallint, &k);
+                ret = secp512k1_ecdsa_sign(ctx, &sig, msg64, sk64, secp512k1_nonce_function_smallint, &k);
                 CHECK(ret == 1);
 
-                secp384k1_ecdsa_signature_load(ctx, &r, &s, &sig);
+                secp512k1_ecdsa_signature_load(ctx, &r, &s, &sig);
                 /* Note that we compute expected_r *after* signing -- this is important
                  * because our nonce-computing function function might change k during
                  * signing. */
@@ -364,10 +364,10 @@ static void test_exhaustive_sign(const secp384k1_context *ctx, const secp384k1_g
 
 int main(int argc, char** argv) {
     int i;
-    secp384k1_gej groupj[EXHAUSTIVE_TEST_ORDER];
-    secp384k1_ge group[EXHAUSTIVE_TEST_ORDER];
+    secp512k1_gej groupj[EXHAUSTIVE_TEST_ORDER];
+    secp512k1_ge group[EXHAUSTIVE_TEST_ORDER];
     unsigned char rand64[64];
-    secp384k1_context *ctx;
+    secp512k1_context *ctx;
 
     /* Disable buffering for stdout to improve reliability of getting
      * diagnostic information. Happens right at the start of main because
@@ -400,39 +400,39 @@ int main(int argc, char** argv) {
     }
 
     /* Recreate the ecmult{,_gen} tables using the right generator (as selected via EXHAUSTIVE_TEST_ORDER) */
-    secp384k1_ecmult_gen_compute_table(&secp384k1_ecmult_gen_prec_table[0][0], &secp384k1_ge_const_g, COMB_BLOCKS, COMB_TEETH, COMB_SPACING);
-    secp384k1_ecmult_compute_two_tables(secp384k1_pre_g, secp384k1_pre_g_256, WINDOW_G, &secp384k1_ge_const_g);
+    secp512k1_ecmult_gen_compute_table(&secp512k1_ecmult_gen_prec_table[0][0], &secp512k1_ge_const_g, COMB_BLOCKS, COMB_TEETH, COMB_SPACING);
+    secp512k1_ecmult_compute_two_tables(secp512k1_pre_g, secp512k1_pre_g_256, WINDOW_G, &secp512k1_ge_const_g);
 
     while (count--) {
         /* Build context */
-        ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+        ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
         testrand512(rand64);
-        CHECK(secp384k1_context_randomize(ctx, rand64));
+        CHECK(secp512k1_context_randomize(ctx, rand64));
 
         /* Generate the entire group */
-        secp384k1_gej_set_infinity(&groupj[0]);
-        secp384k1_ge_set_gej(&group[0], &groupj[0]);
+        secp512k1_gej_set_infinity(&groupj[0]);
+        secp512k1_ge_set_gej(&group[0], &groupj[0]);
         for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
-            secp384k1_gej_add_ge(&groupj[i], &groupj[i - 1], &secp384k1_ge_const_g);
-            secp384k1_ge_set_gej(&group[i], &groupj[i]);
+            secp512k1_gej_add_ge(&groupj[i], &groupj[i - 1], &secp512k1_ge_const_g);
+            secp512k1_ge_set_gej(&group[i], &groupj[i]);
             if (count != 0) {
                 /* Set a different random z-value for each Jacobian point, except z=1
                    is used in the last iteration. */
-                secp384k1_fe z;
+                secp512k1_fe z;
                 testutil_random_fe(&z);
-                secp384k1_gej_rescale(&groupj[i], &z);
+                secp512k1_gej_rescale(&groupj[i], &z);
             }
 
             /* Verify against ecmult_gen */
             {
-                secp384k1_scalar scalar_i;
-                secp384k1_ge generated;
+                secp512k1_scalar scalar_i;
+                secp512k1_ge generated;
 
-                secp384k1_scalar_set_int(&scalar_i, i);
-                secp384k1_ecmult_gen_ge(&ctx->ecmult_gen_ctx, &generated, &scalar_i);
+                secp512k1_scalar_set_int(&scalar_i, i);
+                secp512k1_ecmult_gen_ge(&ctx->ecmult_gen_ctx, &generated, &scalar_i);
 
-                CHECK(!secp384k1_ge_is_infinity(&group[i]));
-                CHECK(secp384k1_ge_eq_var(&group[i], &generated));
+                CHECK(!secp512k1_ge_is_infinity(&group[i]));
+                CHECK(secp512k1_ge_eq_var(&group[i], &generated));
             }
         }
 
@@ -458,7 +458,7 @@ int main(int argc, char** argv) {
 #endif
 #ifdef ENABLE_MODULE_ELLSWIFT
     /* The ellswift algorithm does have additional edge cases when operating on
-     * curves of even order, which are not included in the code as secp384k1 is
+     * curves of even order, which are not included in the code as secp512k1 is
      * of odd order. Skip the ellswift tests if the used exhaustive tests curve
      * is even-ordered accordingly. */
     #if !EXHAUSTIVE_TEST_CURVE_HAS_EVEN_ORDER
@@ -466,7 +466,7 @@ int main(int argc, char** argv) {
     #endif
 #endif
 
-        secp384k1_context_destroy(ctx);
+        secp512k1_context_destroy(ctx);
     }
 
     printf("no problems found\n");

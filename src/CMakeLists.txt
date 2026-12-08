@@ -1,136 +1,136 @@
-add_library(secp384k1)
-add_library(secp384k1_modules INTERFACE)
-# Keep secp384k1_common and secp384k1_modules out of the export set.
-target_link_libraries(secp384k1
+add_library(secp512k1)
+add_library(secp512k1_modules INTERFACE)
+# Keep secp512k1_common and secp512k1_modules out of the export set.
+target_link_libraries(secp512k1
   PRIVATE
-    $<BUILD_INTERFACE:secp384k1_common>
-    $<BUILD_INTERFACE:secp384k1_modules>
+    $<BUILD_INTERFACE:secp512k1_common>
+    $<BUILD_INTERFACE:secp512k1_modules>
 )
 
-set_property(TARGET secp384k1 PROPERTY PUBLIC_HEADER
-  ${PROJECT_SOURCE_DIR}/include/secp384k1.h
-  ${PROJECT_SOURCE_DIR}/include/secp384k1_preallocated.h
+set_property(TARGET secp512k1 PROPERTY PUBLIC_HEADER
+  ${PROJECT_SOURCE_DIR}/include/secp512k1.h
+  ${PROJECT_SOURCE_DIR}/include/secp512k1_preallocated.h
 )
 
 # Processing must be done in a topological sorting of the dependency graph
 # (dependent module first).
-if(SECP384K1_ENABLE_MODULE_ELLSWIFT)
-  target_compile_definitions(secp384k1_modules INTERFACE
+if(SECP512K1_ENABLE_MODULE_ELLSWIFT)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_ELLSWIFT=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_ellswift.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_ellswift.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_MUSIG)
-  if(DEFINED SECP384K1_ENABLE_MODULE_SCHNORRSIG AND NOT SECP384K1_ENABLE_MODULE_SCHNORRSIG)
+if(SECP512K1_ENABLE_MODULE_MUSIG)
+  if(DEFINED SECP512K1_ENABLE_MODULE_SCHNORRSIG AND NOT SECP512K1_ENABLE_MODULE_SCHNORRSIG)
     message(FATAL_ERROR "Module dependency error: You have disabled the schnorrsig module explicitly, but it is required by the musig module.")
   endif()
-  set(SECP384K1_ENABLE_MODULE_SCHNORRSIG ON)
-  target_compile_definitions(secp384k1_modules INTERFACE
+  set(SECP512K1_ENABLE_MODULE_SCHNORRSIG ON)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_MUSIG=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_musig.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_musig.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_SILENTPAYMENTS)
-  if(DEFINED SECP384K1_ENABLE_MODULE_EXTRAKEYS AND NOT SECP384K1_ENABLE_MODULE_EXTRAKEYS)
+if(SECP512K1_ENABLE_MODULE_SILENTPAYMENTS)
+  if(DEFINED SECP512K1_ENABLE_MODULE_EXTRAKEYS AND NOT SECP512K1_ENABLE_MODULE_EXTRAKEYS)
     message(FATAL_ERROR "Module dependency error: You have disabled the extrakeys module explicitly, but it is required by the silent payments module.")
   endif()
-  set(SECP384K1_ENABLE_MODULE_EXTRAKEYS ON)
-  target_compile_definitions(secp384k1_modules INTERFACE
+  set(SECP512K1_ENABLE_MODULE_EXTRAKEYS ON)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_SILENTPAYMENTS=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_silentpayments.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_silentpayments.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_SCHNORRSIG)
-  if(DEFINED SECP384K1_ENABLE_MODULE_EXTRAKEYS AND NOT SECP384K1_ENABLE_MODULE_EXTRAKEYS)
+if(SECP512K1_ENABLE_MODULE_SCHNORRSIG)
+  if(DEFINED SECP512K1_ENABLE_MODULE_EXTRAKEYS AND NOT SECP512K1_ENABLE_MODULE_EXTRAKEYS)
     message(FATAL_ERROR "Module dependency error: You have disabled the extrakeys module explicitly, but it is required by the schnorrsig module.")
   endif()
-  set(SECP384K1_ENABLE_MODULE_EXTRAKEYS ON)
-  target_compile_definitions(secp384k1_modules INTERFACE
+  set(SECP512K1_ENABLE_MODULE_EXTRAKEYS ON)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_SCHNORRSIG=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_schnorrsig.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_schnorrsig.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_EXTRAKEYS)
-  target_compile_definitions(secp384k1_modules INTERFACE
+if(SECP512K1_ENABLE_MODULE_EXTRAKEYS)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_EXTRAKEYS=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_extrakeys.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_extrakeys.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_RECOVERY)
-  target_compile_definitions(secp384k1_modules INTERFACE
+if(SECP512K1_ENABLE_MODULE_RECOVERY)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_RECOVERY=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_recovery.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_recovery.h)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_ECDH)
-  target_compile_definitions(secp384k1_modules INTERFACE
+if(SECP512K1_ENABLE_MODULE_ECDH)
+  target_compile_definitions(secp512k1_modules INTERFACE
     ENABLE_MODULE_ECDH=1
   )
-  set_property(TARGET secp384k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp384k1_ecdh.h)
+  set_property(TARGET secp512k1 APPEND PROPERTY PUBLIC_HEADER ${PROJECT_SOURCE_DIR}/include/secp512k1_ecdh.h)
 endif()
 
-add_library(secp384k1_precomputed OBJECT EXCLUDE_FROM_ALL
+add_library(secp512k1_precomputed OBJECT EXCLUDE_FROM_ALL
   precomputed_ecmult.c
   precomputed_ecmult_gen.c
 )
-target_link_libraries(secp384k1_precomputed PRIVATE secp384k1_common secp384k1_modules)
+target_link_libraries(secp512k1_precomputed PRIVATE secp512k1_common secp512k1_modules)
 
 # Add objects explicitly rather than linking to the object libs to keep them
 # from being exported.
-target_sources(secp384k1 PRIVATE secp384k1.c $<TARGET_OBJECTS:secp384k1_precomputed>)
+target_sources(secp512k1 PRIVATE secp512k1.c $<TARGET_OBJECTS:secp512k1_precomputed>)
 
-if(NOT SECP384K1_ENABLE_API_VISIBILITY_ATTRIBUTES)
-  target_compile_definitions(secp384k1 PRIVATE SECP384K1_NO_API_VISIBILITY_ATTRIBUTES)
+if(NOT SECP512K1_ENABLE_API_VISIBILITY_ATTRIBUTES)
+  target_compile_definitions(secp512k1 PRIVATE SECP512K1_NO_API_VISIBILITY_ATTRIBUTES)
 endif()
 
-# Create a helper lib that parent projects can use to link secp384k1 into a
+# Create a helper lib that parent projects can use to link secp512k1 into a
 # static lib.
-add_library(secp384k1_objs INTERFACE)
-target_sources(secp384k1_objs INTERFACE $<TARGET_OBJECTS:secp384k1> $<TARGET_OBJECTS:secp384k1_precomputed>)
+add_library(secp512k1_objs INTERFACE)
+target_sources(secp512k1_objs INTERFACE $<TARGET_OBJECTS:secp512k1> $<TARGET_OBJECTS:secp512k1_precomputed>)
 
 if(WIN32)
   # Define our export symbol only for shared libs.
-  set_target_properties(secp384k1 PROPERTIES DEFINE_SYMBOL SECP384K1_DLL_EXPORT)
-  target_compile_definitions(secp384k1 INTERFACE $<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:SECP384K1_STATIC>)
+  set_target_properties(secp512k1 PROPERTIES DEFINE_SYMBOL SECP512K1_DLL_EXPORT)
+  target_compile_definitions(secp512k1 INTERFACE $<$<NOT:$<BOOL:${BUILD_SHARED_LIBS}>>:SECP512K1_STATIC>)
 endif()
 
 # Object libs don't know if they're being built for a shared or static lib.
-# Grab the PIC property from secp384k1 which knows.
-get_target_property(use_pic secp384k1 POSITION_INDEPENDENT_CODE)
-set_target_properties(secp384k1_precomputed PROPERTIES POSITION_INDEPENDENT_CODE ${use_pic})
+# Grab the PIC property from secp512k1 which knows.
+get_target_property(use_pic secp512k1 POSITION_INDEPENDENT_CODE)
+set_target_properties(secp512k1_precomputed PROPERTIES POSITION_INDEPENDENT_CODE ${use_pic})
 
 # Add the include path for parent projects so that they don't have to manually add it.
-target_include_directories(secp384k1 INTERFACE
+target_include_directories(secp512k1 INTERFACE
   $<BUILD_INTERFACE:$<$<NOT:$<BOOL:${PROJECT_IS_TOP_LEVEL}>>:${PROJECT_SOURCE_DIR}/include>>
 )
-set_target_properties(secp384k1_objs PROPERTIES
-  INTERFACE_COMPILE_DEFINITIONS "$<TARGET_PROPERTY:secp384k1,INTERFACE_COMPILE_DEFINITIONS>"
-  INTERFACE_INCLUDE_DIRECTORIES "$<TARGET_PROPERTY:secp384k1,INTERFACE_INCLUDE_DIRECTORIES>"
+set_target_properties(secp512k1_objs PROPERTIES
+  INTERFACE_COMPILE_DEFINITIONS "$<TARGET_PROPERTY:secp512k1,INTERFACE_COMPILE_DEFINITIONS>"
+  INTERFACE_INCLUDE_DIRECTORIES "$<TARGET_PROPERTY:secp512k1,INTERFACE_INCLUDE_DIRECTORIES>"
 )
 
 include(SetLibtoolAbiVersion)
-set_libtool_abi_version(secp384k1
+set_libtool_abi_version(secp512k1
   ${${PROJECT_NAME}_LIB_VERSION_CURRENT}
   ${${PROJECT_NAME}_LIB_VERSION_REVISION}
   ${${PROJECT_NAME}_LIB_VERSION_AGE}
 )
 
-if(SECP384K1_BUILD_BENCHMARK)
+if(SECP512K1_BUILD_BENCHMARK)
   add_executable(bench bench.c)
-  target_link_libraries(bench secp384k1_common secp384k1_modules secp384k1)
+  target_link_libraries(bench secp512k1_common secp512k1_modules secp512k1)
   add_executable(bench_internal bench_internal.c)
-  target_link_libraries(bench_internal secp384k1_common secp384k1_modules secp384k1_precomputed)
+  target_link_libraries(bench_internal secp512k1_common secp512k1_modules secp512k1_precomputed)
   add_executable(bench_ecmult bench_ecmult.c)
-  target_link_libraries(bench_ecmult secp384k1_common secp384k1_modules secp384k1_precomputed)
+  target_link_libraries(bench_ecmult secp512k1_common secp512k1_modules secp512k1_precomputed)
 endif()
 
-if(SECP384K1_BUILD_TESTS)
+if(SECP512K1_BUILD_TESTS)
   include(CheckIncludeFile)
   check_include_file(sys/types.h HAVE_SYS_TYPES_H)
   check_include_file(sys/wait.h HAVE_SYS_WAIT_H)
@@ -143,16 +143,16 @@ if(SECP384K1_BUILD_TESTS)
 
   function(add_executable_and_tests exe_name verify_definition)
     add_executable(${exe_name} tests.c)
-    target_link_libraries(${exe_name} secp384k1_common secp384k1_modules secp384k1_precomputed)
+    target_link_libraries(${exe_name} secp512k1_common secp512k1_modules secp512k1_precomputed)
     target_compile_definitions(${exe_name} PRIVATE ${verify_definition} ${TEST_DEFINITIONS})
     include(DiscoverTests)
     discover_tests(${exe_name}
       DISCOVERY_ARGS        "--list_tests"
       DISCOVERY_MATCH       "^\\t\\\\[ *[0-9]+\\\\] ([^ ].*)$"
-      TEST_NAME_REPLACEMENT "secp384k1.${exe_name}.\\\\1"
+      TEST_NAME_REPLACEMENT "secp512k1.${exe_name}.\\\\1"
       TEST_ARGS_REPLACEMENT "--target=\\\\1 --log=1"
       PROPERTIES
-        LABELS "secp384k1_${exe_name}"
+        LABELS "secp512k1_${exe_name}"
     )
   endfunction()
 
@@ -163,28 +163,28 @@ if(SECP384K1_BUILD_TESTS)
   unset(TEST_DEFINITIONS)
 endif()
 
-if(SECP384K1_BUILD_EXHAUSTIVE_TESTS)
-  # Note: do not include secp384k1_precomputed in exhaustive_tests (it uses runtime-generated tables).
+if(SECP512K1_BUILD_EXHAUSTIVE_TESTS)
+  # Note: do not include secp512k1_precomputed in exhaustive_tests (it uses runtime-generated tables).
   add_executable(exhaustive_tests tests_exhaustive.c)
-  target_link_libraries(exhaustive_tests secp384k1_common secp384k1_modules)
+  target_link_libraries(exhaustive_tests secp512k1_common secp512k1_modules)
   target_compile_definitions(exhaustive_tests PRIVATE $<$<NOT:$<CONFIG:Coverage>>:VERIFY>)
-  add_test(NAME secp384k1.exhaustive_tests COMMAND exhaustive_tests)
-  set_tests_properties(secp384k1.exhaustive_tests PROPERTIES
-    LABELS secp384k1_exhaustive
+  add_test(NAME secp512k1.exhaustive_tests COMMAND exhaustive_tests)
+  set_tests_properties(secp512k1.exhaustive_tests PROPERTIES
+    LABELS secp512k1_exhaustive
   )
 endif()
 
-if(SECP384K1_BUILD_CTIME_TESTS)
+if(SECP512K1_BUILD_CTIME_TESTS)
   add_executable(ctime_tests ctime_tests.c)
-  target_link_libraries(ctime_tests secp384k1_common secp384k1_modules secp384k1)
+  target_link_libraries(ctime_tests secp512k1_common secp512k1_modules secp512k1)
 endif()
 
-if(SECP384K1_INSTALL)
+if(SECP512K1_INSTALL)
   include(GNUInstallDirs)
-  target_include_directories(secp384k1 INTERFACE
+  target_include_directories(secp512k1 INTERFACE
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   )
-  install(TARGETS secp384k1
+  install(TARGETS secp512k1
     EXPORT ${PROJECT_NAME}-targets
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -217,7 +217,7 @@ if(SECP384K1_INSTALL)
   )
 
   include(GeneratePkgConfigFile)
-  generate_pkg_config_file(${PROJECT_SOURCE_DIR}/libsecp384k1.pc.in)
+  generate_pkg_config_file(${PROJECT_SOURCE_DIR}/libsecp512k1.pc.in)
   install(
     FILES
       ${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.pc

@@ -1,7 +1,7 @@
-#ifndef SECP384K1_EXTRAKEYS_H
-#define SECP384K1_EXTRAKEYS_H
+#ifndef SECP512K1_EXTRAKEYS_H
+#define SECP512K1_EXTRAKEYS_H
 
-#include "secp384k1.h"
+#include "secp512k1.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,12 +15,12 @@ extern "C" {
  *  guaranteed to be portable between different platforms or versions. It is
  *  however guaranteed to be 128 bytes in size, and can be safely copied/moved.
  *  If you need to convert to a format suitable for storage, transmission, use
- *  secp384k1_xonly_pubkey_serialize and secp384k1_xonly_pubkey_parse. To
- *  compare keys, use secp384k1_xonly_pubkey_cmp.
+ *  secp512k1_xonly_pubkey_serialize and secp512k1_xonly_pubkey_parse. To
+ *  compare keys, use secp512k1_xonly_pubkey_cmp.
  */
-typedef struct secp384k1_xonly_pubkey {
+typedef struct secp512k1_xonly_pubkey {
     unsigned char data[128];
-} secp384k1_xonly_pubkey;
+} secp512k1_xonly_pubkey;
 
 /** Opaque data structure that holds a keypair consisting of a secret and a
  *  public key.
@@ -29,9 +29,9 @@ typedef struct secp384k1_xonly_pubkey {
  *  guaranteed to be portable between different platforms or versions. It is
  *  however guaranteed to be 192 bytes in size, and can be safely copied/moved.
  */
-typedef struct secp384k1_keypair {
+typedef struct secp512k1_keypair {
     unsigned char data[192];
-} secp384k1_keypair;
+} secp512k1_keypair;
 
 /** Parse a 64-byte sequence into a xonly_pubkey object.
  *
@@ -43,11 +43,11 @@ typedef struct secp384k1_keypair {
  *               parsed version of input. If not, it's set to an invalid value.
  *  In: input64: pointer to a serialized xonly_pubkey.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_parse(
-    const secp384k1_context *ctx,
-    secp384k1_xonly_pubkey *pubkey,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_xonly_pubkey_parse(
+    const secp512k1_context *ctx,
+    secp512k1_xonly_pubkey *pubkey,
     const unsigned char *input64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Serialize an xonly_pubkey object into a 64-byte sequence.
  *
@@ -55,13 +55,13 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_parse(
  *
  *  Args:     ctx: pointer to a context object.
  *  Out: output64: pointer to a 64-byte array to place the serialized key in.
- *  In:    pubkey: pointer to a secp384k1_xonly_pubkey containing an initialized public key.
+ *  In:    pubkey: pointer to a secp512k1_xonly_pubkey containing an initialized public key.
  */
-SECP384K1_API int secp384k1_xonly_pubkey_serialize(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_xonly_pubkey_serialize(
+    const secp512k1_context *ctx,
     unsigned char *output64,
-    const secp384k1_xonly_pubkey *pubkey
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+    const secp512k1_xonly_pubkey *pubkey
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Compare two x-only public keys using lexicographic order
  *
@@ -72,13 +72,13 @@ SECP384K1_API int secp384k1_xonly_pubkey_serialize(
  *  In:   pubkey1:  first public key to compare
  *        pubkey2:  second public key to compare
  */
-SECP384K1_API int secp384k1_xonly_pubkey_cmp(
-    const secp384k1_context *ctx,
-    const secp384k1_xonly_pubkey *pk1,
-    const secp384k1_xonly_pubkey *pk2
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+SECP512K1_API int secp512k1_xonly_pubkey_cmp(
+    const secp512k1_context *ctx,
+    const secp512k1_xonly_pubkey *pk1,
+    const secp512k1_xonly_pubkey *pk2
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
-/** Converts a secp384k1_pubkey into a secp384k1_xonly_pubkey.
+/** Converts a secp512k1_pubkey into a secp512k1_xonly_pubkey.
  *
  *  Returns: 1 always.
  *
@@ -89,19 +89,19 @@ SECP384K1_API int secp384k1_xonly_pubkey_cmp(
  *                     the negation of the pubkey and set to 0 otherwise.
  *  In:        pubkey: pointer to a public key that is converted.
  */
-SECP384K1_API int secp384k1_xonly_pubkey_from_pubkey(
-    const secp384k1_context *ctx,
-    secp384k1_xonly_pubkey *xonly_pubkey,
+SECP512K1_API int secp512k1_xonly_pubkey_from_pubkey(
+    const secp512k1_context *ctx,
+    secp512k1_xonly_pubkey *xonly_pubkey,
     int *pk_parity,
-    const secp384k1_pubkey *pubkey
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4);
+    const secp512k1_pubkey *pubkey
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(4);
 
 /** Tweak an x-only public key by adding the generator multiplied with tweak64
  *  to it.
  *
  *  Note that the resulting point can not in general be represented by an x-only
  *  pubkey because it may have an odd Y coordinate. Instead, the output_pubkey
- *  is a normal secp384k1_pubkey.
+ *  is a normal secp512k1_pubkey.
  *
  *  Returns: 0 if the arguments are invalid or the resulting public key would be
  *           invalid (only when the tweak is the negation of the corresponding
@@ -112,23 +112,23 @@ SECP384K1_API int secp384k1_xonly_pubkey_from_pubkey(
  *                       to an invalid value if this function returns 0.
  *  In: internal_pubkey: pointer to an x-only pubkey to apply the tweak to.
  *              tweak64: pointer to a 64-byte tweak, which must be valid
- *                       according to secp384k1_ec_seckey_verify or 64 zero
+ *                       according to secp512k1_ec_seckey_verify or 64 zero
  *                       bytes. For uniformly random 64-byte tweaks, the chance of
  *                       being invalid is negligible (around 1 in 2^256).
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *output_pubkey,
-    const secp384k1_xonly_pubkey *internal_pubkey,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_xonly_pubkey_tweak_add(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *output_pubkey,
+    const secp512k1_xonly_pubkey *internal_pubkey,
     const unsigned char *tweak64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Checks that a tweaked pubkey is the result of calling
- *  secp384k1_xonly_pubkey_tweak_add with internal_pubkey and tweak64.
+ *  secp512k1_xonly_pubkey_tweak_add with internal_pubkey and tweak64.
  *
  *  The tweaked pubkey is represented by its 64-byte x-only serialization and
  *  its pk_parity, which can both be obtained by converting the result of
- *  tweak_add to a secp384k1_xonly_pubkey.
+ *  tweak_add to a secp512k1_xonly_pubkey.
  *
  *  Note that this alone does _not_ verify that the tweaked pubkey is a
  *  commitment. If the tweak is not chosen in a specific way, the tweaked pubkey
@@ -141,35 +141,35 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add(
  *     tweaked_pk_parity: the parity of the tweaked pubkey (whose serialization
  *                        is passed in as tweaked_pubkey64). This must match the
  *                        pk_parity value that is returned when calling
- *                        secp384k1_xonly_pubkey_from_pubkey with the tweaked
+ *                        secp512k1_xonly_pubkey_from_pubkey with the tweaked
  *                        pubkey, or this function will fail.
  *       internal_pubkey: pointer to an x-only public key object to apply the tweak to.
  *               tweak64: pointer to a 64-byte tweak.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add_check(
-    const secp384k1_context *ctx,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_xonly_pubkey_tweak_add_check(
+    const secp512k1_context *ctx,
     const unsigned char *tweaked_pubkey64,
     int tweaked_pk_parity,
-    const secp384k1_xonly_pubkey *internal_pubkey,
+    const secp512k1_xonly_pubkey *internal_pubkey,
     const unsigned char *tweak64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(5);
 
 /** Compute the keypair for a valid secret key.
  *
- *  See the documentation of `secp384k1_ec_seckey_verify` for more information
+ *  See the documentation of `secp512k1_ec_seckey_verify` for more information
  *  about the validity of secret keys.
  *
  *  Returns: 1: secret key is valid
  *           0: secret key is invalid
- *  Args:    ctx: pointer to a context object (not secp384k1_context_static).
+ *  Args:    ctx: pointer to a context object (not secp512k1_context_static).
  *  Out: keypair: pointer to the created keypair.
  *  In:   seckey: pointer to a 64-byte secret key.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_create(
-    const secp384k1_context *ctx,
-    secp384k1_keypair *keypair,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_keypair_create(
+    const secp512k1_context *ctx,
+    secp512k1_keypair *keypair,
     const unsigned char *seckey
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Get the secret key from a keypair.
  *
@@ -178,11 +178,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_create(
  *  Out: seckey: pointer to a 64-byte buffer for the secret key.
  *  In: keypair: pointer to a keypair.
  */
-SECP384K1_API int secp384k1_keypair_sec(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_keypair_sec(
+    const secp512k1_context *ctx,
     unsigned char *seckey,
-    const secp384k1_keypair *keypair
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+    const secp512k1_keypair *keypair
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Get the public key from a keypair.
  *
@@ -191,38 +191,38 @@ SECP384K1_API int secp384k1_keypair_sec(
  *  Out: pubkey: pointer to a pubkey object, set to the keypair public key.
  *  In: keypair: pointer to a keypair.
  */
-SECP384K1_API int secp384k1_keypair_pub(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *pubkey,
-    const secp384k1_keypair *keypair
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+SECP512K1_API int secp512k1_keypair_pub(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *pubkey,
+    const secp512k1_keypair *keypair
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Get the x-only public key from a keypair.
  *
- *  This is the same as calling secp384k1_keypair_pub and then
- *  secp384k1_xonly_pubkey_from_pubkey.
+ *  This is the same as calling secp512k1_keypair_pub and then
+ *  secp512k1_xonly_pubkey_from_pubkey.
  *
  *  Returns: 1 always.
  *  Args:   ctx: pointer to a context object.
  *  Out: pubkey: pointer to an xonly_pubkey object, set to the keypair
  *               public key after converting it to an xonly_pubkey.
  *    pk_parity: Ignored if NULL. Otherwise, pointer to an integer that will be set to the
- *               pk_parity argument of secp384k1_xonly_pubkey_from_pubkey.
+ *               pk_parity argument of secp512k1_xonly_pubkey_from_pubkey.
  *  In: keypair: pointer to a keypair.
  */
-SECP384K1_API int secp384k1_keypair_xonly_pub(
-    const secp384k1_context *ctx,
-    secp384k1_xonly_pubkey *pubkey,
+SECP512K1_API int secp512k1_keypair_xonly_pub(
+    const secp512k1_context *ctx,
+    secp512k1_xonly_pubkey *pubkey,
     int *pk_parity,
-    const secp384k1_keypair *keypair
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4);
+    const secp512k1_keypair *keypair
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(4);
 
 /** Tweak a keypair by adding tweak64 to the secret key and updating the public
  *  key accordingly.
  *
- *  Calling this function and then secp384k1_keypair_pub results in the same
- *  public key as calling secp384k1_keypair_xonly_pub and then
- *  secp384k1_xonly_pubkey_tweak_add.
+ *  Calling this function and then secp512k1_keypair_pub results in the same
+ *  public key as calling secp512k1_keypair_xonly_pub and then
+ *  secp512k1_xonly_pubkey_tweak_add.
  *
  *  Returns: 0 if the arguments are invalid or the resulting keypair would be
  *           invalid (only when the tweak is the negation of the keypair's
@@ -232,18 +232,18 @@ SECP384K1_API int secp384k1_keypair_xonly_pub(
  *  In/Out: keypair: pointer to a keypair to apply the tweak to. Will be set to
  *                   an invalid value if this function returns 0.
  *  In:     tweak64: pointer to a 64-byte tweak, which must be valid according to
- *                   secp384k1_ec_seckey_verify or 64 zero bytes. For uniformly
+ *                   secp512k1_ec_seckey_verify or 64 zero bytes. For uniformly
  *                   random 64-byte tweaks, the chance of being invalid is
  *                   negligible (around 1 in 2^256).
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_xonly_tweak_add(
-    const secp384k1_context *ctx,
-    secp384k1_keypair *keypair,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_keypair_xonly_tweak_add(
+    const secp512k1_context *ctx,
+    secp512k1_keypair *keypair,
     const unsigned char *tweak64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_EXTRAKEYS_H */
+#endif /* SECP512K1_EXTRAKEYS_H */

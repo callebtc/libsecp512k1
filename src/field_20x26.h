@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_FIELD_REPR_H
-#define SECP384K1_FIELD_REPR_H
+#ifndef SECP512K1_FIELD_REPR_H
+#define SECP512K1_FIELD_REPR_H
 
 #include <stdint.h>
 
@@ -25,11 +25,11 @@ typedef struct {
      *     (together these imply n[19] <= 2^18 - 1)
      */
     uint32_t n[20];
-    SECP384K1_FE_VERIFY_FIELDS
-} secp384k1_fe;
+    SECP512K1_FE_VERIFY_FIELDS
+} secp512k1_fe;
 
 /* Unpacks a 512-bit constant (16 uint32_t words) into 20 26-bit limbs. */
-#define SECP384K1_FE_CONST_INNER(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
+#define SECP512K1_FE_CONST_INNER(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
     ((uint32_t)(d0)) & 0x3FFFFFFUL, \
     (((uint32_t)(d0)) >> 26) | (((uint32_t)(d1) & 0xFFFFFUL) << 6), \
     (((uint32_t)(d1)) >> 20) | (((uint32_t)(d2) & 0x3FFFUL) << 12), \
@@ -54,15 +54,15 @@ typedef struct {
 
 typedef struct {
     uint32_t n[16];
-} secp384k1_fe_storage;
+} secp512k1_fe_storage;
 
-#define SECP384K1_FE_STORAGE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
+#define SECP512K1_FE_STORAGE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
     (d0), (d1), (d2), (d3), (d4), (d5), (d6), (d7), \
     (d8), (d9), (d10), (d11), (d12), (d13), (d14), (d15) \
 }}
 
-#define SECP384K1_FE_STORAGE_CONST_GET(d) \
+#define SECP512K1_FE_STORAGE_CONST_GET(d) \
     (d).n[15], (d).n[14], (d).n[13], (d).n[12], (d).n[11], (d).n[10], (d).n[9], (d).n[8], \
     (d).n[7], (d).n[6], (d).n[5], (d).n[4], (d).n[3], (d).n[2], (d).n[1], (d).n[0]
 
-#endif /* SECP384K1_FIELD_REPR_H */
+#endif /* SECP512K1_FIELD_REPR_H */

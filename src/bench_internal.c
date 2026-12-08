@@ -6,8 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "secp384k1.c"
-#include "../include/secp384k1.h"
+#include "secp512k1.c"
+#include "../include/secp512k1.h"
 
 #include "assumptions.h"
 #include "util.h"
@@ -22,7 +22,7 @@ static void help(const char *executable_path, int default_iters) {
     printf("Benchmarks various internal routines.\n");
     printf("\n");
     printf("The default number of iterations for each benchmark is %d. This can be\n", default_iters);
-    printf("customized using the SECP384K1_BENCH_ITERS environment variable.\n");
+    printf("customized using the SECP512K1_BENCH_ITERS environment variable.\n");
     printf("\n");
     printf("Usage: %s [args]\n", executable_path);
     printf("By default, all benchmarks will be run.\n");
@@ -38,11 +38,11 @@ static void help(const char *executable_path, int default_iters) {
 }
 
 typedef struct {
-    const secp384k1_context* ctx;
-    secp384k1_scalar scalar[2];
-    secp384k1_fe fe[4];
-    secp384k1_ge ge[2];
-    secp384k1_gej gej[2];
+    const secp512k1_context* ctx;
+    secp512k1_scalar scalar[2];
+    secp512k1_fe fe[4];
+    secp512k1_ge ge[2];
+    secp512k1_gej gej[2];
     unsigned char data[96];
     int wnaf[384];
 } bench_inv;
@@ -92,20 +92,20 @@ static void bench_setup(void* arg) {
     };
 
     /* Customize context if needed */
-    data->ctx = secp384k1_context_static;
+    data->ctx = secp512k1_context_static;
 
-    secp384k1_scalar_set_b48(&data->scalar[0], init[0], NULL);
-    secp384k1_scalar_set_b48(&data->scalar[1], init[1], NULL);
-    secp384k1_fe_set_b48_limit(&data->fe[0], init[0]);
-    secp384k1_fe_set_b48_limit(&data->fe[1], init[1]);
-    secp384k1_fe_set_b48_limit(&data->fe[2], init[2]);
-    secp384k1_fe_set_b48_limit(&data->fe[3], init[3]);
-    CHECK(secp384k1_ge_set_xo_var(&data->ge[0], &data->fe[0], 0));
-    CHECK(secp384k1_ge_set_xo_var(&data->ge[1], &data->fe[1], 1));
-    secp384k1_gej_set_ge(&data->gej[0], &data->ge[0]);
-    secp384k1_gej_rescale(&data->gej[0], &data->fe[2]);
-    secp384k1_gej_set_ge(&data->gej[1], &data->ge[1]);
-    secp384k1_gej_rescale(&data->gej[1], &data->fe[3]);
+    secp512k1_scalar_set_b48(&data->scalar[0], init[0], NULL);
+    secp512k1_scalar_set_b48(&data->scalar[1], init[1], NULL);
+    secp512k1_fe_set_b48_limit(&data->fe[0], init[0]);
+    secp512k1_fe_set_b48_limit(&data->fe[1], init[1]);
+    secp512k1_fe_set_b48_limit(&data->fe[2], init[2]);
+    secp512k1_fe_set_b48_limit(&data->fe[3], init[3]);
+    CHECK(secp512k1_ge_set_xo_var(&data->ge[0], &data->fe[0], 0));
+    CHECK(secp512k1_ge_set_xo_var(&data->ge[1], &data->fe[1], 1));
+    secp512k1_gej_set_ge(&data->gej[0], &data->ge[0]);
+    secp512k1_gej_rescale(&data->gej[0], &data->fe[2]);
+    secp512k1_gej_set_ge(&data->gej[1], &data->ge[1]);
+    secp512k1_gej_rescale(&data->gej[1], &data->fe[3]);
     memcpy(data->data, init[0], 48);
     memcpy(data->data + 48, init[1], 48);
 }
@@ -115,7 +115,7 @@ static void bench_scalar_add(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        j += secp384k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
+        j += secp512k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
     CHECK(j <= iters);
 }
@@ -125,17 +125,17 @@ static void bench_scalar_negate(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_negate(&data->scalar[0], &data->scalar[0]);
+        secp512k1_scalar_negate(&data->scalar[0], &data->scalar[0]);
     }
 }
 
 static void bench_scalar_half(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_scalar s = data->scalar[0];
+    secp512k1_scalar s = data->scalar[0];
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_half(&s, &s);
+        secp512k1_scalar_half(&s, &s);
     }
 
     data->scalar[0] = s;
@@ -146,18 +146,18 @@ static void bench_scalar_mul(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_mul(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
+        secp512k1_scalar_mul(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
 }
 
 static void bench_scalar_split(void* arg, int iters) {
     int i, j = 0;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_scalar tmp;
+    secp512k1_scalar tmp;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_split_lambda(&tmp, &data->scalar[1], &data->scalar[0]);
-        j += secp384k1_scalar_add(&data->scalar[0], &tmp, &data->scalar[1]);
+        secp512k1_scalar_split_lambda(&tmp, &data->scalar[1], &data->scalar[0]);
+        j += secp512k1_scalar_add(&data->scalar[0], &tmp, &data->scalar[1]);
     }
     CHECK(j <= iters);
 }
@@ -167,8 +167,8 @@ static void bench_scalar_inverse(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_inverse(&data->scalar[0], &data->scalar[0]);
-        j += secp384k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
+        secp512k1_scalar_inverse(&data->scalar[0], &data->scalar[0]);
+        j += secp512k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
     CHECK(j <= iters);
 }
@@ -178,8 +178,8 @@ static void bench_scalar_inverse_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_scalar_inverse_var(&data->scalar[0], &data->scalar[0]);
-        j += secp384k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
+        secp512k1_scalar_inverse_var(&data->scalar[0], &data->scalar[0]);
+        j += secp512k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
     CHECK(j <= iters);
 }
@@ -189,7 +189,7 @@ static void bench_field_half(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_half(&data->fe[0]);
+        secp512k1_fe_half(&data->fe[0]);
     }
 }
 
@@ -198,7 +198,7 @@ static void bench_field_normalize(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_normalize(&data->fe[0]);
+        secp512k1_fe_normalize(&data->fe[0]);
     }
 }
 
@@ -209,7 +209,7 @@ static void bench_field_normalize_var(void* arg, int iters) {
     /* Note that this benchmark measures the optimistic path. The worst-case path with the final
        reduction is very unlikely to be needed, so this is representative of the common case. */
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_normalize_var(&data->fe[0]);
+        secp512k1_fe_normalize_var(&data->fe[0]);
     }
 }
 
@@ -218,7 +218,7 @@ static void bench_field_normalize_weak(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_normalize_weak(&data->fe[0]);
+        secp512k1_fe_normalize_weak(&data->fe[0]);
     }
 }
 
@@ -227,7 +227,7 @@ static void bench_field_mul(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_mul(&data->fe[0], &data->fe[0], &data->fe[1]);
+        secp512k1_fe_mul(&data->fe[0], &data->fe[0], &data->fe[1]);
     }
 }
 
@@ -236,7 +236,7 @@ static void bench_field_sqr(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_sqr(&data->fe[0], &data->fe[0]);
+        secp512k1_fe_sqr(&data->fe[0], &data->fe[0]);
     }
 }
 
@@ -245,8 +245,8 @@ static void bench_field_inverse(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_inv(&data->fe[0], &data->fe[0]);
-        secp384k1_fe_add(&data->fe[0], &data->fe[1]);
+        secp512k1_fe_inv(&data->fe[0], &data->fe[0]);
+        secp512k1_fe_add(&data->fe[0], &data->fe[1]);
     }
 }
 
@@ -255,20 +255,20 @@ static void bench_field_inverse_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_fe_inv_var(&data->fe[0], &data->fe[0]);
-        secp384k1_fe_add(&data->fe[0], &data->fe[1]);
+        secp512k1_fe_inv_var(&data->fe[0], &data->fe[0]);
+        secp512k1_fe_add(&data->fe[0], &data->fe[1]);
     }
 }
 
 static void bench_field_sqrt(void* arg, int iters) {
     int i, j = 0;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_fe t;
+    secp512k1_fe t;
 
     for (i = 0; i < iters; i++) {
         t = data->fe[0];
-        j += secp384k1_fe_sqrt(&data->fe[0], &t);
-        secp384k1_fe_add(&data->fe[0], &data->fe[1]);
+        j += secp512k1_fe_sqrt(&data->fe[0], &t);
+        secp512k1_fe_add(&data->fe[0], &data->fe[1]);
     }
     CHECK(j <= iters);
 }
@@ -276,12 +276,12 @@ static void bench_field_sqrt(void* arg, int iters) {
 static void bench_field_is_square_var(void* arg, int iters) {
     int i, j = 0;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_fe t = data->fe[0];
+    secp512k1_fe t = data->fe[0];
 
     for (i = 0; i < iters; i++) {
-        j += secp384k1_fe_is_square_var(&t);
-        secp384k1_fe_add(&t, &data->fe[1]);
-        secp384k1_fe_normalize_var(&t);
+        j += secp512k1_fe_is_square_var(&t);
+        secp512k1_fe_add(&t, &data->fe[1]);
+        secp512k1_fe_normalize_var(&t);
     }
     CHECK(j <= iters);
 }
@@ -291,7 +291,7 @@ static void bench_group_double_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_gej_double_var(&data->gej[0], &data->gej[0], NULL);
+        secp512k1_gej_double_var(&data->gej[0], &data->gej[0], NULL);
     }
 }
 
@@ -300,7 +300,7 @@ static void bench_group_add_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_gej_add_var(&data->gej[0], &data->gej[0], &data->gej[1], NULL);
+        secp512k1_gej_add_var(&data->gej[0], &data->gej[0], &data->gej[1], NULL);
     }
 }
 
@@ -309,7 +309,7 @@ static void bench_group_add_affine(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_gej_add_ge(&data->gej[0], &data->gej[0], &data->ge[1]);
+        secp512k1_gej_add_ge(&data->gej[0], &data->gej[0], &data->ge[1]);
     }
 }
 
@@ -318,7 +318,7 @@ static void bench_group_add_affine_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_gej_add_ge_var(&data->gej[0], &data->gej[0], &data->ge[1], NULL);
+        secp512k1_gej_add_ge_var(&data->gej[0], &data->gej[0], &data->ge[1], NULL);
     }
 }
 
@@ -327,7 +327,7 @@ static void bench_group_add_zinv_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_gej_add_zinv_var(&data->gej[0], &data->gej[0], &data->ge[1], &data->gej[0].y);
+        secp512k1_gej_add_zinv_var(&data->gej[0], &data->gej[0], &data->ge[1], &data->gej[0].y);
     }
 }
 
@@ -336,18 +336,18 @@ static void bench_group_to_affine_var(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; ++i) {
-        secp384k1_ge_set_gej_var(&data->ge[1], &data->gej[0]);
+        secp512k1_ge_set_gej_var(&data->ge[1], &data->gej[0]);
         /* Use the output affine X/Y coordinates to vary the input X/Y/Z coordinates.
            Note that the resulting coordinates will generally not correspond to a point
            on the curve, but this is not a problem for the code being benchmarked here.
            Adding and normalizing have less overhead than EC operations (which could
            guarantee the point remains on the curve). */
-        secp384k1_fe_add(&data->gej[0].x, &data->ge[1].y);
-        secp384k1_fe_add(&data->gej[0].y, &data->fe[2]);
-        secp384k1_fe_add(&data->gej[0].z, &data->ge[1].x);
-        secp384k1_fe_normalize_var(&data->gej[0].x);
-        secp384k1_fe_normalize_var(&data->gej[0].y);
-        secp384k1_fe_normalize_var(&data->gej[0].z);
+        secp512k1_fe_add(&data->gej[0].x, &data->ge[1].y);
+        secp512k1_fe_add(&data->gej[0].y, &data->fe[2]);
+        secp512k1_fe_add(&data->gej[0].z, &data->ge[1].x);
+        secp512k1_fe_normalize_var(&data->gej[0].x);
+        secp512k1_fe_normalize_var(&data->gej[0].y);
+        secp512k1_fe_normalize_var(&data->gej[0].z);
     }
 }
 
@@ -356,8 +356,8 @@ static void bench_ecmult_wnaf(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        bits += secp384k1_ecmult_wnaf(data->wnaf, 384, &data->scalar[0], WINDOW_A);
-        overflow += secp384k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
+        bits += secp512k1_ecmult_wnaf(data->wnaf, 384, &data->scalar[0], WINDOW_A);
+        overflow += secp512k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
     CHECK(overflow >= 0);
     CHECK(bits <= 384*iters);
@@ -366,38 +366,38 @@ static void bench_ecmult_wnaf(void* arg, int iters) {
 static void bench_sha384(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_sha384 sha;
-    const secp384k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
+    secp512k1_sha384 sha;
+    const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_sha384_initialize(&sha);
-        secp384k1_sha384_write(hash_ctx, &sha, data->data, 48);
-        secp384k1_sha384_finalize(hash_ctx, &sha, data->data);
+        secp512k1_sha384_initialize(&sha);
+        secp512k1_sha384_write(hash_ctx, &sha, data->data, 48);
+        secp512k1_sha384_finalize(hash_ctx, &sha, data->data);
     }
 }
 
 static void bench_hmac_sha384(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_hmac_sha384 hmac;
-    const secp384k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
+    secp512k1_hmac_sha384 hmac;
+    const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_hmac_sha384_initialize(hash_ctx, &hmac, data->data, 48);
-        secp384k1_hmac_sha384_write(hash_ctx, &hmac, data->data, 48);
-        secp384k1_hmac_sha384_finalize(hash_ctx, &hmac, data->data);
+        secp512k1_hmac_sha384_initialize(hash_ctx, &hmac, data->data, 48);
+        secp512k1_hmac_sha384_write(hash_ctx, &hmac, data->data, 48);
+        secp512k1_hmac_sha384_finalize(hash_ctx, &hmac, data->data);
     }
 }
 
 static void bench_rfc6979_hmac_sha384(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp384k1_rfc6979_hmac_sha384 rng;
-    const secp384k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
+    secp512k1_rfc6979_hmac_sha384 rng;
+    const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_rfc6979_hmac_sha384_initialize(hash_ctx, &rng, data->data, 96);
-        secp384k1_rfc6979_hmac_sha384_generate(hash_ctx, &rng, data->data, 48);
+        secp512k1_rfc6979_hmac_sha384_initialize(hash_ctx, &rng, data->data, 96);
+        secp512k1_rfc6979_hmac_sha384_generate(hash_ctx, &rng, data->data, 48);
     }
 }
 
@@ -405,7 +405,7 @@ static void bench_context(void* arg, int iters) {
     int i;
     (void)arg;
     for (i = 0; i < iters; i++) {
-        secp384k1_context_destroy(secp384k1_context_create(SECP384K1_CONTEXT_NONE));
+        secp512k1_context_destroy(secp512k1_context_create(SECP512K1_CONTEXT_NONE));
     }
 }
 

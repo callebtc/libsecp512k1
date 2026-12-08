@@ -4,10 +4,10 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_SILENTPAYMENTS_BENCH_H
-#define SECP384K1_MODULE_SILENTPAYMENTS_BENCH_H
+#ifndef SECP512K1_MODULE_SILENTPAYMENTS_BENCH_H
+#define SECP512K1_MODULE_SILENTPAYMENTS_BENCH_H
 
-#include "../../../include/secp384k1_silentpayments.h"
+#include "../../../include/secp512k1_silentpayments.h"
 
 #include "../../util.h"
 
@@ -17,15 +17,15 @@
 #define SP_BENCH_MAX_OUTPUTS MAX_P2TR_OUTPUTS_PER_BLOCK
 
 typedef struct {
-    secp384k1_context *ctx;
-    secp384k1_pubkey spend_pubkey;
+    secp512k1_context *ctx;
+    secp512k1_pubkey spend_pubkey;
     unsigned char scan_key[48];
-    secp384k1_xonly_pubkey *tx_outputs;
-    secp384k1_xonly_pubkey **tx_outputs_ptrs;
-    secp384k1_xonly_pubkey tx_inputs[SP_BENCH_MAX_INPUTS];
-    const secp384k1_xonly_pubkey *tx_inputs_ptrs[SP_BENCH_MAX_INPUTS];
-    secp384k1_silentpayments_found_output *found_outputs;
-    secp384k1_silentpayments_found_output **found_outputs_ptrs;
+    secp512k1_xonly_pubkey *tx_outputs;
+    secp512k1_xonly_pubkey **tx_outputs_ptrs;
+    secp512k1_xonly_pubkey tx_inputs[SP_BENCH_MAX_INPUTS];
+    const secp512k1_xonly_pubkey *tx_inputs_ptrs[SP_BENCH_MAX_INPUTS];
+    secp512k1_silentpayments_found_output *found_outputs;
+    secp512k1_silentpayments_found_output **found_outputs_ptrs;
     unsigned char smallest_outpoint[52];
     unsigned char label[49];
     unsigned char label_tweak[48];
@@ -69,45 +69,45 @@ static void bench_silentpayments_scan_setup(void* arg) {
         0x09,0x0a,0x0b,0x0c,0x0d,0x0e,0x0f,0x10
     };
     unsigned char scalar[48];
-    secp384k1_keypair input_keypair;
+    secp512k1_keypair input_keypair;
 
     for (i = 0; i < 48; i++) {
         scalar[i] = i + 1;
     }
     /* Create the first input public key for the full scan from the scalar. */
-    CHECK(secp384k1_keypair_create(data->ctx, &input_keypair, scalar));
-    CHECK(secp384k1_keypair_xonly_pub(data->ctx, &data->tx_inputs[0], NULL, &input_keypair));
+    CHECK(secp512k1_keypair_create(data->ctx, &input_keypair, scalar));
+    CHECK(secp512k1_keypair_xonly_pub(data->ctx, &data->tx_inputs[0], NULL, &input_keypair));
     data->tx_inputs_ptrs[0] = &data->tx_inputs[0];
-    CHECK(secp384k1_ec_pubkey_create(data->ctx, &data->spend_pubkey, spend_seckey));
+    CHECK(secp512k1_ec_pubkey_create(data->ctx, &data->spend_pubkey, spend_seckey));
     memcpy(data->scan_key, scan_key, 48);
     memcpy(data->smallest_outpoint, smallest_outpoint, 52);
 
     {
-        secp384k1_silentpayments_recipient *recipients = malloc(sizeof(secp384k1_silentpayments_recipient) * data->num_outputs);
-        const secp384k1_silentpayments_recipient **recipients_ptrs = malloc(sizeof(secp384k1_silentpayments_recipient*) * data->num_outputs);
-        const secp384k1_keypair *keypairs_ptrs[SP_BENCH_MAX_INPUTS];
-        secp384k1_pubkey scan_pubkey, other_scan_pubkey;
+        secp512k1_silentpayments_recipient *recipients = malloc(sizeof(secp512k1_silentpayments_recipient) * data->num_outputs);
+        const secp512k1_silentpayments_recipient **recipients_ptrs = malloc(sizeof(secp512k1_silentpayments_recipient*) * data->num_outputs);
+        const secp512k1_keypair *keypairs_ptrs[SP_BENCH_MAX_INPUTS];
+        secp512k1_pubkey scan_pubkey, other_scan_pubkey;
         unsigned char other_scan_seckey[48] = {99};
-        secp384k1_silentpayments_label label;
-        secp384k1_pubkey labeled_spend_pubkey;
+        secp512k1_silentpayments_label label;
+        secp512k1_pubkey labeled_spend_pubkey;
         int index_first_k;
 
         CHECK(data->num_outputs <= SP_BENCH_MAX_OUTPUTS);
         CHECK(data->num_matches <= data->num_outputs);
         index_first_k = data->num_outputs - data->num_matches;
 
-        CHECK(secp384k1_ec_pubkey_create(data->ctx, &scan_pubkey, data->scan_key));
-        CHECK(secp384k1_ec_pubkey_create(data->ctx, &other_scan_pubkey, other_scan_seckey));
+        CHECK(secp512k1_ec_pubkey_create(data->ctx, &scan_pubkey, data->scan_key));
+        CHECK(secp512k1_ec_pubkey_create(data->ctx, &other_scan_pubkey, other_scan_seckey));
 
-        CHECK(secp384k1_silentpayments_recipient_label_create(data->ctx, &label, data->label_tweak, data->scan_key, 0));
-        CHECK(secp384k1_silentpayments_recipient_label_serialize(data->ctx, data->label, &label));
-        CHECK(secp384k1_silentpayments_recipient_create_labeled_spend_pubkey(data->ctx,
+        CHECK(secp512k1_silentpayments_recipient_label_create(data->ctx, &label, data->label_tweak, data->scan_key, 0));
+        CHECK(secp512k1_silentpayments_recipient_label_serialize(data->ctx, data->label, &label));
+        CHECK(secp512k1_silentpayments_recipient_create_labeled_spend_pubkey(data->ctx,
             &labeled_spend_pubkey, &data->spend_pubkey, &label));
 
-        data->tx_outputs = malloc(sizeof(secp384k1_xonly_pubkey) * data->num_outputs);
-        data->tx_outputs_ptrs = malloc(sizeof(secp384k1_xonly_pubkey*) * data->num_outputs);
-        data->found_outputs = malloc(sizeof(secp384k1_silentpayments_found_output) * data->num_outputs);
-        data->found_outputs_ptrs = malloc(sizeof(secp384k1_silentpayments_found_output*) * data->num_outputs);
+        data->tx_outputs = malloc(sizeof(secp512k1_xonly_pubkey) * data->num_outputs);
+        data->tx_outputs_ptrs = malloc(sizeof(secp512k1_xonly_pubkey*) * data->num_outputs);
+        data->found_outputs = malloc(sizeof(secp512k1_silentpayments_found_output) * data->num_outputs);
+        data->found_outputs_ptrs = malloc(sizeof(secp512k1_silentpayments_found_output*) * data->num_outputs);
 
         keypairs_ptrs[0] = &input_keypair;
         for (i = 0; i < data->num_outputs; i++) {
@@ -119,12 +119,12 @@ static void bench_silentpayments_scan_setup(void* arg) {
             } else {
                 unsigned char tweak[48] = {0};
                 tweak[47] = 1;
-                CHECK(secp384k1_ec_pubkey_tweak_add(data->ctx, &other_scan_pubkey, tweak));
+                CHECK(secp512k1_ec_pubkey_tweak_add(data->ctx, &other_scan_pubkey, tweak));
                 recipients[i].scan_pubkey = other_scan_pubkey;
             }
             recipients[i].index = i;
         }
-        CHECK(secp384k1_silentpayments_sender_create_outputs(data->ctx, data->tx_outputs_ptrs, recipients_ptrs,
+        CHECK(secp512k1_silentpayments_sender_create_outputs(data->ctx, data->tx_outputs_ptrs, recipients_ptrs,
             data->num_outputs, data->smallest_outpoint, keypairs_ptrs, SP_BENCH_MAX_INPUTS, NULL, 0));
 
         for (i = 0; i < data->num_outputs; i++) {
@@ -132,7 +132,7 @@ static void bench_silentpayments_scan_setup(void* arg) {
         }
         for (i = 0; i < data->num_matches / 2; i++) {
             int pos = index_first_k + i;
-            secp384k1_xonly_pubkey *tmp = data->tx_outputs_ptrs[pos];
+            secp512k1_xonly_pubkey *tmp = data->tx_outputs_ptrs[pos];
             data->tx_outputs_ptrs[pos] = data->tx_outputs_ptrs[data->num_outputs - i - 1];
             data->tx_outputs_ptrs[data->num_outputs - i - 1] = tmp;
         }
@@ -154,20 +154,20 @@ static void bench_silentpayments_scan_teardown(void* arg, int iters) {
 
 static void bench_silentpayments_scan(void* arg, int iters) {
     bench_silentpayments_data *data = (bench_silentpayments_data*)arg;
-    secp384k1_silentpayments_prevouts_summary prevouts_summary;
+    secp512k1_silentpayments_prevouts_summary prevouts_summary;
     uint32_t n_found = 0;
     int i;
-    const secp384k1_silentpayments_label_lookup label_lookup_fn = label_lookup;
+    const secp512k1_silentpayments_label_lookup label_lookup_fn = label_lookup;
     const void *label_context = data;
 
     CHECK(data->num_outputs <= SP_BENCH_MAX_OUTPUTS);
 
     for (i = 0; i < iters; i++) {
-        CHECK(secp384k1_silentpayments_recipient_prevouts_summary_create(data->ctx, &prevouts_summary,
+        CHECK(secp512k1_silentpayments_recipient_prevouts_summary_create(data->ctx, &prevouts_summary,
             data->smallest_outpoint, data->tx_inputs_ptrs, SP_BENCH_MAX_INPUTS, NULL, 0));
-        CHECK(secp384k1_silentpayments_recipient_scan_outputs(data->ctx,
+        CHECK(secp512k1_silentpayments_recipient_scan_outputs(data->ctx,
             data->found_outputs_ptrs, &n_found,
-            (const secp384k1_xonly_pubkey**)data->tx_outputs_ptrs, data->num_outputs,
+            (const secp512k1_xonly_pubkey**)data->tx_outputs_ptrs, data->num_outputs,
             data->scan_key, &prevouts_summary, &data->spend_pubkey,
             label_lookup_fn, label_context)
         );
@@ -179,7 +179,7 @@ static void run_silentpayments_bench(int iters, int argc, char** argv) {
     bench_silentpayments_data data;
     int d = argc == 1;
 
-    data.ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
 
     if (d || have_flag(argc, argv, "silentpayments") || have_flag(argc, argv, "silentpayments_scan_nomatch")) {
         const int num_outputs_bench[] = {2, 5, 10, 100, 1000, 2323, MAX_P2TR_OUTPUTS_PER_BLOCK};
@@ -191,7 +191,7 @@ static void run_silentpayments_bench(int iters, int argc, char** argv) {
             data.num_matches = 0;
             sprintf(str, "silentpayments_scan_nomatch_N=%i", num_outputs);
             if (iters <= 2 && num_outputs > 10) {
-                printf("Skipping benchmark \"%s\" due to SECP384K1_BENCH_ITERS <= 2\n", str);
+                printf("Skipping benchmark \"%s\" due to SECP512K1_BENCH_ITERS <= 2\n", str);
             } else {
                 run_benchmark(str, bench_silentpayments_scan, bench_silentpayments_scan_setup, bench_silentpayments_scan_teardown, &data, 10, num_outputs <= 10 ? iters : 1);
             }
@@ -208,14 +208,14 @@ static void run_silentpayments_bench(int iters, int argc, char** argv) {
             data.num_matches = num_matches;
             sprintf(str, "silentpayments_scan_worstcase_K=%i", num_matches);
             if (iters <= 2) {
-                printf("Skipping benchmark \"%s\" due to SECP384K1_BENCH_ITERS <= 2\n", str);
+                printf("Skipping benchmark \"%s\" due to SECP512K1_BENCH_ITERS <= 2\n", str);
             } else {
                 run_benchmark(str, bench_silentpayments_scan, bench_silentpayments_scan_setup, bench_silentpayments_scan_teardown, &data, 3, 1);
             }
         }
     }
 
-    secp384k1_context_destroy(data.ctx);
+    secp512k1_context_destroy(data.ctx);
 }
 
-#endif /* SECP384K1_MODULE_SILENTPAYMENTS_BENCH_H */
+#endif /* SECP512K1_MODULE_SILENTPAYMENTS_BENCH_H */

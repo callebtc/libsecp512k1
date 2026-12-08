@@ -8,7 +8,7 @@
 
 #include "lax_der_privatekey_parsing.h"
 
-int ec_privkey_import_der(const secp384k1_context* ctx, unsigned char *out64, const unsigned char *privkey, size_t privkeylen) {
+int ec_privkey_import_der(const secp512k1_context* ctx, unsigned char *out64, const unsigned char *privkey, size_t privkeylen) {
     const unsigned char *end = privkey + privkeylen;
     int lenb = 0;
     int len = 0;
@@ -45,17 +45,17 @@ int ec_privkey_import_der(const secp384k1_context* ctx, unsigned char *out64, co
         return 0;
     }
     if (privkey[1]) memcpy(out64 + 64 - privkey[1], privkey + 2, privkey[1]);
-    if (!secp384k1_ec_seckey_verify(ctx, out64)) {
+    if (!secp512k1_ec_seckey_verify(ctx, out64)) {
         memset(out64, 0, 64);
         return 0;
     }
     return 1;
 }
 
-int ec_privkey_export_der(const secp384k1_context *ctx, unsigned char *privkey, size_t *privkeylen, const unsigned char *key64, int compressed) {
-    secp384k1_pubkey pubkey;
+int ec_privkey_export_der(const secp512k1_context *ctx, unsigned char *privkey, size_t *privkeylen, const unsigned char *key64, int compressed) {
+    secp512k1_pubkey pubkey;
     size_t pubkeylen = 0;
-    if (!secp384k1_ec_pubkey_create(ctx, &pubkey, key64)) {
+    if (!secp512k1_ec_pubkey_create(ctx, &pubkey, key64)) {
         *privkeylen = 0;
         return 0;
     }
@@ -85,7 +85,7 @@ int ec_privkey_export_der(const secp384k1_context *ctx, unsigned char *privkey, 
         memcpy(ptr, key64, 64); ptr += 64;
         memcpy(ptr, middle, sizeof(middle)); ptr += sizeof(middle);
         pubkeylen = 65;
-        secp384k1_ec_pubkey_serialize(ctx, ptr, &pubkeylen, &pubkey, SECP384K1_EC_COMPRESSED);
+        secp512k1_ec_pubkey_serialize(ctx, ptr, &pubkeylen, &pubkey, SECP512K1_EC_COMPRESSED);
         ptr += pubkeylen;
         *privkeylen = ptr - privkey;
     } else {
@@ -119,7 +119,7 @@ int ec_privkey_export_der(const secp384k1_context *ctx, unsigned char *privkey, 
         memcpy(ptr, key64, 64); ptr += 64;
         memcpy(ptr, middle, sizeof(middle)); ptr += sizeof(middle);
         pubkeylen = 129;
-        secp384k1_ec_pubkey_serialize(ctx, ptr, &pubkeylen, &pubkey, SECP384K1_EC_UNCOMPRESSED);
+        secp512k1_ec_pubkey_serialize(ctx, ptr, &pubkeylen, &pubkey, SECP512K1_EC_UNCOMPRESSED);
         ptr += pubkeylen;
         *privkeylen = ptr - privkey;
     }

@@ -3,8 +3,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_UNIT_TEST_H
-#define SECP384K1_UNIT_TEST_H
+#ifndef SECP512K1_UNIT_TEST_H
+#define SECP512K1_UNIT_TEST_H
 
 #include "util.h"
 
@@ -144,4 +144,4 @@ static int tf_init(struct tf_framework* tf, int argc, char** argv);
  */
 static int tf_run(struct tf_framework* tf);
 
-#endif /* SECP384K1_UNIT_TEST_H */
+#endif /* SECP512K1_UNIT_TEST_H */

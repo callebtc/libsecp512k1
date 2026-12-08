@@ -4,9 +4,9 @@ ACLOCAL_AMFLAGS = -I autotools-aux/m4
 # which does not have an explicit foo_CFLAGS variable set.
 AM_CFLAGS = $(SECP_CFLAGS)
 
-lib_LTLIBRARIES = libsecp384k1.la
-include_HEADERS = include/secp384k1.h
-include_HEADERS += include/secp384k1_preallocated.h
+lib_LTLIBRARIES = libsecp512k1.la
+include_HEADERS = include/secp512k1.h
+include_HEADERS += include/secp512k1_preallocated.h
 noinst_HEADERS =
 noinst_HEADERS += src/scalar.h
 noinst_HEADERS += src/scalar_8x64.h
@@ -67,7 +67,7 @@ noinst_HEADERS += src/hash_impl.h
 noinst_HEADERS += src/field.h
 noinst_HEADERS += src/field_impl.h
 noinst_HEADERS += src/bench.h
-noinst_HEADERS += src/wycheproof/ecdsa_secp384k1_sha384_bitcoin_test.h
+noinst_HEADERS += src/wycheproof/ecdsa_secp512k1_sha512_bitcoin_test.h
 noinst_HEADERS += src/hsort.h
 noinst_HEADERS += src/hsort_impl.h
 noinst_HEADERS += contrib/lax_der_parsing.h
@@ -76,26 +76,26 @@ noinst_HEADERS += contrib/lax_der_privatekey_parsing.h
 noinst_HEADERS += contrib/lax_der_privatekey_parsing.c
 noinst_HEADERS += examples/examples_util.h
 
-PRECOMPUTED_LIB = libsecp384k1_precomputed.la
+PRECOMPUTED_LIB = libsecp512k1_precomputed.la
 noinst_LTLIBRARIES = $(PRECOMPUTED_LIB)
-libsecp384k1_precomputed_la_SOURCES =  src/precomputed_ecmult.c src/precomputed_ecmult_gen.c
-# We need `-I$(top_srcdir)/src` in VPATH builds if libsecp384k1_precomputed_la_SOURCES have been recreated in the build tree.
+libsecp512k1_precomputed_la_SOURCES =  src/precomputed_ecmult.c src/precomputed_ecmult_gen.c
+# We need `-I$(top_srcdir)/src` in VPATH builds if libsecp512k1_precomputed_la_SOURCES have been recreated in the build tree.
 # This helps users and packagers who insist on recreating the precomputed files (e.g., Gentoo).
-libsecp384k1_precomputed_la_CPPFLAGS = -I$(top_srcdir)/src $(SECP_CONFIG_DEFINES)
+libsecp512k1_precomputed_la_CPPFLAGS = -I$(top_srcdir)/src $(SECP_CONFIG_DEFINES)
 
 pkgconfigdir = $(libdir)/pkgconfig
-pkgconfig_DATA = libsecp384k1.pc
+pkgconfig_DATA = libsecp512k1.pc
 
-libsecp384k1_la_SOURCES = src/secp384k1.c
-libsecp384k1_la_CPPFLAGS = $(SECP_CONFIG_DEFINES)
-libsecp384k1_la_LIBADD = $(PRECOMPUTED_LIB)
-libsecp384k1_la_LDFLAGS = -no-undefined -version-info $(LIB_VERSION_CURRENT):$(LIB_VERSION_REVISION):$(LIB_VERSION_AGE)
+libsecp512k1_la_SOURCES = src/secp512k1.c
+libsecp512k1_la_CPPFLAGS = $(SECP_CONFIG_DEFINES)
+libsecp512k1_la_LIBADD = $(PRECOMPUTED_LIB)
+libsecp512k1_la_LDFLAGS = -no-undefined -version-info $(LIB_VERSION_CURRENT):$(LIB_VERSION_REVISION):$(LIB_VERSION_AGE)
 
 noinst_PROGRAMS =
 if USE_BENCHMARK
 noinst_PROGRAMS += bench bench_internal bench_ecmult
 bench_SOURCES = src/bench.c
-bench_LDADD = libsecp384k1.la
+bench_LDADD = libsecp512k1.la
 bench_CPPFLAGS = $(SECP_CONFIG_DEFINES)
 bench_internal_SOURCES = src/bench_internal.c
 bench_internal_LDADD = $(PRECOMPUTED_LIB)
@@ -126,7 +126,7 @@ endif
 if USE_CTIME_TESTS
 noinst_PROGRAMS += ctime_tests
 ctime_tests_SOURCES = src/ctime_tests.c
-ctime_tests_LDADD = libsecp384k1.la
+ctime_tests_LDADD = libsecp512k1.la
 ctime_tests_CPPFLAGS = $(SECP_CONFIG_DEFINES)
 endif
 
@@ -146,8 +146,8 @@ endif
 if USE_EXAMPLES
 noinst_PROGRAMS += ecdsa_example
 ecdsa_example_SOURCES = examples/ecdsa.c
-ecdsa_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-ecdsa_example_LDADD = libsecp384k1.la
+ecdsa_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+ecdsa_example_LDADD = libsecp512k1.la
 ecdsa_example_LDFLAGS = -static
 if BUILD_WINDOWS
 ecdsa_example_LDFLAGS += -lbcrypt
@@ -156,8 +156,8 @@ TESTS += ecdsa_example
 if ENABLE_MODULE_ECDH
 noinst_PROGRAMS += ecdh_example
 ecdh_example_SOURCES = examples/ecdh.c
-ecdh_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-ecdh_example_LDADD = libsecp384k1.la
+ecdh_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+ecdh_example_LDADD = libsecp512k1.la
 ecdh_example_LDFLAGS = -static
 if BUILD_WINDOWS
 ecdh_example_LDFLAGS += -lbcrypt
@@ -167,8 +167,8 @@ endif
 if ENABLE_MODULE_SCHNORRSIG
 noinst_PROGRAMS += schnorr_example
 schnorr_example_SOURCES = examples/schnorr.c
-schnorr_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-schnorr_example_LDADD = libsecp384k1.la
+schnorr_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+schnorr_example_LDADD = libsecp512k1.la
 schnorr_example_LDFLAGS = -static
 if BUILD_WINDOWS
 schnorr_example_LDFLAGS += -lbcrypt
@@ -178,8 +178,8 @@ endif
 if ENABLE_MODULE_ELLSWIFT
 noinst_PROGRAMS += ellswift_example
 ellswift_example_SOURCES = examples/ellswift.c
-ellswift_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-ellswift_example_LDADD = libsecp384k1.la
+ellswift_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+ellswift_example_LDADD = libsecp512k1.la
 ellswift_example_LDFLAGS = -static
 if BUILD_WINDOWS
 ellswift_example_LDFLAGS += -lbcrypt
@@ -189,8 +189,8 @@ endif
 if ENABLE_MODULE_MUSIG
 noinst_PROGRAMS += musig_example
 musig_example_SOURCES = examples/musig.c
-musig_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-musig_example_LDADD = libsecp384k1.la
+musig_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+musig_example_LDADD = libsecp512k1.la
 musig_example_LDFLAGS = -static
 if BUILD_WINDOWS
 musig_example_LDFLAGS += -lbcrypt
@@ -200,8 +200,8 @@ endif
 if ENABLE_MODULE_SILENTPAYMENTS
 noinst_PROGRAMS += silentpayments_example
 silentpayments_example_SOURCES = examples/silentpayments.c
-silentpayments_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP384K1_STATIC
-silentpayments_example_LDADD = libsecp384k1.la
+silentpayments_example_CPPFLAGS = -I$(top_srcdir)/include -DSECP512K1_STATIC
+silentpayments_example_LDADD = libsecp512k1.la
 silentpayments_example_LDFLAGS = -static
 if BUILD_WINDOWS
 silentpayments_example_LDFLAGS += -lbcrypt
@@ -249,27 +249,27 @@ maintainer-clean-local: clean-precomp
 
 ### Pregenerated test vectors
 ### (see the comments in the previous section for detailed rationale)
-TESTVECTORS = src/wycheproof/ecdsa_secp384k1_sha384_bitcoin_test.h
+TESTVECTORS = src/wycheproof/ecdsa_secp512k1_sha512_bitcoin_test.h
 
 if ENABLE_MODULE_SILENTPAYMENTS
 TESTVECTORS += src/modules/silentpayments/vectors.h
 endif
 
 if ENABLE_MODULE_ECDH
-TESTVECTORS += src/wycheproof/ecdh_secp384k1_test.h
+TESTVECTORS += src/wycheproof/ecdh_secp512k1_test.h
 endif
 
-src/wycheproof/ecdsa_secp384k1_sha384_bitcoin_test.h:
+src/wycheproof/ecdsa_secp512k1_sha512_bitcoin_test.h:
 	mkdir -p $(@D)
 	python3 $(top_srcdir)/tools/tests_edgecases_generate_ecdsa.py > $@
 
-src/wycheproof/ecdh_secp384k1_test.h:
+src/wycheproof/ecdh_secp512k1_test.h:
 	mkdir -p $(@D)
 	python3 $(top_srcdir)/tools/tests_edgecases_generate_ecdh.py > $@
 
 src/modules/silentpayments/vectors.h:
 	mkdir -p $(@D)
-	python3 $(top_srcdir)/tools/gen_secp384k1_silentpayments_vectors.py --stdout > $@
+	python3 $(top_srcdir)/tools/gen_secp512k1_silentpayments_vectors.py --stdout > $@
 
 testvectors: $(TESTVECTORS)
 
@@ -283,25 +283,25 @@ maintainer-clean-local: clean-testvectors
 ### Additional files to distribute
 EXTRA_DIST = autogen.sh CHANGELOG.md SECURITY.md
 EXTRA_DIST += doc/release-process.md doc/safegcd_implementation.md
-EXTRA_DIST += doc/ellswift.md doc/musig.md doc/secp384k1_migration_plan.md
+EXTRA_DIST += doc/ellswift.md doc/musig.md doc/secp512k1_migration_plan.md
 EXTRA_DIST += examples/EXAMPLES_COPYING
 EXTRA_DIST += sage/gen_exhaustive_groups.sage
 EXTRA_DIST += sage/gen_split_lambda_constants.sage
 EXTRA_DIST += sage/group_prover.sage
 EXTRA_DIST += sage/prove_group_implementations.sage
-EXTRA_DIST += sage/prove_secp384k1_security.sage
-EXTRA_DIST += sage/secp384k1_params.sage
+EXTRA_DIST += sage/prove_secp512k1_security.sage
+EXTRA_DIST += sage/secp512k1_params.sage
 EXTRA_DIST += sage/weierstrass_prover.sage
 EXTRA_DIST += src/wycheproof/WYCHEPROOF_COPYING
 EXTRA_DIST += tools/wycheproof_utils.py
 EXTRA_DIST += tools/tests_edgecases_generate_ecdsa.py
 EXTRA_DIST += tools/tests_edgecases_generate_ecdh.py
 EXTRA_DIST += tools/tests_silentpayments_generate.py
-EXTRA_DIST += tools/gen_secp384k1_params.py
-EXTRA_DIST += tools/verify_secp384k1_certs.py
-EXTRA_DIST += tools/secp384k1_primality_certs.json
-EXTRA_DIST += tools/gen_secp384k1_musig_vectors.py
-EXTRA_DIST += tools/gen_secp384k1_silentpayments_vectors.py
+EXTRA_DIST += tools/gen_secp512k1_params.py
+EXTRA_DIST += tools/verify_secp512k1_certs.py
+EXTRA_DIST += tools/secp512k1_primality_certs.json
+EXTRA_DIST += tools/gen_secp512k1_musig_vectors.py
+EXTRA_DIST += tools/gen_secp512k1_silentpayments_vectors.py
 
 if ENABLE_MODULE_ECDH
 include src/modules/ecdh/Makefile.am.include

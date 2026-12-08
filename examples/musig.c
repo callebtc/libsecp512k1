@@ -8,7 +8,7 @@
 
 /** This file demonstrates how to use the MuSig module to create a
  *  3-of-3 multisignature. Additionally, see the documentation in
- *  include/secp384k1_musig.h and doc/musig.md.
+ *  include/secp512k1_musig.h and doc/musig.md.
  */
 
 #include <stdio.h>
@@ -16,28 +16,28 @@
 #include <assert.h>
 #include <string.h>
 
-#include <secp384k1.h>
-#include <secp384k1_extrakeys.h>
-#include <secp384k1_musig.h>
-#include <secp384k1_schnorrsig.h>
+#include <secp512k1.h>
+#include <secp512k1_extrakeys.h>
+#include <secp512k1_musig.h>
+#include <secp512k1_schnorrsig.h>
 
 #include "examples_util.h"
 
 struct signer_secrets {
-    secp384k1_keypair keypair;
-    secp384k1_musig_secnonce secnonce;
+    secp512k1_keypair keypair;
+    secp512k1_musig_secnonce secnonce;
 };
 
 struct signer {
-    secp384k1_pubkey pubkey;
-    secp384k1_musig_pubnonce pubnonce;
-    secp384k1_musig_partial_sig partial_sig;
+    secp512k1_pubkey pubkey;
+    secp512k1_musig_pubnonce pubnonce;
+    secp512k1_musig_partial_sig partial_sig;
 };
 
  /* Number of public keys involved in creating the aggregate signature */
 #define N_SIGNERS 3
 /* Create a key pair, store it in signer_secrets->keypair and signer->pubkey */
-static int create_keypair(const secp384k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer) {
+static int create_keypair(const secp512k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer) {
     unsigned char seckey[64];
 
     if (!fill_random(seckey, sizeof(seckey))) {
@@ -45,13 +45,13 @@ static int create_keypair(const secp384k1_context* ctx, struct signer_secrets *s
         return 0;
     }
     /* Try to create a keypair with a valid context. This only fails if the
-     * secret key is zero or out of range (greater than secp384k1's order). Note
+     * secret key is zero or out of range (greater than secp512k1's order). Note
      * that the probability of this occurring is negligible with a properly
      * functioning random number generator. */
-    if (!secp384k1_keypair_create(ctx, &signer_secrets->keypair, seckey)) {
+    if (!secp512k1_keypair_create(ctx, &signer_secrets->keypair, seckey)) {
         return 0;
     }
-    if (!secp384k1_keypair_pub(ctx, &signer->pubkey, &signer_secrets->keypair)) {
+    if (!secp512k1_keypair_pub(ctx, &signer->pubkey, &signer_secrets->keypair)) {
         return 0;
     }
 
@@ -61,8 +61,8 @@ static int create_keypair(const secp384k1_context* ctx, struct signer_secrets *s
 
 /* Tweak the pubkey corresponding to the provided keyagg cache, update the cache
  * and return the tweaked aggregate pk. */
-static int tweak(const secp384k1_context* ctx, secp384k1_xonly_pubkey *agg_pk, secp384k1_musig_keyagg_cache *cache) {
-    secp384k1_pubkey output_pk;
+static int tweak(const secp512k1_context* ctx, secp512k1_xonly_pubkey *agg_pk, secp512k1_musig_keyagg_cache *cache) {
+    secp512k1_pubkey output_pk;
     /* For BIP 32 tweaking the plain_tweak is set to a hash as defined in BIP
      * 32. */
     unsigned char plain_tweak[64] = "this could be a BIP32 tweak....";
@@ -73,59 +73,59 @@ static int tweak(const secp384k1_context* ctx, secp384k1_xonly_pubkey *agg_pk, s
 
     /* Plain tweaking which, for example, allows deriving multiple child
      * public keys from a single aggregate key using BIP32 */
-    if (!secp384k1_musig_pubkey_ec_tweak_add(ctx, NULL, cache, plain_tweak)) {
+    if (!secp512k1_musig_pubkey_ec_tweak_add(ctx, NULL, cache, plain_tweak)) {
         return 0;
     }
     /* Note that we did not provide an output_pk argument, because the
      * resulting pk is also saved in the cache and so if one is just interested
      * in signing, the output_pk argument is unnecessary. On the other hand, if
      * one is not interested in signing, the same output_pk can be obtained by
-     * calling `secp384k1_musig_pubkey_get` right after key aggregation to get
-     * the full pubkey and then call `secp384k1_ec_pubkey_tweak_add`. */
+     * calling `secp512k1_musig_pubkey_get` right after key aggregation to get
+     * the full pubkey and then call `secp512k1_ec_pubkey_tweak_add`. */
 
     /* Xonly tweaking which, for example, allows creating Taproot commitments */
-    if (!secp384k1_musig_pubkey_xonly_tweak_add(ctx, &output_pk, cache, xonly_tweak)) {
+    if (!secp512k1_musig_pubkey_xonly_tweak_add(ctx, &output_pk, cache, xonly_tweak)) {
         return 0;
     }
     /* Note that if we wouldn't care about signing, we can arrive at the same
      * output_pk by providing the untweaked public key to
-     * `secp384k1_xonly_pubkey_tweak_add` (after converting it to an xonly pubkey
-     * if necessary with `secp384k1_xonly_pubkey_from_pubkey`). */
+     * `secp512k1_xonly_pubkey_tweak_add` (after converting it to an xonly pubkey
+     * if necessary with `secp512k1_xonly_pubkey_from_pubkey`). */
 
     /* Now we convert the output_pk to an xonly pubkey to allow to later verify
      * the Schnorr signature against it. For this purpose we can ignore the
      * `pk_parity` output argument; we would need it if we would have to open
      * the Taproot commitment. */
-    if (!secp384k1_xonly_pubkey_from_pubkey(ctx, agg_pk, NULL, &output_pk)) {
+    if (!secp512k1_xonly_pubkey_from_pubkey(ctx, agg_pk, NULL, &output_pk)) {
         return 0;
     }
     return 1;
 }
 
 /* Sign a message hash with the given key pairs and store the result in sig */
-static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const secp384k1_musig_keyagg_cache *cache, const unsigned char *msg64, unsigned char *sig128) {
+static int sign(const secp512k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const secp512k1_musig_keyagg_cache *cache, const unsigned char *msg64, unsigned char *sig128) {
     int i;
-    const secp384k1_musig_pubnonce *pubnonces[N_SIGNERS];
-    const secp384k1_musig_partial_sig *partial_sigs[N_SIGNERS];
+    const secp512k1_musig_pubnonce *pubnonces[N_SIGNERS];
+    const secp512k1_musig_partial_sig *partial_sigs[N_SIGNERS];
     /* The same for all signers */
-    secp384k1_musig_session session;
-    secp384k1_musig_aggnonce agg_pubnonce;
+    secp512k1_musig_session session;
+    secp512k1_musig_aggnonce agg_pubnonce;
 
     for (i = 0; i < N_SIGNERS; i++) {
         unsigned char seckey[64];
         unsigned char session_secrand[64];
         /* Create random session ID. It is absolutely necessary that the session ID
-         * is unique for every call of secp384k1_musig_nonce_gen. Otherwise
+         * is unique for every call of secp512k1_musig_nonce_gen. Otherwise
          * it's trivial for an attacker to extract the secret key! */
         if (!fill_random(session_secrand, sizeof(session_secrand))) {
             return 0;
         }
-        if (!secp384k1_keypair_sec(ctx, seckey, &signer_secrets[i].keypair)) {
+        if (!secp512k1_keypair_sec(ctx, seckey, &signer_secrets[i].keypair)) {
             return 0;
         }
         /* Initialize session and create secret nonce for signing and public
          * nonce to send to the other signers. */
-        if (!secp384k1_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg64, NULL, NULL)) {
+        if (!secp512k1_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg64, NULL, NULL)) {
             return 0;
         }
         pubnonces[i] = &signer[i].pubnonce;
@@ -134,23 +134,23 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
     }
 
     /* Communication round 1: Every signer sends their pubnonce to the
-     * coordinator. The coordinator runs secp384k1_musig_nonce_agg and sends
+     * coordinator. The coordinator runs secp512k1_musig_nonce_agg and sends
      * agg_pubnonce to each signer */
-    if (!secp384k1_musig_nonce_agg(ctx, &agg_pubnonce, pubnonces, N_SIGNERS)) {
+    if (!secp512k1_musig_nonce_agg(ctx, &agg_pubnonce, pubnonces, N_SIGNERS)) {
         return 0;
     }
 
     /* Every signer creates a partial signature */
     for (i = 0; i < N_SIGNERS; i++) {
         /* Initialize the signing session by processing the aggregate nonce */
-        if (!secp384k1_musig_nonce_process(ctx, &session, &agg_pubnonce, msg64, cache)) {
+        if (!secp512k1_musig_nonce_process(ctx, &session, &agg_pubnonce, msg64, cache)) {
             return 0;
         }
         /* partial_sign will clear the secnonce by setting it to 0. That's because
          * you must _never_ reuse the secnonce (or use the same session_secrand to
          * create a secnonce). If you do, you effectively reuse the nonce and
          * leak the secret key. */
-        if (!secp384k1_musig_partial_sign(ctx, &signer[i].partial_sig, &signer_secrets[i].secnonce, &signer_secrets[i].keypair, cache, &session)) {
+        if (!secp512k1_musig_partial_sign(ctx, &signer[i].partial_sig, &signer_secrets[i].secnonce, &signer_secrets[i].keypair, cache, &session)) {
             return 0;
         }
         partial_sigs[i] = &signer[i].partial_sig;
@@ -160,7 +160,7 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
     for (i = 0; i < N_SIGNERS; i++) {
         /* To check whether signing was successful, it suffices to either verify
          * the aggregate signature with the aggregate public key using
-         * secp384k1_schnorrsig_verify, or verify all partial signatures of all
+         * secp512k1_schnorrsig_verify, or verify all partial signatures of all
          * signers individually. Verifying the aggregate signature is cheaper but
          * verifying the individual partial signatures has the advantage that it
          * can be used to determine which of the partial signatures are invalid
@@ -169,36 +169,36 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
          * fine to first verify the aggregate sig, and only verify the individual
          * sigs if it does not work.
          */
-        if (!secp384k1_musig_partial_sig_verify(ctx, &signer[i].partial_sig, &signer[i].pubnonce, &signer[i].pubkey, cache, &session)) {
+        if (!secp512k1_musig_partial_sig_verify(ctx, &signer[i].partial_sig, &signer[i].pubnonce, &signer[i].pubkey, cache, &session)) {
             return 0;
         }
     }
-    return secp384k1_musig_partial_sig_agg(ctx, sig128, &session, partial_sigs, N_SIGNERS);
+    return secp512k1_musig_partial_sig_agg(ctx, sig128, &session, partial_sigs, N_SIGNERS);
 }
 
 int main(void) {
-    secp384k1_context* ctx;
+    secp512k1_context* ctx;
     int i;
     struct signer_secrets signer_secrets[N_SIGNERS];
     struct signer signers[N_SIGNERS];
-    const secp384k1_pubkey *pubkeys_ptr[N_SIGNERS];
-    secp384k1_xonly_pubkey agg_pk;
-    secp384k1_musig_keyagg_cache cache;
+    const secp512k1_pubkey *pubkeys_ptr[N_SIGNERS];
+    secp512k1_xonly_pubkey agg_pk;
+    secp512k1_musig_keyagg_cache cache;
     unsigned char msg[64] = "this_could_be_the_hash_of_a_msg";
     unsigned char sig[128];
     unsigned char randomize[64];
     int return_val;
 
-    /* Create a secp384k1 context */
-    ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    /* Create a secp512k1 context */
+    ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
     /* Randomizing the context is recommended to protect against side-channel
-     * leakage. See `secp384k1_context_randomize` in secp384k1.h for more
+     * leakage. See `secp512k1_context_randomize` in secp512k1.h for more
      * information about it. This should never fail. */
-    return_val = secp384k1_context_randomize(ctx, randomize);
+    return_val = secp512k1_context_randomize(ctx, randomize);
     assert(return_val);
 
     printf("Creating key pairs......");
@@ -212,14 +212,14 @@ int main(void) {
     }
     printf("ok\n");
 
-    /* The aggregate public key produced by secp384k1_musig_pubkey_agg depends
+    /* The aggregate public key produced by secp512k1_musig_pubkey_agg depends
      * on the order of the provided public keys. If there is no canonical order
      * of the signers, the individual public keys can optionally be sorted with
-     * secp384k1_ec_pubkey_sort to ensure that the aggregate public key is
+     * secp512k1_ec_pubkey_sort to ensure that the aggregate public key is
      * independent of the order of signers. */
     printf("Sorting public keys.....");
     fflush(stdout);
-    if (!secp384k1_ec_pubkey_sort(ctx, pubkeys_ptr, N_SIGNERS)) {
+    if (!secp512k1_ec_pubkey_sort(ctx, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -228,9 +228,9 @@ int main(void) {
     printf("Combining public keys...");
     fflush(stdout);
     /* If you just want to aggregate and not sign, you can call
-     * secp384k1_musig_pubkey_agg with the keyagg_cache argument set to NULL
+     * secp512k1_musig_pubkey_agg with the keyagg_cache argument set to NULL
      * while providing a non-NULL agg_pk argument. */
-    if (!secp384k1_musig_pubkey_agg(ctx, NULL, &cache, pubkeys_ptr, N_SIGNERS)) {
+    if (!secp512k1_musig_pubkey_agg(ctx, NULL, &cache, pubkeys_ptr, N_SIGNERS)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -252,7 +252,7 @@ int main(void) {
     printf("ok\n");
     printf("Verifying signature.....");
     fflush(stdout);
-    if (!secp384k1_schnorrsig_verify(ctx, sig, msg, 64, &agg_pk)) {
+    if (!secp512k1_schnorrsig_verify(ctx, sig, msg, 64, &agg_pk)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }
@@ -268,6 +268,6 @@ int main(void) {
     for (i = 0; i < N_SIGNERS; i++) {
         secure_erase(&signer_secrets[i], sizeof(signer_secrets[i]));
     }
-    secp384k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx);
     return EXIT_SUCCESS;
 }

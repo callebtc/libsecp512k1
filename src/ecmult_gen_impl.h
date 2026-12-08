@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ECMULT_GEN_IMPL_H
-#define SECP384K1_ECMULT_GEN_IMPL_H
+#ifndef SECP512K1_ECMULT_GEN_IMPL_H
+#define SECP512K1_ECMULT_GEN_IMPL_H
 
 #include "util.h"
 #include "scalar.h"
@@ -14,49 +14,49 @@
 #include "hash_impl.h"
 #include "precomputed_ecmult_gen.h"
 
-static void secp384k1_ecmult_gen_context_build(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx) {
-    secp384k1_ecmult_gen_blind(ecmult_gen_ctx, hash_ctx, NULL);
+static void secp512k1_ecmult_gen_context_build(secp512k1_ecmult_gen_context *ecmult_gen_ctx, const secp512k1_hash_ctx *hash_ctx) {
+    secp512k1_ecmult_gen_blind(ecmult_gen_ctx, hash_ctx, NULL);
     ecmult_gen_ctx->built = 1;
 }
 
-static int secp384k1_ecmult_gen_context_is_built(const secp384k1_ecmult_gen_context *ecmult_gen_ctx) {
+static int secp512k1_ecmult_gen_context_is_built(const secp512k1_ecmult_gen_context *ecmult_gen_ctx) {
     return ecmult_gen_ctx->built;
 }
 
-static void secp384k1_ecmult_gen_context_clear(secp384k1_ecmult_gen_context *ecmult_gen_ctx) {
+static void secp512k1_ecmult_gen_context_clear(secp512k1_ecmult_gen_context *ecmult_gen_ctx) {
     ecmult_gen_ctx->built = 0;
-    secp384k1_scalar_clear(&ecmult_gen_ctx->scalar_offset);
-    secp384k1_ge_clear(&ecmult_gen_ctx->ge_offset);
-    secp384k1_fe_clear(&ecmult_gen_ctx->proj_blind);
+    secp512k1_scalar_clear(&ecmult_gen_ctx->scalar_offset);
+    secp512k1_ge_clear(&ecmult_gen_ctx->ge_offset);
+    secp512k1_fe_clear(&ecmult_gen_ctx->proj_blind);
 }
 
 /* Compute the scalar (2^COMB_BITS - 1) / 2, the difference between the gn argument to
- * secp384k1_ecmult_gen, and the scalar whose encoding the table lookup bits are drawn
+ * secp512k1_ecmult_gen, and the scalar whose encoding the table lookup bits are drawn
  * from (before applying blinding). */
-static void secp384k1_ecmult_gen_scalar_diff(secp384k1_scalar* diff) {
+static void secp512k1_ecmult_gen_scalar_diff(secp512k1_scalar* diff) {
     int i;
 
     /* Compute scalar -1/2. */
-    secp384k1_scalar neghalf;
-    secp384k1_scalar_half(&neghalf, &secp384k1_scalar_one);
-    secp384k1_scalar_negate(&neghalf, &neghalf);
+    secp512k1_scalar neghalf;
+    secp512k1_scalar_half(&neghalf, &secp512k1_scalar_one);
+    secp512k1_scalar_negate(&neghalf, &neghalf);
 
     /* Compute offset = 2^(COMB_BITS - 1). */
-    *diff = secp384k1_scalar_one;
+    *diff = secp512k1_scalar_one;
     for (i = 0; i < COMB_BITS - 1; ++i) {
-        secp384k1_scalar_add(diff, diff, diff);
+        secp512k1_scalar_add(diff, diff, diff);
     }
 
     /* The result is the sum 2^(COMB_BITS - 1) + (-1/2). */
-    secp384k1_scalar_add(diff, diff, &neghalf);
+    secp512k1_scalar_add(diff, diff, &neghalf);
 }
 
-static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_gej *r, const secp384k1_scalar *gn) {
+static void secp512k1_ecmult_gen_gej(const secp512k1_ecmult_gen_context *ecmult_gen_ctx, secp512k1_gej *r, const secp512k1_scalar *gn) {
     uint32_t comb_off;
-    secp384k1_ge add;
-    secp384k1_fe neg;
-    secp384k1_ge_storage adds;
-    secp384k1_scalar d;
+    secp512k1_ge add;
+    secp512k1_fe neg;
+    secp512k1_ge_storage adds;
+    secp512k1_scalar d;
     /* Array of uint32_t values large enough to store COMB_BITS bits. Only the bottom
      * 16 are ever nonzero, but having the zero padding at the end if COMB_BITS>512
      * avoids the need to deal with out-of-bounds reads from a scalar. */
@@ -107,14 +107,14 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
      */
 
     /* Compute the scalar d = (gn + ecmult_gen_ctx->scalar_offset). */
-    secp384k1_scalar_add(&d, &ecmult_gen_ctx->scalar_offset, gn);
+    secp512k1_scalar_add(&d, &ecmult_gen_ctx->scalar_offset, gn);
     /* Convert to recoded array. */
     for (i = 0; i < 16 && i < ((COMB_BITS + 31) >> 5); ++i) {
-        recoded[i] = secp384k1_scalar_get_bits_limb32(&d, 32 * i, 32);
+        recoded[i] = secp512k1_scalar_get_bits_limb32(&d, 32 * i, 32);
     }
-    secp384k1_scalar_clear(&d);
+    secp512k1_scalar_clear(&d);
 
-    /* In secp384k1_ecmult_gen_prec_table we have precomputed sums of the
+    /* In secp512k1_ecmult_gen_prec_table we have precomputed sums of the
      * (2*d[i]-1) * 2^(i-1) * G points, for various combinations of i positions.
      * We rewrite our equation in terms of these table entries.
      *
@@ -185,7 +185,7 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
      * entry from the second half is needed, we look up its bit-flipped version instead, and negate
      * it.
      *
-     * secp384k1_ecmult_gen_prec_table[b][index] stores the table(b, m) entries. Index
+     * secp512k1_ecmult_gen_prec_table[b][index] stores the table(b, m) entries. Index
      * is the relevant mask(b) bits of m packed together without gaps. */
 
     /* Outer loop: iterate over comb_off from COMB_SPACING - 1 down to 0. */
@@ -216,7 +216,7 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
                  * which ensures that bitdata doesn't lose entropy. This relies on the
                  * rotation being atomic, i.e., the compiler emitting an actual rot
                  * instruction. */
-                uint32_t bitdata = secp384k1_rotr32(recoded[bit_pos >> 5], bit_pos & 0x1f);
+                uint32_t bitdata = secp512k1_rotr32(recoded[bit_pos >> 5], bit_pos & 0x1f);
 
                 /* Clear the bit at position tooth, but sssh, don't tell clang. */
                 uint32_t volatile vmask = ~(1 << tooth);
@@ -245,103 +245,103 @@ static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_
              *    (https://eprint.iacr.org/2005/271.pdf)
              */
             for (index = 0; index < COMB_POINTS; ++index) {
-                secp384k1_ge_storage_cmov(&adds, &secp384k1_ecmult_gen_prec_table[block][index], index == abs);
+                secp512k1_ge_storage_cmov(&adds, &secp512k1_ecmult_gen_prec_table[block][index], index == abs);
             }
 
             /* Set add=adds or add=-adds, in constant time, based on sign. */
-            secp384k1_ge_from_storage(&add, &adds);
-            secp384k1_fe_negate(&neg, &add.y, 1);
-            secp384k1_fe_cmov(&add.y, &neg, sign);
+            secp512k1_ge_from_storage(&add, &adds);
+            secp512k1_fe_negate(&neg, &add.y, 1);
+            secp512k1_fe_cmov(&add.y, &neg, sign);
 
             /* Add the looked up and conditionally negated value to r. */
             if (EXPECT(first, 0)) {
                 /* If this is the first table lookup, we can skip addition. */
-                secp384k1_gej_set_ge(r, &add);
+                secp512k1_gej_set_ge(r, &add);
                 /* Give the entry a random Z coordinate to blind intermediary results. */
-                secp384k1_gej_rescale(r, &ecmult_gen_ctx->proj_blind);
+                secp512k1_gej_rescale(r, &ecmult_gen_ctx->proj_blind);
                 first = 0;
             } else {
-                secp384k1_gej_add_ge(r, r, &add);
+                secp512k1_gej_add_ge(r, r, &add);
             }
         }
 
         /* Double the result, except in the last iteration. */
         if (comb_off-- == 0) break;
-        secp384k1_gej_double(r, r);
+        secp512k1_gej_double(r, r);
     }
 
     /* Correct for the scalar_offset added at the start (ge_offset = b*G, while b was
      * subtracted from the input scalar gn). */
-    secp384k1_gej_add_ge(r, r, &ecmult_gen_ctx->ge_offset);
+    secp512k1_gej_add_ge(r, r, &ecmult_gen_ctx->ge_offset);
 
     /* Cleanup. */
-    secp384k1_fe_clear(&neg);
-    secp384k1_ge_clear(&add);
-    secp384k1_memclear_explicit(&adds, sizeof(adds));
-    secp384k1_memclear_explicit(&recoded, sizeof(recoded));
+    secp512k1_fe_clear(&neg);
+    secp512k1_ge_clear(&add);
+    secp512k1_memclear_explicit(&adds, sizeof(adds));
+    secp512k1_memclear_explicit(&recoded, sizeof(recoded));
 }
 
-SECP384K1_INLINE static void secp384k1_ecmult_gen_ge(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_ge *r, const secp384k1_scalar *a) {
-    secp384k1_gej rj;
-    secp384k1_ecmult_gen_gej(ecmult_gen_ctx, &rj, a);
-    secp384k1_ge_set_gej(r, &rj);
+SECP512K1_INLINE static void secp512k1_ecmult_gen_ge(const secp512k1_ecmult_gen_context *ecmult_gen_ctx, secp512k1_ge *r, const secp512k1_scalar *a) {
+    secp512k1_gej rj;
+    secp512k1_ecmult_gen_gej(ecmult_gen_ctx, &rj, a);
+    secp512k1_ge_set_gej(r, &rj);
     /* Jacobian coordinates resulting from our multiplication algorithm could potentially leak
      * information about the secret input scalar, so clear the memory out to be on the safe side. */
-    secp384k1_gej_clear(&rj);
+    secp512k1_gej_clear(&rj);
 }
 
-/* Setup blinding values for secp384k1_ecmult_gen. */
-static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed64) {
-    secp384k1_scalar b;
-    secp384k1_scalar diff;
-    secp384k1_fe f;
+/* Setup blinding values for secp512k1_ecmult_gen. */
+static void secp512k1_ecmult_gen_blind(secp512k1_ecmult_gen_context *ecmult_gen_ctx, const secp512k1_hash_ctx *hash_ctx, const unsigned char *seed64) {
+    secp512k1_scalar b;
+    secp512k1_scalar diff;
+    secp512k1_fe f;
     unsigned char nonce64[64];
-    secp384k1_rfc6979_hmac_sha512 rng;
+    secp512k1_rfc6979_hmac_sha512 rng;
     unsigned char keydata[128];
 
     /* Compute the (2^COMB_BITS - 1)/2 term once. */
-    secp384k1_ecmult_gen_scalar_diff(&diff);
+    secp512k1_ecmult_gen_scalar_diff(&diff);
 
     if (seed64 == NULL) {
         /* When seed is NULL, reset the final point and blinding value. */
-        secp384k1_ge_neg(&ecmult_gen_ctx->ge_offset, &secp384k1_ge_const_g);
-        secp384k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &secp384k1_scalar_one, &diff);
-        ecmult_gen_ctx->proj_blind = secp384k1_fe_one;
+        secp512k1_ge_neg(&ecmult_gen_ctx->ge_offset, &secp512k1_ge_const_g);
+        secp512k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &secp512k1_scalar_one, &diff);
+        ecmult_gen_ctx->proj_blind = secp512k1_fe_one;
         return;
     }
     /* The prior blinding value (if not reset) is chained forward by including it in the hash. */
-    secp384k1_scalar_get_b64(keydata, &ecmult_gen_ctx->scalar_offset);
+    secp512k1_scalar_get_b64(keydata, &ecmult_gen_ctx->scalar_offset);
     /** Using a CSPRNG allows a failure free interface, avoids needing large amounts of random data,
      *   and guards against weak or adversarial seeds.  This is a simpler and safer interface than
      *   asking the caller for blinding values directly and expecting them to retry on failure.
      */
     VERIFY_CHECK(seed64 != NULL);
     memcpy(keydata + 64, seed64, 64);
-    secp384k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, keydata, 128);
-    secp384k1_memclear_explicit(keydata, sizeof(keydata));
+    secp512k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, keydata, 128);
+    secp512k1_memclear_explicit(keydata, sizeof(keydata));
 
     /* Compute projective blinding factor (cannot be 0). */
-    secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
-    secp384k1_fe_set_b64_mod(&f, nonce64);
-    secp384k1_fe_cmov(&f, &secp384k1_fe_one, secp384k1_fe_normalizes_to_zero(&f));
+    secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
+    secp512k1_fe_set_b64_mod(&f, nonce64);
+    secp512k1_fe_cmov(&f, &secp512k1_fe_one, secp512k1_fe_normalizes_to_zero(&f));
     ecmult_gen_ctx->proj_blind = f;
 
     /* For a random blinding value b, set scalar_offset=diff-b, ge_offset=bG */
-    secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
-    secp384k1_scalar_set_b64(&b, nonce64, NULL);
+    secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, nonce64, 64);
+    secp512k1_scalar_set_b64(&b, nonce64, NULL);
     /* The blinding value cannot be zero, as that would mean ge_offset = infinity,
-     * which secp384k1_gej_add_ge cannot handle. */
-    secp384k1_scalar_cmov(&b, &secp384k1_scalar_one, secp384k1_scalar_is_zero(&b));
-    secp384k1_rfc6979_hmac_sha512_finalize(&rng);
-    secp384k1_ecmult_gen_ge(ecmult_gen_ctx, &ecmult_gen_ctx->ge_offset, &b);
-    secp384k1_scalar_negate(&b, &b);
-    secp384k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &b, &diff);
+     * which secp512k1_gej_add_ge cannot handle. */
+    secp512k1_scalar_cmov(&b, &secp512k1_scalar_one, secp512k1_scalar_is_zero(&b));
+    secp512k1_rfc6979_hmac_sha512_finalize(&rng);
+    secp512k1_ecmult_gen_ge(ecmult_gen_ctx, &ecmult_gen_ctx->ge_offset, &b);
+    secp512k1_scalar_negate(&b, &b);
+    secp512k1_scalar_add(&ecmult_gen_ctx->scalar_offset, &b, &diff);
 
     /* Clean up. */
-    secp384k1_memclear_explicit(nonce64, sizeof(nonce64));
-    secp384k1_scalar_clear(&b);
-    secp384k1_fe_clear(&f);
-    secp384k1_rfc6979_hmac_sha512_clear(&rng);
+    secp512k1_memclear_explicit(nonce64, sizeof(nonce64));
+    secp512k1_scalar_clear(&b);
+    secp512k1_fe_clear(&f);
+    secp512k1_rfc6979_hmac_sha512_clear(&rng);
 }
 
-#endif /* SECP384K1_ECMULT_GEN_IMPL_H */
+#endif /* SECP512K1_ECMULT_GEN_IMPL_H */

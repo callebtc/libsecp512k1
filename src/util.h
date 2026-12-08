@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_UTIL_H
-#define SECP384K1_UTIL_H
+#ifndef SECP512K1_UTIL_H
+#define SECP512K1_UTIL_H
 
 #include "checkmem.h"
 
@@ -46,25 +46,25 @@ static void print_buf_plain(const unsigned char *buf, size_t len) {
 
 # if (!defined(__STDC_VERSION__) || (__STDC_VERSION__ < 199901L) )
 #  if defined(__GNUC__)
-#   define SECP384K1_INLINE __inline__
+#   define SECP512K1_INLINE __inline__
 #  elif (defined(_MSC_VER))
-#   define SECP384K1_INLINE __inline
+#   define SECP512K1_INLINE __inline
 #  else
-#   define SECP384K1_INLINE
+#   define SECP512K1_INLINE
 #  endif
 # else
-#  define SECP384K1_INLINE inline
+#  define SECP512K1_INLINE inline
 # endif
 
 # if !defined(_DEBUG) && !defined(__NO_INLINE__) && !defined(__OPTIMIZE_SIZE__)
 #  if defined(__OPTIMIZE__) && defined(__GNUC__)
-#   define SECP384K1_FORCE_INLINE SECP384K1_INLINE __attribute__((always_inline))
+#   define SECP512K1_FORCE_INLINE SECP512K1_INLINE __attribute__((always_inline))
 #  elif defined(_MSC_VER)
-#   define SECP384K1_FORCE_INLINE __forceinline
+#   define SECP512K1_FORCE_INLINE __forceinline
 #  endif
 # endif
-# ifndef SECP384K1_FORCE_INLINE
-#  define SECP384K1_FORCE_INLINE SECP384K1_INLINE
+# ifndef SECP512K1_FORCE_INLINE
+#  define SECP512K1_FORCE_INLINE SECP512K1_INLINE
 # endif
 
 /** Assert statically that expr is true.
@@ -79,7 +79,7 @@ static void print_buf_plain(const unsigned char *buf, size_t len) {
  * but g++ does not support it in C++. */
 #  define STATIC_ASSERT(expr) __extension__ _Static_assert(expr, #expr)
 #else
-#  define STATIC_ASSERT(expr) extern int secp384k1_static_assert_dummy[(expr) ? 1 : -1]
+#  define STATIC_ASSERT(expr) extern int secp512k1_static_assert_dummy[(expr) ? 1 : -1]
 #endif
 
 /** Assert statically that expr is an integer constant expression, and run stmt.
@@ -99,35 +99,35 @@ static void print_buf_plain(const unsigned char *buf, size_t len) {
 typedef struct {
     void (*fn)(const char *text, void* data);
     const void* data;
-} secp384k1_callback;
+} secp512k1_callback;
 
-static SECP384K1_INLINE void secp384k1_callback_call(const secp384k1_callback * const cb, const char * const text) {
+static SECP512K1_INLINE void secp512k1_callback_call(const secp512k1_callback * const cb, const char * const text) {
     cb->fn(text, (void*)cb->data);
 }
 
 #ifndef USE_EXTERNAL_DEFAULT_CALLBACKS
-static void secp384k1_default_illegal_callback_fn(const char* str, void* data) {
+static void secp512k1_default_illegal_callback_fn(const char* str, void* data) {
     (void)data;
-    fprintf(stderr, "[libsecp384k1] illegal argument: %s\n", str);
+    fprintf(stderr, "[libsecp512k1] illegal argument: %s\n", str);
     abort();
 }
-static void secp384k1_default_error_callback_fn(const char* str, void* data) {
+static void secp512k1_default_error_callback_fn(const char* str, void* data) {
     (void)data;
-    fprintf(stderr, "[libsecp384k1] internal consistency check failed: %s\n", str);
+    fprintf(stderr, "[libsecp512k1] internal consistency check failed: %s\n", str);
     abort();
 }
 #else
-void secp384k1_default_illegal_callback_fn(const char* str, void* data);
-void secp384k1_default_error_callback_fn(const char* str, void* data);
+void secp512k1_default_illegal_callback_fn(const char* str, void* data);
+void secp512k1_default_error_callback_fn(const char* str, void* data);
 #endif
 
-static const secp384k1_callback default_illegal_callback = {
-    secp384k1_default_illegal_callback_fn,
+static const secp512k1_callback default_illegal_callback = {
+    secp512k1_default_illegal_callback_fn,
     NULL
 };
 
-static const secp384k1_callback default_error_callback = {
-    secp384k1_default_error_callback_fn,
+static const secp512k1_callback default_error_callback = {
+    secp512k1_default_error_callback_fn,
     NULL
 };
 
@@ -171,10 +171,10 @@ static const secp384k1_callback default_error_callback = {
 #define VERIFY_CHECK(cond)
 #endif
 
-static SECP384K1_INLINE void *checked_malloc(const secp384k1_callback* cb, size_t size) {
+static SECP512K1_INLINE void *checked_malloc(const secp512k1_callback* cb, size_t size) {
     void *ret = malloc(size);
     if (ret == NULL) {
-        secp384k1_callback_call(cb, "Out of memory");
+        secp512k1_callback_call(cb, "Out of memory");
     }
     return ret;
 }
@@ -196,30 +196,30 @@ static SECP384K1_INLINE void *checked_malloc(const secp384k1_callback* cb, size_
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
 
 /* Macro for restrict, when available and not in a VERIFY build. */
-#if defined(SECP384K1_BUILD) && defined(VERIFY)
-# define SECP384K1_RESTRICT
+#if defined(SECP512K1_BUILD) && defined(VERIFY)
+# define SECP512K1_RESTRICT
 #else
 # if (!defined(__STDC_VERSION__) || (__STDC_VERSION__ < 199901L) )
 #  if defined(__GNUC__)
-#   define SECP384K1_RESTRICT __restrict__
+#   define SECP512K1_RESTRICT __restrict__
 #  elif (defined(_MSC_VER) && _MSC_VER >= 1400)
-#   define SECP384K1_RESTRICT __restrict
+#   define SECP512K1_RESTRICT __restrict
 #  else
-#   define SECP384K1_RESTRICT
+#   define SECP512K1_RESTRICT
 #  endif
 # else
-#  define SECP384K1_RESTRICT restrict
+#  define SECP512K1_RESTRICT restrict
 # endif
 #endif
 
 #if defined(__GNUC__)
-# define SECP384K1_GNUC_EXT __extension__
+# define SECP512K1_GNUC_EXT __extension__
 #else
-# define SECP384K1_GNUC_EXT
+# define SECP512K1_GNUC_EXT
 #endif
 
 /* Zero memory if flag == 1. Flag must be 0 or 1. Constant time. */
-static SECP384K1_INLINE void secp384k1_memczero(void *s, size_t len, int flag) {
+static SECP512K1_INLINE void secp512k1_memczero(void *s, size_t len, int flag) {
     unsigned char *p = (unsigned char *)s;
     /* Access flag with a volatile-qualified lvalue.
        This prevents clang from figuring out (after inlining) that flag can
@@ -235,7 +235,7 @@ static SECP384K1_INLINE void secp384k1_memczero(void *s, size_t len, int flag) {
 }
 
 /* Zeroes memory to prevent leaking sensitive info. Won't be optimized out. */
-static SECP384K1_INLINE void secp384k1_memzero_explicit(void *ptr, size_t len) {
+static SECP512K1_INLINE void secp512k1_memzero_explicit(void *ptr, size_t len) {
 #if defined(_MSC_VER)
     /* SecureZeroMemory is guaranteed not to be optimized out by MSVC. */
     SecureZeroMemory(ptr, len);
@@ -267,17 +267,17 @@ static SECP384K1_INLINE void secp384k1_memzero_explicit(void *ptr, size_t len) {
  * This helps to detect use-after-clear bugs where code incorrectly reads from
  * cleansed memory during testing.
  */
-static SECP384K1_INLINE void secp384k1_memclear_explicit(void *ptr, size_t len) {
+static SECP512K1_INLINE void secp512k1_memclear_explicit(void *ptr, size_t len) {
     /* The current implementation zeroes, but callers must not rely on this */
-    secp384k1_memzero_explicit(ptr, len);
+    secp512k1_memzero_explicit(ptr, len);
 #ifdef VERIFY
-    SECP384K1_CHECKMEM_UNDEFINE(ptr, len);
+    SECP512K1_CHECKMEM_UNDEFINE(ptr, len);
 #endif
 }
 
 /* Return 1 if all elements of array s are 0 and otherwise return 0.
  * Constant-time. */
-static SECP384K1_INLINE int secp384k1_is_zero_array(const unsigned char *s, size_t len) {
+static SECP512K1_INLINE int secp512k1_is_zero_array(const unsigned char *s, size_t len) {
     unsigned char acc = 0;
     int ret;
     size_t i;
@@ -287,13 +287,13 @@ static SECP384K1_INLINE int secp384k1_is_zero_array(const unsigned char *s, size
     }
     ret = (acc == 0);
     /* acc may contain secret values. Try to explicitly clear it. */
-    secp384k1_memclear_explicit(&acc, sizeof(acc));
+    secp512k1_memclear_explicit(&acc, sizeof(acc));
     return ret;
 }
 
 /** If flag is 1, set *r equal to *a; if flag is 0, leave it. Constant-time.
  * Both *r and *a must be initialized and non-negative. Flag must be 0 or 1. */
-static SECP384K1_INLINE void secp384k1_int_cmov(int *r, const int *a, int flag) {
+static SECP512K1_INLINE void secp512k1_int_cmov(int *r, const int *a, int flag) {
     unsigned int mask0, mask1, r_masked, a_masked;
     /* Access flag with a volatile-qualified lvalue.
        This prevents clang from figuring out (after inlining) that flag can
@@ -314,33 +314,33 @@ static SECP384K1_INLINE void secp384k1_int_cmov(int *r, const int *a, int flag) 
 
 #if defined(USE_FORCE_WIDEMUL_INT128_STRUCT)
 /* If USE_FORCE_WIDEMUL_INT128_STRUCT is set, use int128_struct. */
-# define SECP384K1_WIDEMUL_INT128 1
-# define SECP384K1_INT128_STRUCT 1
+# define SECP512K1_WIDEMUL_INT128 1
+# define SECP512K1_INT128_STRUCT 1
 #elif defined(USE_FORCE_WIDEMUL_INT128)
 /* If USE_FORCE_WIDEMUL_INT128 is set, use int128. */
-# define SECP384K1_WIDEMUL_INT128 1
-# define SECP384K1_INT128_NATIVE 1
+# define SECP512K1_WIDEMUL_INT128 1
+# define SECP512K1_INT128_NATIVE 1
 #elif defined(USE_FORCE_WIDEMUL_INT64)
 /* If USE_FORCE_WIDEMUL_INT64 is set, use int64. */
-# define SECP384K1_WIDEMUL_INT64 1
+# define SECP512K1_WIDEMUL_INT64 1
 #elif defined(UINT128_MAX) || defined(__SIZEOF_INT128__)
 /* If a native 128-bit integer type exists, use int128. */
-# define SECP384K1_WIDEMUL_INT128 1
-# define SECP384K1_INT128_NATIVE 1
+# define SECP512K1_WIDEMUL_INT128 1
+# define SECP512K1_INT128_NATIVE 1
 #elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64))
 /* On 64-bit MSVC targets (x86_64 and arm64), use int128_struct
  * (which has special logic to implement using intrinsics on those systems). */
-# define SECP384K1_WIDEMUL_INT128 1
-# define SECP384K1_INT128_STRUCT 1
+# define SECP512K1_WIDEMUL_INT128 1
+# define SECP512K1_INT128_STRUCT 1
 #elif SIZE_MAX > 0xffffffff
 /* Systems with 64-bit pointers (and thus registers) very likely benefit from
  * using 64-bit based arithmetic (even if we need to fall back to 32x32->64 based
  * multiplication logic). */
-# define SECP384K1_WIDEMUL_INT128 1
-# define SECP384K1_INT128_STRUCT 1
+# define SECP512K1_WIDEMUL_INT128 1
+# define SECP512K1_INT128_STRUCT 1
 #else
 /* Lastly, fall back to int64 based arithmetic. */
-# define SECP384K1_WIDEMUL_INT64 1
+# define SECP512K1_WIDEMUL_INT64 1
 #endif
 
 #ifndef __has_builtin
@@ -349,8 +349,8 @@ static SECP384K1_INLINE void secp384k1_int_cmov(int *r, const int *a, int flag) 
 
 /* Determine the number of trailing zero bits in a (non-zero) 32-bit x.
  * This function is only intended to be used as fallback for
- * secp384k1_ctz32_var, but permits it to be tested separately. */
-static SECP384K1_INLINE int secp384k1_ctz32_var_debruijn(uint32_t x) {
+ * secp512k1_ctz32_var, but permits it to be tested separately. */
+static SECP512K1_INLINE int secp512k1_ctz32_var_debruijn(uint32_t x) {
     static const uint8_t debruijn[32] = {
         0x00, 0x01, 0x02, 0x18, 0x03, 0x13, 0x06, 0x19, 0x16, 0x04, 0x14, 0x0A,
         0x10, 0x07, 0x0C, 0x1A, 0x1F, 0x17, 0x12, 0x05, 0x15, 0x09, 0x0F, 0x0B,
@@ -361,8 +361,8 @@ static SECP384K1_INLINE int secp384k1_ctz32_var_debruijn(uint32_t x) {
 
 /* Determine the number of trailing zero bits in a (non-zero) 64-bit x.
  * This function is only intended to be used as fallback for
- * secp384k1_ctz64_var, but permits it to be tested separately. */
-static SECP384K1_INLINE int secp384k1_ctz64_var_debruijn(uint64_t x) {
+ * secp512k1_ctz64_var, but permits it to be tested separately. */
+static SECP512K1_INLINE int secp512k1_ctz64_var_debruijn(uint64_t x) {
     static const uint8_t debruijn[64] = {
         0, 1, 2, 53, 3, 7, 54, 27, 4, 38, 41, 8, 34, 55, 48, 28,
         62, 5, 39, 46, 44, 42, 22, 9, 24, 35, 59, 56, 49, 18, 29, 11,
@@ -373,7 +373,7 @@ static SECP384K1_INLINE int secp384k1_ctz64_var_debruijn(uint64_t x) {
 }
 
 /* Determine the number of trailing zero bits in a (non-zero) 32-bit x. */
-static SECP384K1_INLINE int secp384k1_ctz32_var(uint32_t x) {
+static SECP512K1_INLINE int secp512k1_ctz32_var(uint32_t x) {
     VERIFY_CHECK(x != 0);
 #if (__has_builtin(__builtin_ctz) || defined(__GNUC__))
     /* If the unsigned type is sufficient to represent the largest uint32_t, consider __builtin_ctz. */
@@ -386,12 +386,12 @@ static SECP384K1_INLINE int secp384k1_ctz32_var(uint32_t x) {
     return __builtin_ctzl(x);
 #else
     /* If no suitable CTZ builtin is available, use a (variable time) software emulation. */
-    return secp384k1_ctz32_var_debruijn(x);
+    return secp512k1_ctz32_var_debruijn(x);
 #endif
 }
 
 /* Determine the number of trailing zero bits in a (non-zero) 64-bit x. */
-static SECP384K1_INLINE int secp384k1_ctz64_var(uint64_t x) {
+static SECP512K1_INLINE int secp512k1_ctz64_var(uint64_t x) {
     VERIFY_CHECK(x != 0);
 #if (__has_builtin(__builtin_ctzl) || defined(__GNUC__))
     /* If the unsigned long type is sufficient to represent the largest uint64_t, consider __builtin_ctzl. */
@@ -404,12 +404,12 @@ static SECP384K1_INLINE int secp384k1_ctz64_var(uint64_t x) {
     return __builtin_ctzll(x);
 #else
     /* If no suitable CTZ builtin is available, use a (variable time) software emulation. */
-    return secp384k1_ctz64_var_debruijn(x);
+    return secp512k1_ctz64_var_debruijn(x);
 #endif
 }
 
 /* Read a uint32_t in big endian */
-SECP384K1_INLINE static uint32_t secp384k1_read_be32(const unsigned char* p) {
+SECP512K1_INLINE static uint32_t secp512k1_read_be32(const unsigned char* p) {
     return (uint32_t)p[0] << 24 |
            (uint32_t)p[1] << 16 |
            (uint32_t)p[2] << 8  |
@@ -417,7 +417,7 @@ SECP384K1_INLINE static uint32_t secp384k1_read_be32(const unsigned char* p) {
 }
 
 /* Write a uint32_t in big endian */
-SECP384K1_INLINE static void secp384k1_write_be32(unsigned char* p, uint32_t x) {
+SECP512K1_INLINE static void secp512k1_write_be32(unsigned char* p, uint32_t x) {
     p[3] = x;
     p[2] = x >>  8;
     p[1] = x >> 16;
@@ -425,7 +425,7 @@ SECP384K1_INLINE static void secp384k1_write_be32(unsigned char* p, uint32_t x) 
 }
 
 /* Read a uint64_t in big endian */
-SECP384K1_INLINE static uint64_t secp384k1_read_be64(const unsigned char* p) {
+SECP512K1_INLINE static uint64_t secp512k1_read_be64(const unsigned char* p) {
     return (uint64_t)p[0] << 56 |
            (uint64_t)p[1] << 48 |
            (uint64_t)p[2] << 40 |
@@ -437,7 +437,7 @@ SECP384K1_INLINE static uint64_t secp384k1_read_be64(const unsigned char* p) {
 }
 
 /* Write a uint64_t in big endian */
-SECP384K1_INLINE static void secp384k1_write_be64(unsigned char* p, uint64_t x) {
+SECP512K1_INLINE static void secp512k1_write_be64(unsigned char* p, uint64_t x) {
     p[7] = x;
     p[6] = x >>  8;
     p[5] = x >> 16;
@@ -449,7 +449,7 @@ SECP384K1_INLINE static void secp384k1_write_be64(unsigned char* p, uint64_t x) 
 }
 
 /* Rotate a uint32_t to the right. */
-SECP384K1_INLINE static uint32_t secp384k1_rotr32(const uint32_t x, const unsigned int by) {
+SECP512K1_INLINE static uint32_t secp512k1_rotr32(const uint32_t x, const unsigned int by) {
 #if defined(_MSC_VER)
     return _rotr(x, by);  /* needs <stdlib.h> */
 #else
@@ -460,4 +460,4 @@ SECP384K1_INLINE static uint32_t secp384k1_rotr32(const uint32_t x, const unsign
 #endif
 }
 
-#endif /* SECP384K1_UTIL_H */
+#endif /* SECP512K1_UTIL_H */

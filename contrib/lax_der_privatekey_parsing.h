@@ -5,7 +5,7 @@
  ***********************************************************************/
 
 /****
- * Please do not link this file directly. It is not part of the libsecp384k1
+ * Please do not link this file directly. It is not part of the libsecp512k1
  * project and does not promise any stability in its API, functionality or
  * presence. Projects which use this code should instead copy this header
  * and its accompanying .c file directly into their codebase.
@@ -20,20 +20,20 @@
  * manner.
  *
  * These functions are meant for compatibility with applications
- * that require BER encoded keys. When working with secp384k1-specific
+ * that require BER encoded keys. When working with secp512k1-specific
  * code, the simple 64-byte private keys normally used by the
  * library are sufficient.
  */
 
-#ifndef SECP384K1_CONTRIB_BER_PRIVATEKEY_H
-#define SECP384K1_CONTRIB_BER_PRIVATEKEY_H
+#ifndef SECP512K1_CONTRIB_BER_PRIVATEKEY_H
+#define SECP512K1_CONTRIB_BER_PRIVATEKEY_H
 
-/* #include secp384k1.h only when it hasn't been included yet.
+/* #include secp512k1.h only when it hasn't been included yet.
    This enables this file to be #included directly in other project
    files (such as tests.c) without the need to set an explicit -I flag,
-   which would be necessary to locate secp384k1.h. */
-#ifndef SECP384K1_H
-#include <secp384k1.h>
+   which would be necessary to locate secp512k1.h. */
+#ifndef SECP512K1_H
+#include <secp512k1.h>
 #endif
 
 #ifdef __cplusplus
@@ -43,7 +43,7 @@ extern "C" {
 /** Export a private key in DER format.
  *
  *  Returns: 1 if the private key was valid.
- *  Args: ctx:        pointer to a context object (not secp384k1_context_static).
+ *  Args: ctx:        pointer to a context object (not secp512k1_context_static).
  *  Out: privkey:     pointer to an array for storing the private key in BER.
  *                    Should have space for 508 bytes, and cannot be NULL.
  *       privkeylen:  Pointer to an int where the length of the private key in
@@ -53,19 +53,19 @@ extern "C" {
  *                    compressed format, 0 otherwise
  *
  *  This function is purely meant for compatibility with applications that
- *  require BER encoded keys. When working with secp384k1-specific code, the
+ *  require BER encoded keys. When working with secp512k1-specific code, the
  *  simple 64-byte private keys are sufficient.
  *
  *  Note that this function does not guarantee correct DER output. It is
- *  guaranteed to be parsable by secp384k1_ec_privkey_import_der
+ *  guaranteed to be parsable by secp512k1_ec_privkey_import_der
  */
-SECP384K1_WARN_UNUSED_RESULT int ec_privkey_export_der(
-    const secp384k1_context* ctx,
+SECP512K1_WARN_UNUSED_RESULT int ec_privkey_export_der(
+    const secp512k1_context* ctx,
     unsigned char *privkey,
     size_t *privkeylen,
     const unsigned char *seckey,
     int compressed
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Import a private key in DER format.
  * Returns: 1 if a private key was extracted.
@@ -78,18 +78,18 @@ SECP384K1_WARN_UNUSED_RESULT int ec_privkey_export_der(
  * This function will accept more than just strict DER, and even allow some BER
  * violations. The public key stored inside the DER-encoded private key is not
  * verified for correctness, nor are the curve parameters. Use this function
- * only if you know in advance it is supposed to contain a secp384k1 private
+ * only if you know in advance it is supposed to contain a secp512k1 private
  * key.
  */
-SECP384K1_WARN_UNUSED_RESULT int ec_privkey_import_der(
-    const secp384k1_context* ctx,
+SECP512K1_WARN_UNUSED_RESULT int ec_privkey_import_der(
+    const secp512k1_context* ctx,
     unsigned char *seckey,
     const unsigned char *privkey,
     size_t privkeylen
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_CONTRIB_BER_PRIVATEKEY_H */
+#endif /* SECP512K1_CONTRIB_BER_PRIVATEKEY_H */

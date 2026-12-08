@@ -217,8 +217,8 @@ struct bip352_test_vector {{
     return out
 
 def gen_test_vectors(test_vectors):
-    out = f"#define SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS {len(test_vectors)}\n\n"
-    out += "static const struct bip352_test_vector bip352_test_vectors[SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {\n"
+    out = f"#define SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS {len(test_vectors)}\n\n"
+    out += "static const struct bip352_test_vector bip352_test_vectors[SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {\n"
     for test_i, test_vector in enumerate(test_vectors):
         # determine input private and public keys, grouped into plain and taproot/x-only
         input_plain_seckeys = []

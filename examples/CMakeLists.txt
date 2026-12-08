@@ -5,34 +5,34 @@ function(add_example name)
     ${PROJECT_SOURCE_DIR}/include
   )
   target_link_libraries(${target_name}
-    secp384k1_common
-    secp384k1
+    secp512k1_common
+    secp512k1
     $<$<PLATFORM_ID:Windows>:bcrypt>
   )
-  add_test(NAME secp384k1.example.${name} COMMAND ${target_name})
-  set_tests_properties(secp384k1.example.${name} PROPERTIES
-    LABELS secp384k1_example
+  add_test(NAME secp512k1.example.${name} COMMAND ${target_name})
+  set_tests_properties(secp512k1.example.${name} PROPERTIES
+    LABELS secp512k1_example
   )
 endfunction()
 
 add_example(ecdsa)
 
-if(SECP384K1_ENABLE_MODULE_ECDH)
+if(SECP512K1_ENABLE_MODULE_ECDH)
   add_example(ecdh)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_SCHNORRSIG)
+if(SECP512K1_ENABLE_MODULE_SCHNORRSIG)
   add_example(schnorr)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_ELLSWIFT)
+if(SECP512K1_ENABLE_MODULE_ELLSWIFT)
   add_example(ellswift)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_MUSIG)
+if(SECP512K1_ENABLE_MODULE_MUSIG)
   add_example(musig)
 endif()
 
-if(SECP384K1_ENABLE_MODULE_SILENTPAYMENTS)
+if(SECP512K1_ENABLE_MODULE_SILENTPAYMENTS)
   add_example(silentpayments)
 endif()

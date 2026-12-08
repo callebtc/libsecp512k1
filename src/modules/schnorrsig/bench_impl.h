@@ -4,18 +4,18 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_SCHNORRSIG_BENCH_H
-#define SECP384K1_MODULE_SCHNORRSIG_BENCH_H
+#ifndef SECP512K1_MODULE_SCHNORRSIG_BENCH_H
+#define SECP512K1_MODULE_SCHNORRSIG_BENCH_H
 
-#include "../../../include/secp384k1_schnorrsig.h"
+#include "../../../include/secp512k1_schnorrsig.h"
 
 #define MSGLEN 48
 
 typedef struct {
-    secp384k1_context *ctx;
+    secp512k1_context *ctx;
     int n;
 
-    const secp384k1_keypair **keypairs;
+    const secp512k1_keypair **keypairs;
     const unsigned char **pk;
     const unsigned char **sigs;
     const unsigned char **msgs;
@@ -30,7 +30,7 @@ static void bench_schnorrsig_sign(void* arg, int iters) {
     for (i = 0; i < iters; i++) {
         msg[0] = i;
         msg[1] = i >> 8;
-        CHECK(secp384k1_schnorrsig_sign_custom(data->ctx, sig, msg, MSGLEN, data->keypairs[i], NULL));
+        CHECK(secp512k1_schnorrsig_sign_custom(data->ctx, sig, msg, MSGLEN, data->keypairs[i], NULL));
     }
 }
 
@@ -39,9 +39,9 @@ static void bench_schnorrsig_verify(void* arg, int iters) {
     int i;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_xonly_pubkey pk;
-        CHECK(secp384k1_xonly_pubkey_parse(data->ctx, &pk, data->pk[i]) == 1);
-        CHECK(secp384k1_schnorrsig_verify(data->ctx, data->sigs[i], data->msgs[i], MSGLEN, &pk));
+        secp512k1_xonly_pubkey pk;
+        CHECK(secp512k1_xonly_pubkey_parse(data->ctx, &pk, data->pk[i]) == 1);
+        CHECK(secp512k1_schnorrsig_verify(data->ctx, data->sigs[i], data->msgs[i], MSGLEN, &pk));
     }
 }
 
@@ -50,8 +50,8 @@ static void run_schnorrsig_bench(int iters, int argc, char** argv) {
     bench_schnorrsig_data data;
     int d = argc == 1;
 
-    data.ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
-    data.keypairs = malloc(iters * sizeof(secp384k1_keypair *));
+    data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
+    data.keypairs = malloc(iters * sizeof(secp512k1_keypair *));
     data.pk = malloc(iters * sizeof(unsigned char *));
     data.msgs = malloc(iters * sizeof(unsigned char *));
     data.sigs = malloc(iters * sizeof(unsigned char *));
@@ -61,9 +61,9 @@ static void run_schnorrsig_bench(int iters, int argc, char** argv) {
         unsigned char sk[48];
         unsigned char *msg = malloc(MSGLEN);
         unsigned char *sig = malloc(96);
-        secp384k1_keypair *keypair = malloc(sizeof(*keypair));
+        secp512k1_keypair *keypair = malloc(sizeof(*keypair));
         unsigned char *pk_char = malloc(48);
-        secp384k1_xonly_pubkey pk;
+        secp512k1_xonly_pubkey pk;
         msg[0] = sk[0] = i;
         msg[1] = sk[1] = i >> 8;
         msg[2] = sk[2] = i >> 16;
@@ -76,10 +76,10 @@ static void run_schnorrsig_bench(int iters, int argc, char** argv) {
         data.msgs[i] = msg;
         data.sigs[i] = sig;
 
-        CHECK(secp384k1_keypair_create(data.ctx, keypair, sk));
-        CHECK(secp384k1_schnorrsig_sign_custom(data.ctx, sig, msg, MSGLEN, keypair, NULL));
-        CHECK(secp384k1_keypair_xonly_pub(data.ctx, &pk, NULL, keypair));
-        CHECK(secp384k1_xonly_pubkey_serialize(data.ctx, pk_char, &pk) == 1);
+        CHECK(secp512k1_keypair_create(data.ctx, keypair, sk));
+        CHECK(secp512k1_schnorrsig_sign_custom(data.ctx, sig, msg, MSGLEN, keypair, NULL));
+        CHECK(secp512k1_keypair_xonly_pub(data.ctx, &pk, NULL, keypair));
+        CHECK(secp512k1_xonly_pubkey_serialize(data.ctx, pk_char, &pk) == 1);
     }
 
     if (d || have_flag(argc, argv, "schnorrsig") || have_flag(argc, argv, "sign") || have_flag(argc, argv, "schnorrsig_sign")) run_benchmark("schnorrsig_sign", bench_schnorrsig_sign, NULL, NULL, (void *) &data, 10, iters);
@@ -98,7 +98,7 @@ static void run_schnorrsig_bench(int iters, int argc, char** argv) {
     free((void *)data.msgs);
     free((void *)data.sigs);
 
-    secp384k1_context_destroy(data.ctx);
+    secp512k1_context_destroy(data.ctx);
 }
 
 #endif

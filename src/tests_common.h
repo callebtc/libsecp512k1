@@ -3,8 +3,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_TESTS_COMMON_H
-#define SECP384K1_TESTS_COMMON_H
+#ifndef SECP512K1_TESTS_COMMON_H
+#define SECP512K1_TESTS_COMMON_H
 
 /***********************************************************************
  * Test Support Utilities
@@ -39,4 +39,4 @@ static int64_t gettime_i64(void) {
 #endif
 }
 
-#endif /* SECP384K1_TESTS_COMMON_H */
+#endif /* SECP512K1_TESTS_COMMON_H */

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Check that a libsecp384k1 shared library exports only expected symbols.
+"""Check that a libsecp512k1 shared library exports only expected symbols.
 
 Usage examples:
   - When building with Autotools:
-    ./tools/symbol-check.py .libs/libsecp384k1.so
-    ./tools/symbol-check.py .libs/libsecp384k1-<V>.dll
-    ./tools/symbol-check.py .libs/libsecp384k1.dylib
+    ./tools/symbol-check.py .libs/libsecp512k1.so
+    ./tools/symbol-check.py .libs/libsecp512k1-<V>.dll
+    ./tools/symbol-check.py .libs/libsecp512k1.dylib
 
   - When building with CMake:
-    ./tools/symbol-check.py build/lib/libsecp384k1.so
-    ./tools/symbol-check.py build/bin/libsecp384k1-<V>.dll
-    ./tools/symbol-check.py build/lib/libsecp384k1.dylib"""
+    ./tools/symbol-check.py build/lib/libsecp512k1.so
+    ./tools/symbol-check.py build/bin/libsecp512k1-<V>.dll
+    ./tools/symbol-check.py build/lib/libsecp512k1.dylib"""
 
 import re
 import sys
@@ -37,12 +37,12 @@ def get_exported_exports(library) -> list[str]:
 def grep_expected_symbols() -> list[str]:
     """Guess the list of expected exported symbols from the source code."""
     grep_output = subprocess.check_output(
-        ["git", "grep", r"^\s*SECP384K1_API", "--", "include"],
+        ["git", "grep", r"^\s*SECP512K1_API", "--", "include"],
         universal_newlines=True,
         encoding="utf-8"
     )
     lines = grep_output.split("\n")
-    pattern = re.compile(r'\bsecp384k1_\w+')
+    pattern = re.compile(r'\bsecp512k1_\w+')
     exported: list[str] = [pattern.findall(line)[-1] for line in lines if line.strip()]
     return exported
 

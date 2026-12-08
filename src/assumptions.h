@@ -4,13 +4,13 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ASSUMPTIONS_H
-#define SECP384K1_ASSUMPTIONS_H
+#ifndef SECP512K1_ASSUMPTIONS_H
+#define SECP512K1_ASSUMPTIONS_H
 
 #include <limits.h>
 
 #include "util.h"
-#if defined(SECP384K1_INT128_NATIVE)
+#if defined(SECP512K1_INT128_NATIVE)
 #include "int128_native.h"
 #endif
 
@@ -54,7 +54,7 @@ STATIC_ASSERT((int32_t)(int64_t)(uint64_t)0xABCDEF0123456789ULL == (int32_t)(uin
 
 /* To int64_t. */
 STATIC_ASSERT((int64_t)(uint64_t)0xB123C456D789E012ULL == (int64_t)-(int64_t)0x4EDC3BA928761FEEULL);
-#if defined(SECP384K1_INT128_NATIVE)
+#if defined(SECP512K1_INT128_NATIVE)
 STATIC_ASSERT((int64_t)(((uint128_t)0xA1234567B8901234ULL << 64) + 0xC5678901D2345678ULL) == (int64_t)-(int64_t)0x3A9876FE2DCBA988ULL);
 STATIC_ASSERT(((int64_t)(int128_t)(((uint128_t)0xB1C2D3E4F5A6B7C8ULL << 64) + 0xD9E0F1A2B3C4D5E6ULL)) == (int64_t)(uint64_t)0xD9E0F1A2B3C4D5E6ULL);
 STATIC_ASSERT(((int64_t)(int128_t)(((uint128_t)0xABCDEF0123456789ULL << 64) + 0x0123456789ABCDEFULL)) == (int64_t)(uint64_t)0x0123456789ABCDEFULL);
@@ -70,8 +70,8 @@ STATIC_ASSERT((((int8_t)0xE8) >> 2) == (int8_t)(uint8_t)0xFA);
 STATIC_ASSERT((((int16_t)0xE9AC) >> 4) == (int16_t)(uint16_t)0xFE9A);
 STATIC_ASSERT((((int32_t)0x937C918A) >> 9) == (int32_t)(uint32_t)0xFFC9BE48);
 STATIC_ASSERT((((int64_t)0xA8B72231DF9CF4B9ULL) >> 19) == (int64_t)(uint64_t)0xFFFFF516E4463BF3ULL);
-#if defined(SECP384K1_INT128_NATIVE)
+#if defined(SECP512K1_INT128_NATIVE)
 STATIC_ASSERT((((int128_t)(((uint128_t)0xCD833A65684A0DBCULL << 64) + 0xB349312F71EA7637ULL)) >> 39) == (int128_t)(((uint128_t)0xFFFFFFFFFF9B0674ULL << 64) + 0xCAD0941B79669262ULL));
 #endif
 
-#endif /* SECP384K1_ASSUMPTIONS_H */
+#endif /* SECP512K1_ASSUMPTIONS_H */

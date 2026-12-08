@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ECMULT_CONST_IMPL_H
-#define SECP384K1_ECMULT_CONST_IMPL_H
+#ifndef SECP512K1_ECMULT_CONST_IMPL_H
+#define SECP512K1_ECMULT_CONST_IMPL_H
 
 #include "scalar.h"
 #include "group.h"
@@ -41,11 +41,11 @@
  *
  *  'pre' must be an array of size ECMULT_CONST_TABLE_SIZE.
  */
-static void secp384k1_ecmult_const_odd_multiples_table_globalz(secp384k1_ge *pre, secp384k1_fe *globalz, const secp384k1_gej *a) {
-    secp384k1_fe zr[ECMULT_CONST_TABLE_SIZE];
+static void secp512k1_ecmult_const_odd_multiples_table_globalz(secp512k1_ge *pre, secp512k1_fe *globalz, const secp512k1_gej *a) {
+    secp512k1_fe zr[ECMULT_CONST_TABLE_SIZE];
 
-    secp384k1_ecmult_odd_multiples_table(ECMULT_CONST_TABLE_SIZE, pre, zr, globalz, a);
-    secp384k1_ge_table_set_globalz(ECMULT_CONST_TABLE_SIZE, pre, zr);
+    secp512k1_ecmult_odd_multiples_table(ECMULT_CONST_TABLE_SIZE, pre, zr, globalz, a);
+    secp512k1_ge_table_set_globalz(ECMULT_CONST_TABLE_SIZE, pre, zr);
 }
 
 /* Given a table 'pre' with odd multiples of a point, put in r the signed-bit multiplication of n with that point.
@@ -84,48 +84,48 @@ static void secp384k1_ecmult_const_odd_multiples_table_globalz(secp384k1_ge *pre
      *                = sum((1 - n[i]) * 2^i, i=0..l-2)
      */ \
     unsigned int index = ((unsigned int)(-negative) ^ n) & ((1U << (ECMULT_CONST_GROUP_SIZE - 1)) - 1U); \
-    secp384k1_fe neg_y; \
+    secp512k1_fe neg_y; \
     VERIFY_CHECK((n) < (1U << ECMULT_CONST_GROUP_SIZE)); \
     VERIFY_CHECK(index < (1U << (ECMULT_CONST_GROUP_SIZE - 1))); \
     /* Unconditionally set r->x = (pre)[m].x and r->y = (pre)[m].y because it's either the correct one
      * or will get replaced in the later iterations, this is needed to make sure `r` is initialized. */ \
-    secp384k1_ge_set_xy((r), &(pre)[m].x, &(pre)[m].y); \
+    secp512k1_ge_set_xy((r), &(pre)[m].x, &(pre)[m].y); \
     for (m = 1; m < ECMULT_CONST_TABLE_SIZE; m++) { \
         /* This loop is used to avoid secret data in array indices. See
          * the comment in ecmult_gen_impl.h for rationale. */ \
-        secp384k1_fe_cmov(&(r)->x, &(pre)[m].x, m == index); \
-        secp384k1_fe_cmov(&(r)->y, &(pre)[m].y, m == index); \
+        secp512k1_fe_cmov(&(r)->x, &(pre)[m].x, m == index); \
+        secp512k1_fe_cmov(&(r)->y, &(pre)[m].y, m == index); \
     } \
-    secp384k1_fe_negate(&neg_y, &(r)->y, 1); \
-    secp384k1_fe_cmov(&(r)->y, &neg_y, negative); \
+    secp512k1_fe_negate(&neg_y, &(r)->y, 1); \
+    secp512k1_fe_cmov(&(r)->y, &neg_y, negative); \
 } while(0)
 
-/* For K as defined in the comment of secp384k1_ecmult_const, we have several precomputed
+/* For K as defined in the comment of secp512k1_ecmult_const, we have several precomputed
  * formulas/constants.
  * - in exhaustive test mode, we give an explicit expression to compute it at compile time: */
 #ifdef EXHAUSTIVE_TEST_ORDER
-static const secp384k1_scalar secp384k1_ecmult_const_K = ((SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, (1U << (ECMULT_CONST_BITS - 256)) - 2U, 0, 0, 0, 0, 0, 0, 0, 0) + EXHAUSTIVE_TEST_ORDER - 1U) * (1U + EXHAUSTIVE_TEST_LAMBDA)) % EXHAUSTIVE_TEST_ORDER;
+static const secp512k1_scalar secp512k1_ecmult_const_K = ((SECP512K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, (1U << (ECMULT_CONST_BITS - 256)) - 2U, 0, 0, 0, 0, 0, 0, 0, 0) + EXHAUSTIVE_TEST_ORDER - 1U) * (1U + EXHAUSTIVE_TEST_LAMBDA)) % EXHAUSTIVE_TEST_ORDER;
 /* - for the real secp512k1 group we have constants for various ECMULT_CONST_BITS values. */
 #elif ECMULT_CONST_BITS == 257
 /* For GROUP_SIZE = 1. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x8d804fb7ul, 0xd93faa7aul, 0xf50794f2ul, 0x5b46e639ul, 0xa307f9f1ul, 0x15be5466ul, 0x77c92a2aul, 0xf2b19001ul, 0x6648d46dul, 0xbf273379ul, 0x0966cb85ul, 0x1c03ea40ul, 0x613f7e2ful, 0x67eacb01ul, 0x2028da5dul, 0xdc41a34aul);
+static const secp512k1_scalar secp512k1_ecmult_const_K = SECP512K1_SCALAR_CONST(0x8d804fb7ul, 0xd93faa7aul, 0xf50794f2ul, 0x5b46e639ul, 0xa307f9f1ul, 0x15be5466ul, 0x77c92a2aul, 0xf2b19001ul, 0x6648d46dul, 0xbf273379ul, 0x0966cb85ul, 0x1c03ea40ul, 0x613f7e2ful, 0x67eacb01ul, 0x2028da5dul, 0xdc41a34aul);
 #elif ECMULT_CONST_BITS == 258
 /* For GROUP_SIZE = 2, 3, 6. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0xa8deaf07ul, 0xd5234640ul, 0xe9ccf7a0ul, 0xdee81750ul, 0xa56005c5ul, 0x15d259b5ul, 0x723486b8ul, 0xfe61d69cul, 0x826f1050ul, 0x7d530630ul, 0x4688bb61ul, 0x1e89218dul, 0xcde6213eul, 0xdf435e08ul, 0x79e97baaul, 0xe2cf2077ul);
+static const secp512k1_scalar secp512k1_ecmult_const_K = SECP512K1_SCALAR_CONST(0xa8deaf07ul, 0xd5234640ul, 0xe9ccf7a0ul, 0xdee81750ul, 0xa56005c5ul, 0x15d259b5ul, 0x723486b8ul, 0xfe61d69cul, 0x826f1050ul, 0x7d530630ul, 0x4688bb61ul, 0x1e89218dul, 0xcde6213eul, 0xdf435e08ul, 0x79e97baaul, 0xe2cf2077ul);
 #elif ECMULT_CONST_BITS == 259
 /* For GROUP_SIZE = 7. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0xdf9b6da7ul, 0xccea7dccul, 0xd357bcfdul, 0xe62a797eul, 0xaa101d6dul, 0x15fa6453ul, 0x670b3fd5ul, 0x15c263d2ul, 0xbabb8815ul, 0xf9aaab9eul, 0xc0cc9b19ul, 0x23939028ul, 0xa733675dul, 0xcdf48417ul, 0x2d6abe44ul, 0xefea1ad1ul);
+static const secp512k1_scalar secp512k1_ecmult_const_K = SECP512K1_SCALAR_CONST(0xdf9b6da7ul, 0xccea7dccul, 0xd357bcfdul, 0xe62a797eul, 0xaa101d6dul, 0x15fa6453ul, 0x670b3fd5ul, 0x15c263d2ul, 0xbabb8815ul, 0xf9aaab9eul, 0xc0cc9b19ul, 0x23939028ul, 0xa733675dul, 0xcdf48417ul, 0x2d6abe44ul, 0xefea1ad1ul);
 #elif ECMULT_CONST_BITS == 260
 /* For GROUP_SIZE = 4, 5. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x4d14eae7ul, 0xbc78ece4ul, 0xa66d47b7ul, 0xf4af3ddaul, 0xb3704cbdul, 0x164a798ful, 0x50b8b20dul, 0x44837e41ul, 0x103e90ccul, 0xdd2558f0ul, 0x94371663ul, 0x1c6b204eul, 0x24b77ea4ul, 0x0dee8680ul, 0x948bfb9eul, 0x17bc967cul);
+static const secp512k1_scalar secp512k1_ecmult_const_K = SECP512K1_SCALAR_CONST(0x4d14eae7ul, 0xbc78ece4ul, 0xa66d47b7ul, 0xf4af3ddaul, 0xb3704cbdul, 0x164a798ful, 0x50b8b20dul, 0x44837e41ul, 0x103e90ccul, 0xdd2558f0ul, 0x94371663ul, 0x1c6b204eul, 0x24b77ea4ul, 0x0dee8680ul, 0x948bfb9eul, 0x17bc967cul);
 #elif ECMULT_CONST_BITS == 264
 /* For GROUP_SIZE = 8. */
-static const secp384k1_scalar secp384k1_ecmult_const_K = SECP384K1_SCALAR_CONST(0x21519865ul, 0xcf29f1aful, 0x62f38985ul, 0xa83e40a3ul, 0xccb5d81dul, 0x1facf694ul, 0xb30c14a2ul, 0xbf24970eul, 0xe20dea50ul, 0xee041ec4ul, 0x8da30f95ul, 0x6ac022c6ul, 0x60affd51ul, 0x0127b3ceul, 0xa866f19aul, 0xdb021e1ful);
+static const secp512k1_scalar secp512k1_ecmult_const_K = SECP512K1_SCALAR_CONST(0x21519865ul, 0xcf29f1aful, 0x62f38985ul, 0xa83e40a3ul, 0xccb5d81dul, 0x1facf694ul, 0xb30c14a2ul, 0xbf24970eul, 0xe20dea50ul, 0xee041ec4ul, 0x8da30f95ul, 0x6ac022c6ul, 0x60affd51ul, 0x0127b3ceul, 0xa866f19aul, 0xdb021e1ful);
 #else
 #  error "Unknown ECMULT_CONST_BITS"
 #endif
 
-static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, const secp384k1_scalar *q) {
+static void secp512k1_ecmult_const_gej(secp512k1_gej *r, const secp512k1_ge *a, const secp512k1_scalar *q) {
     /* The approach below combines the signed-digit logic from Mike Hamburg's
      * "Fast and compact elliptic-curve cryptography" (https://eprint.iacr.org/2012/309)
      * Section 3.3, with the GLV endomorphism.
@@ -146,7 +146,7 @@ static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, 
      * It is appealing to try to combine this with the GLV optimization: the idea that a scalar
      * s can be written as s1 + lambda*s2, where lambda is a curve-specific constant such that
      * lambda*A is easy to compute, and where s1 and s2 are small. In particular we have the
-     * secp384k1_scalar_split_lambda function which performs such a split with the resulting s1
+     * secp512k1_scalar_split_lambda function which performs such a split with the resulting s1
      * and s2 in range (-2^128, 2^128) mod n. This does work, but is uninteresting:
      *
      *   To compute q*A:
@@ -193,46 +193,46 @@ static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, 
      */
 
     /* The offset to add to s1 and s2 to make them non-negative. Equal to 2^256. */
-    static const secp384k1_scalar S_OFFSET = SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-    secp384k1_scalar s, v1, v2;
-    secp384k1_ge pre_a[ECMULT_CONST_TABLE_SIZE];
-    secp384k1_ge pre_a_lam[ECMULT_CONST_TABLE_SIZE];
-    secp384k1_fe global_z;
+    static const secp512k1_scalar S_OFFSET = SECP512K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
+    secp512k1_scalar s, v1, v2;
+    secp512k1_ge pre_a[ECMULT_CONST_TABLE_SIZE];
+    secp512k1_ge pre_a_lam[ECMULT_CONST_TABLE_SIZE];
+    secp512k1_fe global_z;
     int group, i;
 
     /* We're allowed to be non-constant time in the point, and the code below (in particular,
-     * secp384k1_ecmult_const_odd_multiples_table_globalz) cannot deal with infinity in a
+     * secp512k1_ecmult_const_odd_multiples_table_globalz) cannot deal with infinity in a
      * constant-time manner anyway. */
-    if (secp384k1_ge_is_infinity(a)) {
-        secp384k1_gej_set_infinity(r);
+    if (secp512k1_ge_is_infinity(a)) {
+        secp512k1_gej_set_infinity(r);
         return;
     }
 
     /* Compute v1 and v2. */
-    secp384k1_scalar_add(&s, q, &secp384k1_ecmult_const_K);
-    secp384k1_scalar_half(&s, &s);
-    secp384k1_scalar_split_lambda(&v1, &v2, &s);
-    secp384k1_scalar_add(&v1, &v1, &S_OFFSET);
-    secp384k1_scalar_add(&v2, &v2, &S_OFFSET);
+    secp512k1_scalar_add(&s, q, &secp512k1_ecmult_const_K);
+    secp512k1_scalar_half(&s, &s);
+    secp512k1_scalar_split_lambda(&v1, &v2, &s);
+    secp512k1_scalar_add(&v1, &v1, &S_OFFSET);
+    secp512k1_scalar_add(&v2, &v2, &S_OFFSET);
 
 #ifdef VERIFY
     /* Verify that v1 and v2 are in range [0, 2^257-1]. */
     for (i = 257; i < 512; ++i) {
-        VERIFY_CHECK(secp384k1_scalar_get_bits_limb32(&v1, i, 1) == 0);
-        VERIFY_CHECK(secp384k1_scalar_get_bits_limb32(&v2, i, 1) == 0);
+        VERIFY_CHECK(secp512k1_scalar_get_bits_limb32(&v1, i, 1) == 0);
+        VERIFY_CHECK(secp512k1_scalar_get_bits_limb32(&v2, i, 1) == 0);
     }
 #endif
 
     /* Calculate odd multiples of A and A*lambda.
      * All multiples are brought to the same Z 'denominator', which is stored
-     * in global_z. Due to secp384k1' isomorphism we can do all operations pretending
+     * in global_z. Due to secp512k1' isomorphism we can do all operations pretending
      * that the Z coordinate was 1, use affine addition formulae, and correct
      * the Z coordinate of the result once at the end.
      */
-    secp384k1_gej_set_ge(r, a);
-    secp384k1_ecmult_const_odd_multiples_table_globalz(pre_a, &global_z, r);
+    secp512k1_gej_set_ge(r, a);
+    secp512k1_ecmult_const_odd_multiples_table_globalz(pre_a, &global_z, r);
     for (i = 0; i < ECMULT_CONST_TABLE_SIZE; i++) {
-        secp384k1_ge_mul_lambda(&pre_a_lam[i], &pre_a[i]);
+        secp512k1_ge_mul_lambda(&pre_a_lam[i], &pre_a[i]);
     }
 
     /* Next, we compute r = C_l(v1, A) + C_l(v2, lambda*A).
@@ -247,40 +247,40 @@ static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, 
      */
     for (group = ECMULT_CONST_GROUPS - 1; group >= 0; --group) {
         /* Using the _var get_bits function is ok here, since it's only variable in offset and count, not in the scalar. */
-        unsigned int bits1 = secp384k1_scalar_get_bits_var(&v1, group * ECMULT_CONST_GROUP_SIZE, ECMULT_CONST_GROUP_SIZE);
-        unsigned int bits2 = secp384k1_scalar_get_bits_var(&v2, group * ECMULT_CONST_GROUP_SIZE, ECMULT_CONST_GROUP_SIZE);
-        secp384k1_ge t;
+        unsigned int bits1 = secp512k1_scalar_get_bits_var(&v1, group * ECMULT_CONST_GROUP_SIZE, ECMULT_CONST_GROUP_SIZE);
+        unsigned int bits2 = secp512k1_scalar_get_bits_var(&v2, group * ECMULT_CONST_GROUP_SIZE, ECMULT_CONST_GROUP_SIZE);
+        secp512k1_ge t;
         int j;
 
         ECMULT_CONST_TABLE_GET_GE(&t, pre_a, bits1);
         if (group == ECMULT_CONST_GROUPS - 1) {
             /* Directly set r in the first iteration. */
-            secp384k1_gej_set_ge(r, &t);
+            secp512k1_gej_set_ge(r, &t);
         } else {
             /* Shift the result so far up. */
             for (j = 0; j < ECMULT_CONST_GROUP_SIZE; ++j) {
-                secp384k1_gej_double(r, r);
+                secp512k1_gej_double(r, r);
             }
-            secp384k1_gej_add_ge(r, r, &t);
+            secp512k1_gej_add_ge(r, r, &t);
         }
         ECMULT_CONST_TABLE_GET_GE(&t, pre_a_lam, bits2);
-        secp384k1_gej_add_ge(r, r, &t);
+        secp512k1_gej_add_ge(r, r, &t);
     }
 
-    /* Map the result back to the secp384k1 curve from the isomorphic curve. */
-    secp384k1_fe_mul(&r->z, &r->z, &global_z);
+    /* Map the result back to the secp512k1 curve from the isomorphic curve. */
+    secp512k1_fe_mul(&r->z, &r->z, &global_z);
 }
 
-SECP384K1_INLINE static void secp384k1_ecmult_const_ge(secp384k1_ge *r, const secp384k1_ge *a, const secp384k1_scalar *q) {
-    secp384k1_gej rj;
-    secp384k1_ecmult_const_gej(&rj, a, q);
-    secp384k1_ge_set_gej(r, &rj);
+SECP512K1_INLINE static void secp512k1_ecmult_const_ge(secp512k1_ge *r, const secp512k1_ge *a, const secp512k1_scalar *q) {
+    secp512k1_gej rj;
+    secp512k1_ecmult_const_gej(&rj, a, q);
+    secp512k1_ge_set_gej(r, &rj);
     /* Jacobian coordinates resulting from our multiplication algorithm could potentially leak
      * information about the secret input scalar, so clear the memory out to be on the safe side. */
-    secp384k1_gej_clear(&rj);
+    secp512k1_gej_clear(&rj);
 }
 
-static int secp384k1_ecmult_const_xonly(secp384k1_fe* r, const secp384k1_fe *n, const secp384k1_fe *d, const secp384k1_scalar *q, int known_on_curve) {
+static int secp512k1_ecmult_const_xonly(secp512k1_fe* r, const secp512k1_fe *n, const secp512k1_fe *d, const secp512k1_scalar *q, int known_on_curve) {
 
     /* This algorithm is a generalization of Peter Dettman's technique for
      * avoiding the square root in a random-basepoint x-only multiplication
@@ -290,23 +290,23 @@ static int secp384k1_ecmult_const_xonly(secp384k1_fe* r, const secp384k1_fe *n, 
      *
      * === Background: the effective affine technique ===
      *
-     * Let phi_u be the isomorphism that maps (x, y) on secp384k1 curve y^2 = x^3 + 7 to
+     * Let phi_u be the isomorphism that maps (x, y) on secp512k1 curve y^2 = x^3 + 7 to
      * x' = u^2*x, y' = u^3*y on curve y'^2 = x'^3 + u^6*7. This new curve has the same order as
      * the original (it is isomorphic), but moreover, has the same addition/doubling formulas, as
      * the curve b=7 coefficient does not appear in those formulas (or at least does not appear in
      * the formulas implemented in this codebase, both affine and Jacobian). See also Example 9.5.2
      * in https://www.math.auckland.ac.nz/~sgal018/crypto-book/ch9.pdf.
      *
-     * This means any linear combination of secp384k1 points can be computed by applying phi_u
+     * This means any linear combination of secp512k1 points can be computed by applying phi_u
      * (with non-zero u) on all input points (including the generator, if used), computing the
      * linear combination on the isomorphic curve (using the same group laws), and then applying
-     * phi_u^{-1} to get back to secp384k1.
+     * phi_u^{-1} to get back to secp512k1.
      *
      * Switching to Jacobian coordinates, note that phi_u applied to (X, Y, Z) is simply
      * (X, Y, Z/u). Thus, if we want to compute (X1, Y1, Z) + (X2, Y2, Z), with identical Z
      * coordinates, we can use phi_Z to transform it to (X1, Y1, 1) + (X2, Y2, 1) on an isomorphic
      * curve where the affine addition formula can be used instead.
-     * If (X3, Y3, Z3) = (X1, Y1) + (X2, Y2) on that curve, then our answer on secp384k1 is
+     * If (X3, Y3, Z3) = (X1, Y1) + (X2, Y2) on that curve, then our answer on secp512k1 is
      * (X3, Y3, Z3*Z).
      *
      * This is the effective affine technique: if we have a linear combination of group elements
@@ -345,28 +345,28 @@ static int secp384k1_ecmult_const_xonly(secp384k1_fe* r, const secp384k1_fe *n, 
      * Now switch to the effective affine curve using phi_v, where the input point has coordinates
      * (n*g, g^2). Compute (X, Y, Z) = q * (n*g, g^2) there.
      *
-     * Back on secp384k1, that means q * (n*g, g^2, v) = (X, Y, v*Z). This last point has affine X
+     * Back on secp512k1, that means q * (n*g, g^2, v) = (X, Y, v*Z). This last point has affine X
      * coordinate X / (v^2*Z^2) = X / (d*g*Z^2). Determining the affine Y coordinate would involve
      * a square root, but as long as we only care about the resulting X coordinate, no square root
      * is needed anywhere in this computation.
      */
 
-    secp384k1_fe g, i;
-    secp384k1_ge p;
-    secp384k1_gej rj;
+    secp512k1_fe g, i;
+    secp512k1_ge p;
+    secp512k1_gej rj;
 
     /* Compute g = (n^3 + B*d^3). */
-    secp384k1_fe_sqr(&g, n);
-    secp384k1_fe_mul(&g, &g, n);
+    secp512k1_fe_sqr(&g, n);
+    secp512k1_fe_mul(&g, &g, n);
     if (d) {
-        secp384k1_fe b;
-        VERIFY_CHECK(!secp384k1_fe_normalizes_to_zero(d));
-        secp384k1_fe_sqr(&b, d);
-        secp384k1_fe_mul(&b, &b, d);
-        VERIFY_CHECK(SECP384K1_B <= 32);
-        secp384k1_fe_mul_int(&b, SECP384K1_B);
-        secp384k1_fe_normalize_weak(&b);
-        secp384k1_fe_add(&g, &b);
+        secp512k1_fe b;
+        VERIFY_CHECK(!secp512k1_fe_normalizes_to_zero(d));
+        secp512k1_fe_sqr(&b, d);
+        secp512k1_fe_mul(&b, &b, d);
+        VERIFY_CHECK(SECP512K1_B <= 32);
+        secp512k1_fe_mul_int(&b, SECP512K1_B);
+        secp512k1_fe_normalize_weak(&b);
+        secp512k1_fe_add(&g, &b);
         if (!known_on_curve) {
             /* We need to determine whether (n/d)^3 + 7 is square.
              *
@@ -375,48 +375,48 @@ static int secp384k1_ecmult_const_xonly(secp384k1_fe* r, const secp384k1_fe *n, 
              * <=> is_square((n^3 + 7*d^3) * d)
              * <=> is_square(g * d)
              */
-            secp384k1_fe c;
-            secp384k1_fe_mul(&c, &g, d);
-            if (!secp384k1_fe_is_square_var(&c)) return 0;
+            secp512k1_fe c;
+            secp512k1_fe_mul(&c, &g, d);
+            if (!secp512k1_fe_is_square_var(&c)) return 0;
         }
     } else {
-        secp384k1_fe_add_int(&g, SECP384K1_B);
+        secp512k1_fe_add_int(&g, SECP512K1_B);
         if (!known_on_curve) {
             /* g at this point equals x^3 + 7. Test if it is square. */
-            if (!secp384k1_fe_is_square_var(&g)) return 0;
+            if (!secp512k1_fe_is_square_var(&g)) return 0;
         }
     }
 
-    SECP384K1_FE_VERIFY_MAGNITUDE(&g, 2);
+    SECP512K1_FE_VERIFY_MAGNITUDE(&g, 2);
 
     /* Compute base point P = (n*g, g^2), the effective affine version of
      * (n*g, g^2, v), which has corresponding affine X coordinate n/d. */
     {
-        secp384k1_fe x, y;
-        secp384k1_fe_mul(&x, &g, n);
-        secp384k1_fe_sqr(&y, &g);
-        secp384k1_ge_set_xy(&p, &x, &y);
+        secp512k1_fe x, y;
+        secp512k1_fe_mul(&x, &g, n);
+        secp512k1_fe_sqr(&y, &g);
+        secp512k1_ge_set_xy(&p, &x, &y);
     }
 
     /* Perform x-only EC multiplication of P with q. */
-    VERIFY_CHECK(!secp384k1_scalar_is_zero(q));
-    secp384k1_ecmult_const_gej(&rj, &p, q);
-    VERIFY_CHECK(!secp384k1_gej_is_infinity(&rj));
+    VERIFY_CHECK(!secp512k1_scalar_is_zero(q));
+    secp512k1_ecmult_const_gej(&rj, &p, q);
+    VERIFY_CHECK(!secp512k1_gej_is_infinity(&rj));
 
     /* The resulting (X, Y, Z) point on the effective-affine isomorphic curve corresponds to
-     * (X, Y, Z*v) on the secp384k1 curve. The affine version of that has X coordinate
+     * (X, Y, Z*v) on the secp512k1 curve. The affine version of that has X coordinate
      * (X / (Z^2*d*g)). */
-    secp384k1_fe_sqr(&i, &rj.z);
-    secp384k1_fe_mul(&i, &i, &g);
-    if (d) secp384k1_fe_mul(&i, &i, d);
-    secp384k1_fe_inv(&i, &i);
-    secp384k1_fe_mul(r, &rj.x, &i);
+    secp512k1_fe_sqr(&i, &rj.z);
+    secp512k1_fe_mul(&i, &i, &g);
+    if (d) secp512k1_fe_mul(&i, &i, d);
+    secp512k1_fe_inv(&i, &i);
+    secp512k1_fe_mul(r, &rj.x, &i);
 
     /* Clear local variables computed from secret scalar q */
-    secp384k1_gej_clear(&rj);
-    secp384k1_fe_clear(&i);
+    secp512k1_gej_clear(&rj);
+    secp512k1_fe_clear(&i);
 
     return 1;
 }
 
-#endif /* SECP384K1_ECMULT_CONST_IMPL_H */
+#endif /* SECP512K1_ECMULT_CONST_IMPL_H */

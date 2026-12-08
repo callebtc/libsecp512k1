@@ -3,14 +3,14 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_ELLSWIFT_BENCH_H
-#define SECP384K1_MODULE_ELLSWIFT_BENCH_H
+#ifndef SECP512K1_MODULE_ELLSWIFT_BENCH_H
+#define SECP512K1_MODULE_ELLSWIFT_BENCH_H
 
-#include "../../../include/secp384k1_ellswift.h"
+#include "../../../include/secp512k1_ellswift.h"
 
 typedef struct {
-    secp384k1_context *ctx;
-    secp384k1_pubkey point[256];
+    secp512k1_context *ctx;
+    secp512k1_pubkey point[256];
     unsigned char rnd96[96];
 } bench_ellswift_data;
 
@@ -34,12 +34,12 @@ static void bench_ellswift_setup(void *arg) {
     memcpy(data->rnd96, init, 96);
     for (i = 0; i < 256; ++i) {
         int j;
-        CHECK(secp384k1_ellswift_decode(data->ctx, &data->point[i], data->rnd96));
+        CHECK(secp512k1_ellswift_decode(data->ctx, &data->point[i], data->rnd96));
         for (j = 0; j < 96; ++j) {
             data->rnd96[j] += 1;
         }
     }
-    CHECK(secp384k1_ellswift_encode(data->ctx, data->rnd96, &data->point[255], init + 24));
+    CHECK(secp512k1_ellswift_encode(data->ctx, data->rnd96, &data->point[255], init + 24));
 }
 
 static void bench_ellswift_encode(void *arg, int iters) {
@@ -47,7 +47,7 @@ static void bench_ellswift_encode(void *arg, int iters) {
     bench_ellswift_data *data = (bench_ellswift_data*)arg;
 
     for (i = 0; i < iters; i++) {
-        CHECK(secp384k1_ellswift_encode(data->ctx, data->rnd96, &data->point[i & 255], data->rnd96 + 24));
+        CHECK(secp512k1_ellswift_encode(data->ctx, data->rnd96, &data->point[i & 255], data->rnd96 + 24));
     }
 }
 
@@ -57,21 +57,21 @@ static void bench_ellswift_create(void *arg, int iters) {
 
     for (i = 0; i < iters; i++) {
         unsigned char buf[96];
-        CHECK(secp384k1_ellswift_create(data->ctx, buf, data->rnd96, data->rnd96 + 48));
+        CHECK(secp512k1_ellswift_create(data->ctx, buf, data->rnd96, data->rnd96 + 48));
         memcpy(data->rnd96, buf, 96);
     }
 }
 
 static void bench_ellswift_decode(void *arg, int iters) {
     int i;
-    secp384k1_pubkey out;
+    secp512k1_pubkey out;
     size_t len;
     bench_ellswift_data *data = (bench_ellswift_data*)arg;
 
     for (i = 0; i < iters; i++) {
-        CHECK(secp384k1_ellswift_decode(data->ctx, &out, data->rnd96) == 1);
+        CHECK(secp512k1_ellswift_decode(data->ctx, &out, data->rnd96) == 1);
         len = 49;
-        CHECK(secp384k1_ec_pubkey_serialize(data->ctx, data->rnd96 + (i % 48), &len, &out, SECP384K1_EC_COMPRESSED));
+        CHECK(secp512k1_ec_pubkey_serialize(data->ctx, data->rnd96 + (i % 48), &len, &out, SECP512K1_EC_COMPRESSED));
     }
 }
 
@@ -81,13 +81,13 @@ static void bench_ellswift_xdh(void *arg, int iters) {
 
     for (i = 0; i < iters; i++) {
         int party = i & 1;
-        CHECK(secp384k1_ellswift_xdh(data->ctx,
+        CHECK(secp512k1_ellswift_xdh(data->ctx,
                                      data->rnd96 + (i % 49),
                                      data->rnd96,
                                      data->rnd96,
                                      data->rnd96 + ((i + 24) % 49),
                                      party,
-                                     secp384k1_ellswift_xdh_hash_function_bip324,
+                                     secp512k1_ellswift_xdh_hash_function_bip324,
                                      NULL) == 1);
     }
 }
@@ -97,14 +97,14 @@ void run_ellswift_bench(int iters, int argc, char **argv) {
     int d = argc == 1;
 
     /* create a context with signing capabilities */
-    data.ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
 
     if (d || have_flag(argc, argv, "ellswift") || have_flag(argc, argv, "encode") || have_flag(argc, argv, "ellswift_encode")) run_benchmark("ellswift_encode", bench_ellswift_encode, bench_ellswift_setup, NULL, &data, 10, iters);
     if (d || have_flag(argc, argv, "ellswift") || have_flag(argc, argv, "decode") || have_flag(argc, argv, "ellswift_decode")) run_benchmark("ellswift_decode", bench_ellswift_decode, bench_ellswift_setup, NULL, &data, 10, iters);
     if (d || have_flag(argc, argv, "ellswift") || have_flag(argc, argv, "keygen") || have_flag(argc, argv, "ellswift_keygen")) run_benchmark("ellswift_keygen", bench_ellswift_create, bench_ellswift_setup, NULL, &data, 10, iters);
     if (d || have_flag(argc, argv, "ellswift") || have_flag(argc, argv, "ecdh") || have_flag(argc, argv, "ellswift_ecdh")) run_benchmark("ellswift_ecdh", bench_ellswift_xdh, bench_ellswift_setup, NULL, &data, 10, iters);
 
-    secp384k1_context_destroy(data.ctx);
+    secp512k1_context_destroy(data.ctx);
 }
 
 #endif

@@ -18,10 +18,10 @@
 #if defined(VERIFY) && defined(COVERAGE)
     #pragma message("Defining VERIFY for tests being built for coverage analysis support is meaningless.")
 #endif
-#include "secp384k1.c"
+#include "secp512k1.c"
 
-#include "../include/secp384k1.h"
-#include "../include/secp384k1_preallocated.h"
+#include "../include/secp512k1.h"
+#include "../include/secp512k1_preallocated.h"
 #include "testrand_impl.h"
 #include "checkmem.h"
 #include "testutil.h"
@@ -33,7 +33,7 @@
 #include "../contrib/lax_der_privatekey_parsing.c"
 
 #include "modinv32_impl.h"
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
 #include "modinv64_impl.h"
 #include "int128_impl.h"
 #endif
@@ -45,8 +45,8 @@
 
 #define CONDITIONAL_TEST(cnt, nam) if (COUNT < (cnt)) { printf("Skipping %s (iteration count too low)\n", nam); } else
 
-static secp384k1_context *CTX = NULL;
-static secp384k1_context *STATIC_CTX = NULL;
+static secp512k1_context *CTX = NULL;
+static secp512k1_context *STATIC_CTX = NULL;
 
 static int all_bytes_equal(const void* s, unsigned char value, size_t n) {
     const unsigned char *p = s;
@@ -62,7 +62,7 @@ static int all_bytes_equal(const void* s, unsigned char value, size_t n) {
 
 #define CHECK_COUNTING_CALLBACK_VOID(ctx, expr_or_stmt, callback, callback_setter) do { \
     int32_t _calls_to_callback = 0; \
-    secp384k1_callback _saved_callback = ctx->callback; \
+    secp512k1_callback _saved_callback = ctx->callback; \
     callback_setter(ctx, counting_callback_fn, &_calls_to_callback); \
     { expr_or_stmt; } \
     ctx->callback = _saved_callback; \
@@ -73,9 +73,9 @@ static int all_bytes_equal(const void* s, unsigned char value, size_t n) {
  *
  * Useful for checking functions that return void (e.g., API functions that use ARG_CHECK_VOID) */
 #define CHECK_ERROR_VOID(ctx, expr_or_stmt) \
-    CHECK_COUNTING_CALLBACK_VOID(ctx, expr_or_stmt, error_callback, secp384k1_context_set_error_callback)
+    CHECK_COUNTING_CALLBACK_VOID(ctx, expr_or_stmt, error_callback, secp512k1_context_set_error_callback)
 #define CHECK_ILLEGAL_VOID(ctx, expr_or_stmt) \
-    CHECK_COUNTING_CALLBACK_VOID(ctx, expr_or_stmt, illegal_callback, secp384k1_context_set_illegal_callback)
+    CHECK_COUNTING_CALLBACK_VOID(ctx, expr_or_stmt, illegal_callback, secp512k1_context_set_illegal_callback)
 
 /* CHECK that
  *  - expr calls the illegal callback of ctx exactly once and,
@@ -98,8 +98,8 @@ static void run_xoshiro256pp_tests(void) {
     {
         size_t i;
         /* Sanity check that we run before the actual seeding. */
-        for (i = 0; i < ARRAY_SIZE(secp384k1_test_state); i++) {
-            CHECK(secp384k1_test_state[i] == 0);
+        for (i = 0; i < ARRAY_SIZE(secp512k1_test_state); i++) {
+            CHECK(secp512k1_test_state[i] == 0);
         }
     }
     {
@@ -129,17 +129,17 @@ static void run_xoshiro256pp_tests(void) {
 
 static void run_selftest_tests(void) {
     /* Test public API */
-    secp384k1_selftest();
+    secp512k1_selftest();
 }
 
-static int ecmult_gen_context_eq(const secp384k1_ecmult_gen_context *a, const secp384k1_ecmult_gen_context *b) {
+static int ecmult_gen_context_eq(const secp512k1_ecmult_gen_context *a, const secp512k1_ecmult_gen_context *b) {
     return a->built == b->built
-            && secp384k1_scalar_eq(&a->scalar_offset, &b->scalar_offset)
-            && secp384k1_ge_eq_var(&a->ge_offset, &b->ge_offset)
-            && secp384k1_fe_equal(&a->proj_blind, &b->proj_blind);
+            && secp512k1_scalar_eq(&a->scalar_offset, &b->scalar_offset)
+            && secp512k1_ge_eq_var(&a->ge_offset, &b->ge_offset)
+            && secp512k1_fe_equal(&a->proj_blind, &b->proj_blind);
 }
 
-static int context_eq(const secp384k1_context *a, const secp384k1_context *b) {
+static int context_eq(const secp512k1_context *a, const secp512k1_context *b) {
     return a->declassify == b->declassify
             && ecmult_gen_context_eq(&a->ecmult_gen_ctx, &b->ecmult_gen_ctx)
             && a->hash_ctx.fn_sha512_compression == b->hash_ctx.fn_sha512_compression
@@ -152,25 +152,25 @@ static int context_eq(const secp384k1_context *a, const secp384k1_context *b) {
 static void run_deprecated_context_flags_test(void) {
     /* Check that a context created with any of the flags in the flags array is
      * identical to the NONE context. */
-    unsigned int flags[] = { SECP384K1_CONTEXT_SIGN,
-                             SECP384K1_CONTEXT_VERIFY,
-                             SECP384K1_CONTEXT_SIGN | SECP384K1_CONTEXT_VERIFY };
-    secp384k1_context *none_ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    unsigned int flags[] = { SECP512K1_CONTEXT_SIGN,
+                             SECP512K1_CONTEXT_VERIFY,
+                             SECP512K1_CONTEXT_SIGN | SECP512K1_CONTEXT_VERIFY };
+    secp512k1_context *none_ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     int i;
     for (i = 0; i < (int)(ARRAY_SIZE(flags)); i++) {
-        secp384k1_context *tmp_ctx;
-        CHECK(secp384k1_context_preallocated_size(SECP384K1_CONTEXT_NONE) == secp384k1_context_preallocated_size(flags[i]));
-        tmp_ctx = secp384k1_context_create(flags[i]);
+        secp512k1_context *tmp_ctx;
+        CHECK(secp512k1_context_preallocated_size(SECP512K1_CONTEXT_NONE) == secp512k1_context_preallocated_size(flags[i]));
+        tmp_ctx = secp512k1_context_create(flags[i]);
         CHECK(context_eq(none_ctx, tmp_ctx));
-        secp384k1_context_destroy(tmp_ctx);
+        secp512k1_context_destroy(tmp_ctx);
     }
-    secp384k1_context_destroy(none_ctx);
+    secp512k1_context_destroy(none_ctx);
 }
 
 static void run_ec_illegal_argument_tests(void) {
-    secp384k1_pubkey pubkey;
-    secp384k1_pubkey zero_pubkey;
-    secp384k1_ecdsa_signature sig;
+    secp512k1_pubkey pubkey;
+    secp512k1_pubkey zero_pubkey;
+    secp512k1_ecdsa_signature sig;
     unsigned char ctmp[64];
 
     /* Setup */
@@ -178,60 +178,60 @@ static void run_ec_illegal_argument_tests(void) {
     memset(&zero_pubkey, 0, sizeof(zero_pubkey));
 
     /* Verify context-type checking illegal-argument errors. */
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_ec_pubkey_create(STATIC_CTX, &pubkey, ctmp));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_ecdsa_sign(STATIC_CTX, &sig, ctmp, ctmp, NULL, NULL));
-    SECP384K1_CHECKMEM_UNDEFINE(&sig, sizeof(sig));
-    CHECK(secp384k1_ecdsa_sign(CTX, &sig, ctmp, ctmp, NULL, NULL) == 1);
-    SECP384K1_CHECKMEM_CHECK(&sig, sizeof(sig));
-    CHECK(secp384k1_ecdsa_verify(CTX, &sig, ctmp, &pubkey) == 1);
-    CHECK(secp384k1_ecdsa_verify(STATIC_CTX, &sig, ctmp, &pubkey) == 1);
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp) == 1);
-    CHECK(secp384k1_ec_pubkey_tweak_add(STATIC_CTX, &pubkey, ctmp) == 1);
-    CHECK(secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey, ctmp) == 1);
-    CHECK(secp384k1_ec_pubkey_negate(STATIC_CTX, &pubkey) == 1);
-    CHECK(secp384k1_ec_pubkey_negate(CTX, &pubkey) == 1);
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_ec_pubkey_negate(STATIC_CTX, &zero_pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_negate(CTX, NULL));
-    CHECK(secp384k1_ec_pubkey_tweak_mul(STATIC_CTX, &pubkey, ctmp) == 1);
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_ec_pubkey_create(STATIC_CTX, &pubkey, ctmp));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_ecdsa_sign(STATIC_CTX, &sig, ctmp, ctmp, NULL, NULL));
+    SECP512K1_CHECKMEM_UNDEFINE(&sig, sizeof(sig));
+    CHECK(secp512k1_ecdsa_sign(CTX, &sig, ctmp, ctmp, NULL, NULL) == 1);
+    SECP512K1_CHECKMEM_CHECK(&sig, sizeof(sig));
+    CHECK(secp512k1_ecdsa_verify(CTX, &sig, ctmp, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(STATIC_CTX, &sig, ctmp, &pubkey) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_add(STATIC_CTX, &pubkey, ctmp) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey, ctmp) == 1);
+    CHECK(secp512k1_ec_pubkey_negate(STATIC_CTX, &pubkey) == 1);
+    CHECK(secp512k1_ec_pubkey_negate(CTX, &pubkey) == 1);
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_ec_pubkey_negate(STATIC_CTX, &zero_pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_negate(CTX, NULL));
+    CHECK(secp512k1_ec_pubkey_tweak_mul(STATIC_CTX, &pubkey, ctmp) == 1);
 }
 
 static void run_static_context_tests(int use_prealloc) {
     {
         unsigned char seed[64] = {0x17};
 
-        /* Randomizing secp384k1_context_static is not supported. */
-        CHECK_ILLEGAL(STATIC_CTX, secp384k1_context_randomize(STATIC_CTX, seed));
-        CHECK_ILLEGAL(STATIC_CTX, secp384k1_context_randomize(STATIC_CTX, NULL));
+        /* Randomizing secp512k1_context_static is not supported. */
+        CHECK_ILLEGAL(STATIC_CTX, secp512k1_context_randomize(STATIC_CTX, seed));
+        CHECK_ILLEGAL(STATIC_CTX, secp512k1_context_randomize(STATIC_CTX, NULL));
 
-        /* Destroying or cloning secp384k1_context_static is not supported. */
+        /* Destroying or cloning secp512k1_context_static is not supported. */
         if (use_prealloc) {
-            CHECK_ILLEGAL(STATIC_CTX, secp384k1_context_preallocated_clone_size(STATIC_CTX));
+            CHECK_ILLEGAL(STATIC_CTX, secp512k1_context_preallocated_clone_size(STATIC_CTX));
             {
-                secp384k1_context *my_static_ctx = malloc(sizeof(*STATIC_CTX));
+                secp512k1_context *my_static_ctx = malloc(sizeof(*STATIC_CTX));
                 CHECK(my_static_ctx != NULL);
                 memset(my_static_ctx, 0x2a, sizeof(*my_static_ctx));
-                CHECK_ILLEGAL(STATIC_CTX, secp384k1_context_preallocated_clone(STATIC_CTX, my_static_ctx));
+                CHECK_ILLEGAL(STATIC_CTX, secp512k1_context_preallocated_clone(STATIC_CTX, my_static_ctx));
                 CHECK(all_bytes_equal(my_static_ctx, 0x2a, sizeof(*my_static_ctx)));
                 free(my_static_ctx);
             }
-            CHECK_ILLEGAL_VOID(STATIC_CTX, secp384k1_context_preallocated_destroy(STATIC_CTX));
+            CHECK_ILLEGAL_VOID(STATIC_CTX, secp512k1_context_preallocated_destroy(STATIC_CTX));
         } else {
-            CHECK_ILLEGAL(STATIC_CTX, secp384k1_context_clone(STATIC_CTX));
-            CHECK_ILLEGAL_VOID(STATIC_CTX, secp384k1_context_destroy(STATIC_CTX));
+            CHECK_ILLEGAL(STATIC_CTX, secp512k1_context_clone(STATIC_CTX));
+            CHECK_ILLEGAL_VOID(STATIC_CTX, secp512k1_context_destroy(STATIC_CTX));
         }
     }
 
     {
         /* Verify that setting and resetting illegal callback works */
         int32_t dummy = 0;
-        secp384k1_context_set_illegal_callback(STATIC_CTX, counting_callback_fn, &dummy);
+        secp512k1_context_set_illegal_callback(STATIC_CTX, counting_callback_fn, &dummy);
         CHECK(STATIC_CTX->illegal_callback.fn == counting_callback_fn);
         CHECK(STATIC_CTX->illegal_callback.data == &dummy);
-        secp384k1_context_set_illegal_callback(STATIC_CTX, NULL, NULL);
-        CHECK(STATIC_CTX->illegal_callback.fn == secp384k1_default_illegal_callback_fn);
+        secp512k1_context_set_illegal_callback(STATIC_CTX, NULL, NULL);
+        CHECK(STATIC_CTX->illegal_callback.fn == secp512k1_default_illegal_callback_fn);
         CHECK(STATIC_CTX->illegal_callback.data == NULL);
     }
 }
@@ -244,122 +244,122 @@ static void run_all_static_context_tests(void)
 
 static void run_proper_context_tests(int use_prealloc) {
     int32_t dummy = 0;
-    secp384k1_context *my_ctx, *my_ctx_fresh;
+    secp512k1_context *my_ctx, *my_ctx_fresh;
     void *my_ctx_prealloc = NULL;
     unsigned char seed[64] = {0x17};
 
-    secp384k1_ge pub;
-    secp384k1_scalar msg, key, nonce;
-    secp384k1_scalar sigr, sigs;
+    secp512k1_ge pub;
+    secp512k1_scalar msg, key, nonce;
+    secp512k1_scalar sigr, sigs;
 
     /* Fresh reference context for comparison */
-    my_ctx_fresh = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    my_ctx_fresh = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
 
     if (use_prealloc) {
-        my_ctx_prealloc = malloc(secp384k1_context_preallocated_size(SECP384K1_CONTEXT_NONE));
+        my_ctx_prealloc = malloc(secp512k1_context_preallocated_size(SECP512K1_CONTEXT_NONE));
         CHECK(my_ctx_prealloc != NULL);
-        my_ctx = secp384k1_context_preallocated_create(my_ctx_prealloc, SECP384K1_CONTEXT_NONE);
+        my_ctx = secp512k1_context_preallocated_create(my_ctx_prealloc, SECP512K1_CONTEXT_NONE);
     } else {
-        my_ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+        my_ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     }
 
     /* Randomize and reset randomization */
     CHECK(context_eq(my_ctx, my_ctx_fresh));
-    CHECK(secp384k1_context_randomize(my_ctx, seed) == 1);
+    CHECK(secp512k1_context_randomize(my_ctx, seed) == 1);
     CHECK(!context_eq(my_ctx, my_ctx_fresh));
-    CHECK(secp384k1_context_randomize(my_ctx, NULL) == 1);
+    CHECK(secp512k1_context_randomize(my_ctx, NULL) == 1);
     CHECK(context_eq(my_ctx, my_ctx_fresh));
 
-    /* set error callback (to a function that still aborts in case malloc() fails in secp384k1_context_clone() below) */
-    secp384k1_context_set_error_callback(my_ctx, secp384k1_default_illegal_callback_fn, NULL);
-    CHECK(my_ctx->error_callback.fn != secp384k1_default_error_callback_fn);
-    CHECK(my_ctx->error_callback.fn == secp384k1_default_illegal_callback_fn);
+    /* set error callback (to a function that still aborts in case malloc() fails in secp512k1_context_clone() below) */
+    secp512k1_context_set_error_callback(my_ctx, secp512k1_default_illegal_callback_fn, NULL);
+    CHECK(my_ctx->error_callback.fn != secp512k1_default_error_callback_fn);
+    CHECK(my_ctx->error_callback.fn == secp512k1_default_illegal_callback_fn);
 
     /* check if sizes for cloning are consistent */
-    CHECK(secp384k1_context_preallocated_clone_size(my_ctx) == secp384k1_context_preallocated_size(SECP384K1_CONTEXT_NONE));
+    CHECK(secp512k1_context_preallocated_clone_size(my_ctx) == secp512k1_context_preallocated_size(SECP512K1_CONTEXT_NONE));
 
     /*** clone and destroy all of them to make sure cloning was complete ***/
     {
-        secp384k1_context *ctx_tmp;
+        secp512k1_context *ctx_tmp;
 
         if (use_prealloc) {
             /* clone into a non-preallocated context and then again into a new preallocated one. */
             ctx_tmp = my_ctx;
-            my_ctx = secp384k1_context_clone(my_ctx);
+            my_ctx = secp512k1_context_clone(my_ctx);
             CHECK(context_eq(ctx_tmp, my_ctx));
-            secp384k1_context_preallocated_destroy(ctx_tmp);
+            secp512k1_context_preallocated_destroy(ctx_tmp);
 
             free(my_ctx_prealloc);
-            my_ctx_prealloc = malloc(secp384k1_context_preallocated_size(SECP384K1_CONTEXT_NONE));
+            my_ctx_prealloc = malloc(secp512k1_context_preallocated_size(SECP512K1_CONTEXT_NONE));
             CHECK(my_ctx_prealloc != NULL);
             ctx_tmp = my_ctx;
-            my_ctx = secp384k1_context_preallocated_clone(my_ctx, my_ctx_prealloc);
+            my_ctx = secp512k1_context_preallocated_clone(my_ctx, my_ctx_prealloc);
             CHECK(context_eq(ctx_tmp, my_ctx));
-            secp384k1_context_destroy(ctx_tmp);
+            secp512k1_context_destroy(ctx_tmp);
         } else {
             /* clone into a preallocated context and then again into a new non-preallocated one. */
             void *prealloc_tmp;
 
-            prealloc_tmp = malloc(secp384k1_context_preallocated_size(SECP384K1_CONTEXT_NONE));
+            prealloc_tmp = malloc(secp512k1_context_preallocated_size(SECP512K1_CONTEXT_NONE));
             CHECK(prealloc_tmp != NULL);
             ctx_tmp = my_ctx;
-            my_ctx = secp384k1_context_preallocated_clone(my_ctx, prealloc_tmp);
+            my_ctx = secp512k1_context_preallocated_clone(my_ctx, prealloc_tmp);
             CHECK(context_eq(ctx_tmp, my_ctx));
-            secp384k1_context_destroy(ctx_tmp);
+            secp512k1_context_destroy(ctx_tmp);
 
             ctx_tmp = my_ctx;
-            my_ctx = secp384k1_context_clone(my_ctx);
+            my_ctx = secp512k1_context_clone(my_ctx);
             CHECK(context_eq(ctx_tmp, my_ctx));
-            secp384k1_context_preallocated_destroy(ctx_tmp);
+            secp512k1_context_preallocated_destroy(ctx_tmp);
             free(prealloc_tmp);
         }
     }
 
     /* Verify that the error callback makes it across the clone. */
-    CHECK(my_ctx->error_callback.fn != secp384k1_default_error_callback_fn);
-    CHECK(my_ctx->error_callback.fn == secp384k1_default_illegal_callback_fn);
+    CHECK(my_ctx->error_callback.fn != secp512k1_default_error_callback_fn);
+    CHECK(my_ctx->error_callback.fn == secp512k1_default_illegal_callback_fn);
     /* And that it resets back to default. */
-    secp384k1_context_set_error_callback(my_ctx, NULL, NULL);
-    CHECK(my_ctx->error_callback.fn == secp384k1_default_error_callback_fn);
+    secp512k1_context_set_error_callback(my_ctx, NULL, NULL);
+    CHECK(my_ctx->error_callback.fn == secp512k1_default_error_callback_fn);
     CHECK(context_eq(my_ctx, my_ctx_fresh));
 
     /* Verify that setting and resetting illegal callback works */
-    secp384k1_context_set_illegal_callback(my_ctx, counting_callback_fn, &dummy);
+    secp512k1_context_set_illegal_callback(my_ctx, counting_callback_fn, &dummy);
     CHECK(my_ctx->illegal_callback.fn == counting_callback_fn);
     CHECK(my_ctx->illegal_callback.data == &dummy);
-    secp384k1_context_set_illegal_callback(my_ctx, NULL, NULL);
-    CHECK(my_ctx->illegal_callback.fn == secp384k1_default_illegal_callback_fn);
+    secp512k1_context_set_illegal_callback(my_ctx, NULL, NULL);
+    CHECK(my_ctx->illegal_callback.fn == secp512k1_default_illegal_callback_fn);
     CHECK(my_ctx->illegal_callback.data == NULL);
     CHECK(context_eq(my_ctx, my_ctx_fresh));
 
     /*** attempt to use them ***/
     testutil_random_scalar_order_test(&msg);
     testutil_random_scalar_order_test(&key);
-    secp384k1_ecmult_gen_ge(&my_ctx->ecmult_gen_ctx, &pub, &key);
+    secp512k1_ecmult_gen_ge(&my_ctx->ecmult_gen_ctx, &pub, &key);
 
     /* obtain a working nonce */
     do {
         testutil_random_scalar_order_test(&nonce);
-    } while(!secp384k1_ecdsa_sig_sign(&my_ctx->ecmult_gen_ctx, &sigr, &sigs, &key, &msg, &nonce, NULL));
+    } while(!secp512k1_ecdsa_sig_sign(&my_ctx->ecmult_gen_ctx, &sigr, &sigs, &key, &msg, &nonce, NULL));
 
     /* try signing */
-    CHECK(secp384k1_ecdsa_sig_sign(&my_ctx->ecmult_gen_ctx, &sigr, &sigs, &key, &msg, &nonce, NULL));
+    CHECK(secp512k1_ecdsa_sig_sign(&my_ctx->ecmult_gen_ctx, &sigr, &sigs, &key, &msg, &nonce, NULL));
 
     /* try verifying */
-    CHECK(secp384k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
+    CHECK(secp512k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
 
     /* cleanup */
     if (use_prealloc) {
-        secp384k1_context_preallocated_destroy(my_ctx);
+        secp512k1_context_preallocated_destroy(my_ctx);
         free(my_ctx_prealloc);
     } else {
-        secp384k1_context_destroy(my_ctx);
+        secp512k1_context_destroy(my_ctx);
     }
-    secp384k1_context_destroy(my_ctx_fresh);
+    secp512k1_context_destroy(my_ctx_fresh);
 
     /* Defined as no-op. */
-    secp384k1_context_destroy(NULL);
-    secp384k1_context_preallocated_destroy(NULL);
+    secp512k1_context_destroy(NULL);
+    secp512k1_context_preallocated_destroy(NULL);
 }
 
 static void run_all_proper_context_tests(void)
@@ -373,78 +373,78 @@ static void run_scratch_tests(void) {
 
     size_t checkpoint;
     size_t checkpoint_2;
-    secp384k1_scratch_space *scratch;
+    secp512k1_scratch_space *scratch;
 
     /* Test public API */
-    scratch = secp384k1_scratch_space_create(CTX, 1000);
+    scratch = secp512k1_scratch_space_create(CTX, 1000);
     CHECK(scratch != NULL);
 
     /* Test internal API */
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - (ALIGNMENT - 1));
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - (ALIGNMENT - 1));
     CHECK(scratch->alloc_size == 0);
     CHECK(scratch->alloc_size % ALIGNMENT == 0);
 
     /* Allocating 500 bytes succeeds */
-    checkpoint = secp384k1_scratch_checkpoint(&CTX->error_callback, scratch);
-    CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, 500) != NULL);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000 - adj_alloc);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - adj_alloc - (ALIGNMENT - 1));
+    checkpoint = secp512k1_scratch_checkpoint(&CTX->error_callback, scratch);
+    CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, 500) != NULL);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000 - adj_alloc);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - adj_alloc - (ALIGNMENT - 1));
     CHECK(scratch->alloc_size != 0);
     CHECK(scratch->alloc_size % ALIGNMENT == 0);
 
     /* Allocating another 501 bytes fails */
-    CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, 501) == NULL);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000 - adj_alloc);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - adj_alloc - (ALIGNMENT - 1));
+    CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, 501) == NULL);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000 - adj_alloc);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 1) == 1000 - adj_alloc - (ALIGNMENT - 1));
     CHECK(scratch->alloc_size != 0);
     CHECK(scratch->alloc_size % ALIGNMENT == 0);
 
     /* ...but it succeeds once we apply the checkpoint to undo it */
-    secp384k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
+    secp512k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
     CHECK(scratch->alloc_size == 0);
-    CHECK(secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000);
-    CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, 500) != NULL);
+    CHECK(secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 0) == 1000);
+    CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, 500) != NULL);
     CHECK(scratch->alloc_size != 0);
 
     /* try to apply a bad checkpoint */
-    checkpoint_2 = secp384k1_scratch_checkpoint(&CTX->error_callback, scratch);
-    secp384k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
-    CHECK_ERROR_VOID(CTX, secp384k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint_2)); /* checkpoint_2 is after checkpoint */
-    CHECK_ERROR_VOID(CTX, secp384k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, (size_t) -1)); /* this is just wildly invalid */
+    checkpoint_2 = secp512k1_scratch_checkpoint(&CTX->error_callback, scratch);
+    secp512k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
+    CHECK_ERROR_VOID(CTX, secp512k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint_2)); /* checkpoint_2 is after checkpoint */
+    CHECK_ERROR_VOID(CTX, secp512k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, (size_t) -1)); /* this is just wildly invalid */
 
     /* Test that large integers do not wrap around in a bad way */
     /* Try max allocation with a large number of objects. Only makes sense if
      * ALIGNMENT is greater than 1 because otherwise the objects take no extra
      * space. */
-    CHECK(ALIGNMENT <= 1 || !secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, (SIZE_MAX / (ALIGNMENT - 1)) + 1));
+    CHECK(ALIGNMENT <= 1 || !secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, (SIZE_MAX / (ALIGNMENT - 1)) + 1));
     /* Try allocating SIZE_MAX to test wrap around which only happens if
      * ALIGNMENT > 1, otherwise it returns NULL anyway because the scratch
      * space is too small. */
-    CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, SIZE_MAX) == NULL);
-    secp384k1_scratch_space_destroy(CTX, scratch);
+    CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, SIZE_MAX) == NULL);
+    secp512k1_scratch_space_destroy(CTX, scratch);
 
     /* Creating a scratch space whose size would wrap around when the aligned
      * header size is added to it fails, both for SIZE_MAX and for the smallest
      * size that still wraps. */
-    CHECK(secp384k1_scratch_space_create(CTX, SIZE_MAX) == NULL);
-    CHECK(secp384k1_scratch_space_create(CTX, SIZE_MAX - ROUND_TO_ALIGN(sizeof(secp384k1_scratch)) + 1) == NULL);
+    CHECK(secp512k1_scratch_space_create(CTX, SIZE_MAX) == NULL);
+    CHECK(secp512k1_scratch_space_create(CTX, SIZE_MAX - ROUND_TO_ALIGN(sizeof(secp512k1_scratch)) + 1) == NULL);
 
     /* cleanup */
-    secp384k1_scratch_space_destroy(CTX, NULL); /* no-op */
+    secp512k1_scratch_space_destroy(CTX, NULL); /* no-op */
 }
 
 /* try to use badly initialized scratch space */
 static void run_invalid_scratch_space_tests(void) {
-    secp384k1_scratch_space* scratch = checked_malloc(&CTX->error_callback, sizeof(*scratch));
+    secp512k1_scratch_space* scratch = checked_malloc(&CTX->error_callback, sizeof(*scratch));
     size_t magic_size = sizeof(scratch->magic);
     memset(scratch, 0, sizeof(*scratch));
     /* catch accesses beyond the magic */
-    SECP384K1_CHECKMEM_UNDEFINE((unsigned char*)scratch + magic_size, sizeof(*scratch) - magic_size);
+    SECP512K1_CHECKMEM_UNDEFINE((unsigned char*)scratch + magic_size, sizeof(*scratch) - magic_size);
 
-    CHECK_ERROR(CTX, secp384k1_scratch_max_allocation(&CTX->error_callback, scratch, 0));
-    CHECK_ERROR(CTX, secp384k1_scratch_alloc(&CTX->error_callback, scratch, 500));
-    CHECK_ERROR_VOID(CTX, secp384k1_scratch_space_destroy(CTX, scratch));
+    CHECK_ERROR(CTX, secp512k1_scratch_max_allocation(&CTX->error_callback, scratch, 0));
+    CHECK_ERROR(CTX, secp512k1_scratch_alloc(&CTX->error_callback, scratch, 500));
+    CHECK_ERROR_VOID(CTX, secp512k1_scratch_space_destroy(CTX, scratch));
 
     free(scratch);
 }
@@ -457,74 +457,74 @@ static void invalid_sha512_compression(uint64_t *s, const unsigned char *msg, si
 static int own_transform_called = 0;
 static void good_sha512_compression(uint64_t *s, const unsigned char *msg, size_t rounds) {
     own_transform_called = 1;
-    secp384k1_sha512_transform(s, msg, rounds);
+    secp512k1_sha512_transform(s, msg, rounds);
 }
 
 static void run_plug_sha512_compression_tests(void) {
-    secp384k1_context *ctx, *ctx_cloned;
-    secp384k1_sha512 sha;
+    secp512k1_context *ctx, *ctx_cloned;
+    secp512k1_sha512 sha;
     unsigned char sha_out[64];
     /* 1) Verify the context is initialized with the default compression function */
-    ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
-    CHECK(ctx->hash_ctx.fn_sha512_compression == secp384k1_sha512_transform);
+    ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
+    CHECK(ctx->hash_ctx.fn_sha512_compression == secp512k1_sha512_transform);
 
     /* 2) Verify providing a bad compression function fails during set */
-    CHECK_ILLEGAL_VOID(ctx, secp384k1_context_set_sha512_compression(ctx, invalid_sha512_compression));
-    CHECK(ctx->hash_ctx.fn_sha512_compression == secp384k1_sha512_transform);
+    CHECK_ILLEGAL_VOID(ctx, secp512k1_context_set_sha512_compression(ctx, invalid_sha512_compression));
+    CHECK(ctx->hash_ctx.fn_sha512_compression == secp512k1_sha512_transform);
 
     /* 3) Provide sha512 to ctx and verify it is called when provided */
     own_transform_called = 0;
-    secp384k1_context_set_sha512_compression(ctx, good_sha512_compression);
+    secp512k1_context_set_sha512_compression(ctx, good_sha512_compression);
     CHECK(own_transform_called);
 
     /* 4) Verify callback makes it across clone */
-    ctx_cloned = secp384k1_context_clone(ctx);
+    ctx_cloned = secp512k1_context_clone(ctx);
     CHECK(ctx_cloned->hash_ctx.fn_sha512_compression == good_sha512_compression);
 
     /* 5) A hash operation should invoke the installed callback */
     own_transform_called = 0;
-    secp384k1_sha512_initialize(&sha);
-    secp384k1_sha512_write(&ctx->hash_ctx, &sha, (const unsigned char*)"a", 1);
-    secp384k1_sha512_finalize(&ctx->hash_ctx, &sha, sha_out);
+    secp512k1_sha512_initialize(&sha);
+    secp512k1_sha512_write(&ctx->hash_ctx, &sha, (const unsigned char*)"a", 1);
+    secp512k1_sha512_finalize(&ctx->hash_ctx, &sha, sha_out);
     CHECK(own_transform_called);
 
     /* 6) Unset sha512 and verify the default one is set again */
-    secp384k1_context_set_sha512_compression(ctx, NULL);
-    CHECK(ctx->hash_ctx.fn_sha512_compression == secp384k1_sha512_transform);
+    secp512k1_context_set_sha512_compression(ctx, NULL);
+    CHECK(ctx->hash_ctx.fn_sha512_compression == secp512k1_sha512_transform);
 
-    secp384k1_context_destroy(ctx);
-    secp384k1_context_destroy(ctx_cloned);
+    secp512k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx_cloned);
 }
 
 /* Hashes the first block over and over instead of moving on. */
 static void sha512_transform_noadvance(uint64_t *s, const unsigned char *chunk, size_t blocks) {
     size_t i;
     for (i = 0; i < blocks; i++) {
-        secp384k1_sha512_transform(s, chunk, 1);
+        secp512k1_sha512_transform(s, chunk, 1);
     }
 }
 
 /* Drops the last block of a multi-block call. */
 static void sha512_transform_short(uint64_t *s, const unsigned char *chunk, size_t blocks) {
-    secp384k1_sha512_transform(s, chunk, blocks > 0 ? blocks - 1 : 0);
+    secp512k1_sha512_transform(s, chunk, blocks > 0 ? blocks - 1 : 0);
 }
 
 /* Starts from the IV instead of the state it was given. */
 static void sha512_transform_ivreset(uint64_t *s, const unsigned char *chunk, size_t blocks) {
-    secp384k1_sha512 h;
-    secp384k1_sha512_initialize(&h);
+    secp512k1_sha512 h;
+    secp512k1_sha512_initialize(&h);
     memcpy(s, h.s, sizeof(h.s));
-    secp384k1_sha512_transform(s, chunk, blocks);
+    secp512k1_sha512_transform(s, chunk, blocks);
 }
 
 /* Correct only on multiples of four blocks. */
 static void sha512_transform_batch4(uint64_t *s, const unsigned char *chunk, size_t blocks) {
-    secp384k1_sha512_transform(s, chunk, blocks - (blocks & 3));
+    secp512k1_sha512_transform(s, chunk, blocks - (blocks & 3));
 }
 
 /* Right digest, one bit off. */
 static void sha512_transform_corrupt(uint64_t *s, const unsigned char *chunk, size_t blocks) {
-    secp384k1_sha512_transform(s, chunk, blocks);
+    secp512k1_sha512_transform(s, chunk, blocks);
     s[0] ^= 1;
 }
 
@@ -533,14 +533,14 @@ static void sha512_transform_corrupt(uint64_t *s, const unsigned char *chunk, si
 /* Wrong when input is 128-byte aligned, like a broken SIMD fast path. */
 static void sha512_transform_align128_fail(uint64_t *s, const unsigned char *chunk, size_t blocks) {
     int aligned = ((uintptr_t)chunk % 128) == 0;
-    secp384k1_sha512_transform(s, chunk, blocks);
+    secp512k1_sha512_transform(s, chunk, blocks);
     if (aligned) s[0] ^= 1;
 }
 
 /* Wrong when input is 64-byte aligned but not 128 */
 static void sha512_transform_align64_fail(uint64_t *s, const unsigned char *chunk, size_t blocks) {
     int align64_not128 = (((uintptr_t)chunk % 64) == 0) && (((uintptr_t)chunk % 128) != 0);
-    secp384k1_sha512_transform(s, chunk, blocks);
+    secp512k1_sha512_transform(s, chunk, blocks);
     if (align64_not128) {
         s[0] ^= 1;
     }
@@ -549,33 +549,33 @@ static void sha512_transform_align64_fail(uint64_t *s, const unsigned char *chun
 /* Wrong on any unaligned input. */
 static void sha512_transform_unaligned_fail(uint64_t *s, const unsigned char *chunk, size_t blocks) {
     int aligned = ((uintptr_t)chunk % 128) == 0;
-    secp384k1_sha512_transform(s, chunk, blocks);
+    secp512k1_sha512_transform(s, chunk, blocks);
     if (!aligned) s[0] ^= 1;
 }
 
 #endif /* UINTPTR_MAX */
 
 static void run_sha512_compression_smoke_test_tests(void) {
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_noadvance) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_short) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_ivreset) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_batch4) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_corrupt) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_noadvance) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_short) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_ivreset) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_batch4) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_corrupt) == 0);
 #ifdef UINTPTR_MAX
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_align128_fail) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_align64_fail) == 0);
-    CHECK(secp384k1_sha512_smoke_test(sha512_transform_unaligned_fail) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_align128_fail) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_align64_fail) == 0);
+    CHECK(secp512k1_sha512_smoke_test(sha512_transform_unaligned_fail) == 0);
 #endif
-    CHECK(secp384k1_sha512_smoke_test(good_sha512_compression) == 1);
+    CHECK(secp512k1_sha512_smoke_test(good_sha512_compression) == 1);
 }
 
 static void run_sha512_multi_block_compression_tests(void) {
-    secp384k1_hash_ctx hash_ctx;
-    secp384k1_sha512 sha512_one;
-    secp384k1_sha512 sha512_two;
+    secp512k1_hash_ctx hash_ctx;
+    secp512k1_sha512 sha512_one;
+    secp512k1_sha512 sha512_two;
     unsigned char out_one[64], out_two[64];
 
-    hash_ctx.fn_sha512_compression = secp384k1_sha512_transform;
+    hash_ctx.fn_sha512_compression = secp512k1_sha512_transform;
 
     {   /* 1) Writing one 128-byte full block vs two 64-byte blocks */
         unsigned char data[128];
@@ -583,17 +583,17 @@ static void run_sha512_multi_block_compression_tests(void) {
         size_t i;
         for (i = 0; i < 128; i++) data[i] = (unsigned char)(i ^ 0x5a);
 
-        secp384k1_sha512_initialize(&sha512_one);
-        secp384k1_sha512_initialize(&sha512_two);
+        secp512k1_sha512_initialize(&sha512_one);
+        secp512k1_sha512_initialize(&sha512_two);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_one, data, 128);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
+        secp512k1_sha512_write(&hash_ctx, &sha512_one, data, 128);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
 
         memcpy(data64, data, 64);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data64, 64);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data64, 64);
         memcpy(data64, data + 64, 64);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data64, 64);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data64, 64);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
 
         CHECK(memcmp(out_one, out_two, 64) == 0);
     }
@@ -604,17 +604,17 @@ static void run_sha512_multi_block_compression_tests(void) {
         size_t i;
         for (i = 0; i < 160; i++) data[i] = (unsigned char)(i + 17);
 
-        secp384k1_sha512_initialize(&sha512_one);
-        secp384k1_sha512_initialize(&sha512_two);
+        secp512k1_sha512_initialize(&sha512_one);
+        secp512k1_sha512_initialize(&sha512_two);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_one, data, 160);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
+        secp512k1_sha512_write(&hash_ctx, &sha512_one, data, 160);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
 
         memcpy(data80, data, 80);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data80, 80);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data80, 80);
         memcpy(data80, data + 80, 80);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data80, 80);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data80, 80);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
 
         CHECK(memcmp(out_one, out_two, 64) == 0);
     }
@@ -624,15 +624,15 @@ static void run_sha512_multi_block_compression_tests(void) {
         size_t i;
         for (i = 0; i < 256; i++) data[i] = (unsigned char)i;
 
-        secp384k1_sha512_initialize(&sha512_one);
-        secp384k1_sha512_initialize(&sha512_two);
+        secp512k1_sha512_initialize(&sha512_one);
+        secp512k1_sha512_initialize(&sha512_two);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_one, data, 256);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
+        secp512k1_sha512_write(&hash_ctx, &sha512_one, data, 256);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data, 128);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data + 128, 128);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data, 128);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data + 128, 128);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
 
         CHECK(memcmp(out_one, out_two, 64) == 0);
     }
@@ -642,17 +642,17 @@ static void run_sha512_multi_block_compression_tests(void) {
         size_t i;
         for (i = 0; i < 300; i++) data[i] = (unsigned char)i;
 
-        secp384k1_sha512_initialize(&sha512_one);
-        secp384k1_sha512_initialize(&sha512_two);
+        secp512k1_sha512_initialize(&sha512_one);
+        secp512k1_sha512_initialize(&sha512_two);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_one, data, 300);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
+        secp512k1_sha512_write(&hash_ctx, &sha512_one, data, 300);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_one, out_one);
 
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data, 20);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data + 20, 128);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data + 148, 128);
-        secp384k1_sha512_write(&hash_ctx, &sha512_two, data + 276, 24);
-        secp384k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data, 20);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data + 20, 128);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data + 148, 128);
+        secp512k1_sha512_write(&hash_ctx, &sha512_two, data + 276, 24);
+        secp512k1_sha512_finalize(&hash_ctx, &sha512_two, out_two);
 
         CHECK(memcmp(out_one, out_two, 64) == 0);
     }
@@ -665,14 +665,14 @@ static void run_ctz_tests(void) {
     unsigned i;
     for (i = 0; i < ARRAY_SIZE(b32); ++i) {
         for (shift = 0; shift < 32; ++shift) {
-            CHECK(secp384k1_ctz32_var_debruijn(b32[i] << shift) == shift);
-            CHECK(secp384k1_ctz32_var(b32[i] << shift) == shift);
+            CHECK(secp512k1_ctz32_var_debruijn(b32[i] << shift) == shift);
+            CHECK(secp512k1_ctz32_var(b32[i] << shift) == shift);
         }
     }
     for (i = 0; i < ARRAY_SIZE(b64); ++i) {
         for (shift = 0; shift < 64; ++shift) {
-            CHECK(secp384k1_ctz64_var_debruijn(b64[i] << shift) == shift);
-            CHECK(secp384k1_ctz64_var(b64[i] << shift) == shift);
+            CHECK(secp512k1_ctz64_var_debruijn(b64[i] << shift) == shift);
+            CHECK(secp512k1_ctz64_var(b64[i] << shift) == shift);
         }
     }
 }
@@ -680,7 +680,7 @@ static void run_ctz_tests(void) {
 /***** HASH TESTS *****/
 
 static void run_sha512_known_output_tests(void) {
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
     static const char *inputs[] = {
         "", "abc", "message digest", "secure hash algorithm", "SHA512 is considered to be safe",
         "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu",
@@ -710,26 +710,26 @@ static void run_sha512_known_output_tests(void) {
 
     for (i = 0; i < ninputs; i++) {
         unsigned char out[64];
-        secp384k1_sha512 hasher;
+        secp512k1_sha512 hasher;
         unsigned int j;
         j = repeat[i];
-        secp384k1_sha512_initialize(&hasher);
+        secp512k1_sha512_initialize(&hasher);
         while (j > 0) {
-            secp384k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), strlen(inputs[i]));
+            secp512k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), strlen(inputs[i]));
             j--;
         }
-        secp384k1_sha512_finalize(hash_ctx, &hasher, out);
+        secp512k1_sha512_finalize(hash_ctx, &hasher, out);
         CHECK(memcmp(out, outputs[i], 64) == 0);
         if (strlen(inputs[i]) > 0) {
             int split = testrand_int(strlen(inputs[i]));
-            secp384k1_sha512_initialize(&hasher);
+            secp512k1_sha512_initialize(&hasher);
             j = repeat[i];
             while (j > 0) {
-                secp384k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), split);
-                secp384k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i] + split), strlen(inputs[i]) - split);
+                secp512k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), split);
+                secp512k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i] + split), strlen(inputs[i]) - split);
                 j--;
             }
-            secp384k1_sha512_finalize(hash_ctx, &hasher, out);
+            secp512k1_sha512_finalize(hash_ctx, &hasher, out);
             CHECK(memcmp(out, outputs[i], 64) == 0);
         }
     }
@@ -739,7 +739,7 @@ static void run_sha512_known_output_tests(void) {
  * (exercising both 32-bit boundaries and the 128-bit bit-length split at 2^61 bytes). */
 static void run_sha512_counter_tests(void) {
     static const char *input = "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoabcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmno";
-    static const secp384k1_sha512 midstates[] = {
+    static const secp512k1_sha512 midstates[] = {
         {{0x099b0c558d4cf8f8ULL, 0x121c1828d41ed038ULL, 0x110d31966401b001ULL, 0xab949b654054b20fULL, 0xdb7eb9dcaccafccdULL, 0xe1780639b1c8d0dcULL, 0x67056ccf99a0ac3fULL, 0x656867a0ca914e5eULL},
          {0x00}, 0xfff80ULL},
         {{0xee1b3efb13081a04ULL, 0x312b605f4a0f8037ULL, 0xa0fa47a5e755d854ULL, 0x3894313dd66d8579ULL, 0xdd61ddd5b367368fULL, 0x2c86208f5691a65cULL, 0x1cdaa019e257a2caULL, 0x43558821eb5860f3ULL},
@@ -800,19 +800,19 @@ static void run_sha512_counter_tests(void) {
         {0x7b, 0x0f, 0xfe, 0xe9, 0x69, 0xe0, 0xed, 0xd6, 0x4a, 0x8f, 0x06, 0x30, 0x58, 0xf1, 0x04, 0x16, 0x5b, 0x91, 0x3c, 0xff, 0x71, 0x08, 0x81, 0x89, 0x2e, 0xd4, 0xeb, 0x9c, 0x77, 0xa5, 0xe6, 0x60, 0x14, 0x55, 0x29, 0x1a, 0x1d, 0xed, 0x22, 0x6f, 0x15, 0x63, 0x81, 0xae, 0x4c, 0x3b, 0xfc, 0x53, 0xdd, 0x19, 0x5d, 0xdc, 0x2e, 0x0c, 0xf6, 0x98, 0x38, 0xc4, 0x9e, 0x66, 0xbd, 0xbb, 0xbb, 0x18},
         {0xda, 0x7b, 0x48, 0xe0, 0x64, 0x82, 0x62, 0xea, 0x7f, 0x34, 0xa0, 0xbb, 0x09, 0x12, 0x82, 0xd7, 0xfb, 0x71, 0x8d, 0x07, 0x9d, 0xaf, 0xd4, 0xff, 0xa6, 0x7f, 0x87, 0x1f, 0xce, 0x5b, 0x7b, 0xf4, 0xfd, 0x94, 0x20, 0x9f, 0xd8, 0x1b, 0xde, 0x21, 0xa3, 0x38, 0xa1, 0x1c, 0xfc, 0x73, 0xa3, 0x88, 0xf7, 0xb9, 0xbf, 0x53, 0x7a, 0x13, 0x98, 0x3c, 0xe3, 0x61, 0x4e, 0x47, 0x76, 0x4e, 0x7e, 0x4c}
     };
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
     unsigned int i;
     for (i = 0; i < ARRAY_SIZE(midstates); i++) {
         unsigned char out[64];
-        secp384k1_sha512 hasher = midstates[i];
-        secp384k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)input, strlen(input));
-        secp384k1_sha512_finalize(hash_ctx, &hasher, out);
+        secp512k1_sha512 hasher = midstates[i];
+        secp512k1_sha512_write(hash_ctx, &hasher, (const unsigned char*)input, strlen(input));
+        secp512k1_sha512_finalize(hash_ctx, &hasher, out);
         CHECK(memcmp(out, outputs[i], 64) == 0);
     }
 }
 
 /* Tests for the equality of two sha512 structs (including buffered prefix bytes). */
-static void test_sha512_eq(const secp384k1_sha512 *sha1, const secp384k1_sha512 *sha2) {
+static void test_sha512_eq(const secp512k1_sha512 *sha1, const secp512k1_sha512 *sha2) {
     size_t bufsize = sha1->bytes & 0x7F;
     CHECK(sha1->bytes == sha2->bytes);
     CHECK(memcmp(sha1->s, sha2->s, sizeof(sha1->s)) == 0);
@@ -820,9 +820,9 @@ static void test_sha512_eq(const secp384k1_sha512 *sha1, const secp384k1_sha512 
 }
 
 /* Convenience function for verifying a precomputed tagged SHA-512 midstate. */
-static void test_sha512_tag_midstate(const secp384k1_hash_ctx *hash_ctx, secp384k1_sha512 *sha_tagged, const unsigned char *tag, size_t taglen) {
-    secp384k1_sha512 sha;
-    secp384k1_sha512_initialize_tagged(hash_ctx, &sha, tag, taglen);
+static void test_sha512_tag_midstate(const secp512k1_hash_ctx *hash_ctx, secp512k1_sha512 *sha_tagged, const unsigned char *tag, size_t taglen) {
+    secp512k1_sha512 sha;
+    secp512k1_sha512_initialize_tagged(hash_ctx, &sha, tag, taglen);
     test_sha512_eq(&sha, sha_tagged);
 }
 
@@ -853,20 +853,20 @@ static void run_hmac_sha512_tests(void) {
         {0xe3, 0x7b, 0x6a, 0x77, 0x5d, 0xc8, 0x7d, 0xba, 0xa4, 0xdf, 0xa9, 0xf9, 0x6e, 0x5e, 0x3f, 0xfd, 0xde, 0xbd, 0x71, 0xf8, 0x86, 0x72, 0x89, 0x86, 0x5d, 0xf5, 0xa3, 0x2d, 0x20, 0xcd, 0xc9, 0x44, 0xb6, 0x02, 0x2c, 0xac, 0x3c, 0x49, 0x82, 0xb1, 0x0d, 0x5e, 0xeb, 0x55, 0xc3, 0xe4, 0xde, 0x15, 0x13, 0x46, 0x76, 0xfb, 0x6d, 0xe0, 0x44, 0x60, 0x65, 0xc9, 0x74, 0x40, 0xfa, 0x8c, 0x6a, 0x58}
     };
     int i;
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
     for (i = 0; i < 6; i++) {
-        secp384k1_hmac_sha512 hasher;
+        secp512k1_hmac_sha512 hasher;
         unsigned char out[64];
-        secp384k1_hmac_sha512_initialize(hash_ctx, &hasher, (const unsigned char*)(keys[i]), strlen(keys[i]));
-        secp384k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), strlen(inputs[i]));
-        secp384k1_hmac_sha512_finalize(hash_ctx, &hasher, out);
+        secp512k1_hmac_sha512_initialize(hash_ctx, &hasher, (const unsigned char*)(keys[i]), strlen(keys[i]));
+        secp512k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), strlen(inputs[i]));
+        secp512k1_hmac_sha512_finalize(hash_ctx, &hasher, out);
         CHECK(memcmp(out, outputs[i], 64) == 0);
         if (strlen(inputs[i]) > 0) {
             int split = testrand_int(strlen(inputs[i]));
-            secp384k1_hmac_sha512_initialize(hash_ctx, &hasher, (const unsigned char*)(keys[i]), strlen(keys[i]));
-            secp384k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), split);
-            secp384k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i] + split), strlen(inputs[i]) - split);
-            secp384k1_hmac_sha512_finalize(hash_ctx, &hasher, out);
+            secp512k1_hmac_sha512_initialize(hash_ctx, &hasher, (const unsigned char*)(keys[i]), strlen(keys[i]));
+            secp512k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i]), split);
+            secp512k1_hmac_sha512_write(hash_ctx, &hasher, (const unsigned char*)(inputs[i] + split), strlen(inputs[i]) - split);
+            secp512k1_hmac_sha512_finalize(hash_ctx, &hasher, out);
             CHECK(memcmp(out, outputs[i], 64) == 0);
         }
     }
@@ -887,31 +887,31 @@ static void run_rfc6979_hmac_sha512_tests(void) {
         {0xd4, 0x2f, 0x0f, 0x1d, 0xa2, 0x6c, 0x30, 0xa2, 0x7b, 0xd1, 0x28, 0x28, 0x4e, 0xb8, 0x51, 0x4b, 0xf4, 0x7c, 0x98, 0x33, 0x4c, 0xc2, 0x65, 0x11, 0xf8, 0x68, 0x85, 0xdc, 0xac, 0x05, 0x8b, 0xac, 0x70, 0x37, 0x66, 0xff, 0x40, 0x12, 0x4e, 0x70, 0xf4, 0x26, 0x5a, 0x71, 0x5e, 0x07, 0x06, 0x03, 0x7d, 0xa2, 0xa4, 0x68, 0x36, 0x06, 0xdb, 0xb4, 0x9b, 0x9c, 0xbb, 0x47, 0x24, 0xdf, 0x97, 0x67}
     };
 
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
-    secp384k1_rfc6979_hmac_sha512 rng;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    secp512k1_rfc6979_hmac_sha512 rng;
     unsigned char out[64];
     int i;
 
-    secp384k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key1, 128);
+    secp512k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key1, 128);
     for (i = 0; i < 3; i++) {
-        secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
+        secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
         CHECK(memcmp(out, out1[i], 64) == 0);
     }
-    secp384k1_rfc6979_hmac_sha512_finalize(&rng);
+    secp512k1_rfc6979_hmac_sha512_finalize(&rng);
 
-    secp384k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key1, 129);
+    secp512k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key1, 129);
     for (i = 0; i < 3; i++) {
-        secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
+        secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
         CHECK(memcmp(out, out1[i], 64) != 0);
     }
-    secp384k1_rfc6979_hmac_sha512_finalize(&rng);
+    secp512k1_rfc6979_hmac_sha512_finalize(&rng);
 
-    secp384k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key2, 128);
+    secp512k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, key2, 128);
     for (i = 0; i < 3; i++) {
-        secp384k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
+        secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, out, 64);
         CHECK(memcmp(out, out2[i], 64) == 0);
     }
-    secp384k1_rfc6979_hmac_sha512_finalize(&rng);
+    secp512k1_rfc6979_hmac_sha512_finalize(&rng);
 }
 
 static void run_tagged_sha512_tests(void) {
@@ -930,15 +930,15 @@ static void run_tagged_sha512_tests(void) {
     };
 
     /* API test */
-    CHECK(secp384k1_tagged_sha512(CTX, hash64, tag, sizeof(tag), msg, sizeof(msg)) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_tagged_sha512(CTX, NULL, tag, sizeof(tag), msg, sizeof(msg)));
-    CHECK_ILLEGAL(CTX, secp384k1_tagged_sha512(CTX, hash64, NULL, 0, msg, sizeof(msg)));
-    CHECK_ILLEGAL(CTX, secp384k1_tagged_sha512(CTX, hash64, tag, sizeof(tag), NULL, 0));
+    CHECK(secp512k1_tagged_sha512(CTX, hash64, tag, sizeof(tag), msg, sizeof(msg)) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_tagged_sha512(CTX, NULL, tag, sizeof(tag), msg, sizeof(msg)));
+    CHECK_ILLEGAL(CTX, secp512k1_tagged_sha512(CTX, hash64, NULL, 0, msg, sizeof(msg)));
+    CHECK_ILLEGAL(CTX, secp512k1_tagged_sha512(CTX, hash64, tag, sizeof(tag), NULL, 0));
 
     /* Static test vector */
     memcpy(tag, "tag", 3);
     memcpy(msg, "msg", 3);
-    CHECK(secp384k1_tagged_sha512(CTX, hash64, tag, 3, msg, 3) == 1);
+    CHECK(secp512k1_tagged_sha512(CTX, hash64, tag, 3, msg, 3) == 1);
     CHECK(memcmp(hash64, hash_expected, sizeof(hash64)) == 0);
 }
 
@@ -955,15 +955,15 @@ static void run_sha512_initialize_midstate_tests(void) {
         0x9b5ff073da069ed2ULL, 0x330042a081b57fb6ULL, 0xcbbdc8a32c74b47dULL, 0x78e7c5a2d9eb4494ULL,
         0xdd1234afa91bf358ULL, 0x8978bdf2baa62523ULL, 0x4dbe8ca5a63a1916ULL, 0xfeead5da997011e8ULL
     };
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
-    secp384k1_sha512 sha, sha_ref;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    secp512k1_sha512 sha, sha_ref;
 
-    secp384k1_sha512_initialize_midstate(&sha, 128, midstate);
-    secp384k1_sha512_initialize(&sha_ref);
-    secp384k1_sha512_write(hash_ctx, &sha_ref, block128, 128);
+    secp512k1_sha512_initialize_midstate(&sha, 128, midstate);
+    secp512k1_sha512_initialize(&sha_ref);
+    secp512k1_sha512_write(hash_ctx, &sha_ref, block128, 128);
     test_sha512_eq(&sha_ref, &sha);
 
-    secp384k1_sha512_initialize_midstate(&sha, 128, tag_midstate);
+    secp512k1_sha512_initialize_midstate(&sha, 128, tag_midstate);
     test_sha512_tag_midstate(hash_ctx, &sha, tag, sizeof(tag) - 1);
 }
 
@@ -983,7 +983,7 @@ static uint64_t modinv2p64(uint64_t x) {
 }
 
 
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
 /* compute out = (a*b) mod m; if b=NULL, treat b=1; if m=NULL, treat m=infinity.
  *
  * Out is a 512-bit number (represented as 32 uint16_t's in LE order). The other
@@ -1144,7 +1144,7 @@ static void mulmod512(uint16_t* out, const uint16_t* a, const uint16_t* b, const
 }
 
 /* Convert a 512-bit number represented as 32 uint16_t's to signed30 notation. */
-static void uint16_to_signed30(secp384k1_modinv32_signed30* out, const uint16_t* in) {
+static void uint16_to_signed30(secp512k1_modinv32_signed30* out, const uint16_t* in) {
     int i;
     memset(out->v, 0, sizeof(out->v));
     for (i = 0; i < 512; ++i) {
@@ -1153,7 +1153,7 @@ static void uint16_to_signed30(secp384k1_modinv32_signed30* out, const uint16_t*
 }
 
 /* Convert a 512-bit number in signed30 notation to a representation as 32 uint16_t's. */
-static void signed30_to_uint16(uint16_t* out, const secp384k1_modinv32_signed30* in) {
+static void signed30_to_uint16(uint16_t* out, const secp512k1_modinv32_signed30* in) {
     int i;
     memset(out, 0, 64);
     for (i = 0; i < 512; ++i) {
@@ -1162,7 +1162,7 @@ static void signed30_to_uint16(uint16_t* out, const secp384k1_modinv32_signed30*
 }
 
 /* Randomly mutate the sign of limbs in signed30 representation, without changing the value. */
-static void mutate_sign_signed30(secp384k1_modinv32_signed30* x) {
+static void mutate_sign_signed30(secp512k1_modinv32_signed30* x) {
     int i;
     for (i = 0; i < 32; ++i) {
         int pos = testrand_int(17);
@@ -1176,11 +1176,11 @@ static void mutate_sign_signed30(secp384k1_modinv32_signed30* x) {
     }
 }
 
-/* Test secp384k1_modinv32{_var}, using inputs in 16-bit limb format, and returning inverse. */
+/* Test secp512k1_modinv32{_var}, using inputs in 16-bit limb format, and returning inverse. */
 static void test_modinv32_uint16(uint16_t* out, const uint16_t* in, const uint16_t* mod) {
     uint16_t tmp[64];
-    secp384k1_modinv32_signed30 x;
-    secp384k1_modinv32_modinfo m;
+    secp512k1_modinv32_signed30 x;
+    secp512k1_modinv32_modinfo m;
     int i, vartime, nonzero;
 
     uint16_to_signed30(&x, in);
@@ -1196,35 +1196,35 @@ static void test_modinv32_uint16(uint16_t* out, const uint16_t* in, const uint16
         uint16_t sqr[64], negone[32];
         mulmod512(sqr, in, in, mod);
         uint16_to_signed30(&x, sqr);
-        jac = secp384k1_jacobi32_maybe_var(&x, &m);
+        jac = secp512k1_jacobi32_maybe_var(&x, &m);
         CHECK(jac == 0 || jac == 1);
         negone[0] = mod[0] - 1;
         for (i = 1; i < 32; ++i) negone[i] = mod[i];
         mulmod512(sqr, sqr, negone, mod);
         uint16_to_signed30(&x, sqr);
-        jac = secp384k1_jacobi32_maybe_var(&x, &m);
+        jac = secp512k1_jacobi32_maybe_var(&x, &m);
         CHECK(jac == 0 || jac == 1 - (mod[0] & 2));
     }
 
     uint16_to_signed30(&x, in);
     mutate_sign_signed30(&m.modulus);
     for (vartime = 0; vartime < 2; ++vartime) {
-        (vartime ? secp384k1_modinv32_var : secp384k1_modinv32)(&x, &m);
+        (vartime ? secp512k1_modinv32_var : secp512k1_modinv32)(&x, &m);
         signed30_to_uint16(out, &x);
 
         mulmod512(tmp, out, in, mod);
         CHECK(tmp[0] == nonzero);
         for (i = 1; i < 32; ++i) CHECK(tmp[i] == 0);
 
-        (vartime ? secp384k1_modinv32_var : secp384k1_modinv32)(&x, &m);
+        (vartime ? secp512k1_modinv32_var : secp512k1_modinv32)(&x, &m);
         signed30_to_uint16(tmp, &x);
         for (i = 0; i < 32; ++i) CHECK(tmp[i] == in[i]);
     }
 }
 
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
 /* Convert a 512-bit number represented as 32 uint16_t's to signed62 notation. */
-static void uint16_to_signed62(secp384k1_modinv64_signed62* out, const uint16_t* in) {
+static void uint16_to_signed62(secp512k1_modinv64_signed62* out, const uint16_t* in) {
     int i;
     memset(out->v, 0, sizeof(out->v));
     for (i = 0; i < 512; ++i) {
@@ -1233,7 +1233,7 @@ static void uint16_to_signed62(secp384k1_modinv64_signed62* out, const uint16_t*
 }
 
 /* Convert a 512-bit number in signed62 notation to a representation as 32 uint16_t's. */
-static void signed62_to_uint16(uint16_t* out, const secp384k1_modinv64_signed62* in) {
+static void signed62_to_uint16(uint16_t* out, const secp512k1_modinv64_signed62* in) {
     int i;
     memset(out, 0, 64);
     for (i = 0; i < 512; ++i) {
@@ -1242,7 +1242,7 @@ static void signed62_to_uint16(uint16_t* out, const secp384k1_modinv64_signed62*
 }
 
 /* Randomly mutate the sign of limbs in signed62 representation, without changing the value. */
-static void mutate_sign_signed62(secp384k1_modinv64_signed62* x) {
+static void mutate_sign_signed62(secp512k1_modinv64_signed62* x) {
     static const int64_t M62 = (int64_t)(UINT64_MAX >> 2);
     int i;
     for (i = 0; i < 16; ++i) {
@@ -1257,12 +1257,12 @@ static void mutate_sign_signed62(secp384k1_modinv64_signed62* x) {
     }
 }
 
-/* Test secp384k1_modinv64{_var}, using inputs in 16-bit limb format, and returning inverse. */
+/* Test secp512k1_modinv64{_var}, using inputs in 16-bit limb format, and returning inverse. */
 static void test_modinv64_uint16(uint16_t* out, const uint16_t* in, const uint16_t* mod) {
     static const int64_t M62 = (int64_t)(UINT64_MAX >> 2);
     uint16_t tmp[64];
-    secp384k1_modinv64_signed62 x;
-    secp384k1_modinv64_modinfo m;
+    secp512k1_modinv64_signed62 x;
+    secp512k1_modinv64_modinfo m;
     int i, vartime, nonzero;
 
     uint16_to_signed62(&x, in);
@@ -1278,27 +1278,27 @@ static void test_modinv64_uint16(uint16_t* out, const uint16_t* in, const uint16
         uint16_t sqr[64], negone[32];
         mulmod512(sqr, in, in, mod);
         uint16_to_signed62(&x, sqr);
-        jac = secp384k1_jacobi64_maybe_var(&x, &m);
+        jac = secp512k1_jacobi64_maybe_var(&x, &m);
         CHECK(jac == 0 || jac == 1);
         negone[0] = mod[0] - 1;
         for (i = 1; i < 32; ++i) negone[i] = mod[i];
         mulmod512(sqr, sqr, negone, mod);
         uint16_to_signed62(&x, sqr);
-        jac = secp384k1_jacobi64_maybe_var(&x, &m);
+        jac = secp512k1_jacobi64_maybe_var(&x, &m);
         CHECK(jac == 0 || jac == 1 - (mod[0] & 2));
     }
 
     uint16_to_signed62(&x, in);
     mutate_sign_signed62(&m.modulus);
     for (vartime = 0; vartime < 2; ++vartime) {
-        (vartime ? secp384k1_modinv64_var : secp384k1_modinv64)(&x, &m);
+        (vartime ? secp512k1_modinv64_var : secp512k1_modinv64)(&x, &m);
         signed62_to_uint16(out, &x);
 
         mulmod512(tmp, out, in, mod);
         CHECK(tmp[0] == nonzero);
         for (i = 1; i < 32; ++i) CHECK(tmp[i] == 0);
 
-        (vartime ? secp384k1_modinv64_var : secp384k1_modinv64)(&x, &m);
+        (vartime ? secp512k1_modinv64_var : secp512k1_modinv64)(&x, &m);
         signed62_to_uint16(tmp, &x);
         for (i = 0; i < 32; ++i) CHECK(tmp[i] == in[i]);
     }
@@ -1903,7 +1903,7 @@ static void run_modinv_tests(void) {
         uint16_t out[32];
         test_modinv32_uint16(out, CASES[i][0], CASES[i][1]);
         for (j = 0; j < 32; ++j) CHECK(out[j] == CASES[i][2][j]);
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
         test_modinv64_uint16(out, CASES[i][0], CASES[i][1]);
         for (j = 0; j < 32; ++j) CHECK(out[j] == CASES[i][2][j]);
 #endif
@@ -1927,13 +1927,13 @@ static void run_modinv_tests(void) {
         } while (!(ok && coprime(xd, md)));
 
         test_modinv32_uint16(id, xd, md);
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
         test_modinv64_uint16(id, xd, md);
 #endif
 
         if (i < COUNT) {
             test_modinv32_uint16(id, ZERO, md);
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
             test_modinv64_uint16(id, ZERO, md);
 #endif
         }
@@ -1942,7 +1942,7 @@ static void run_modinv_tests(void) {
 
 /***** INT128 TESTS *****/
 
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
 /* Add two 256-bit numbers (represented as 16 uint16_t's in LE order) together mod 2^256. */
 static void add256(uint16_t* out, const uint16_t* a, const uint16_t* b) {
     int i;
@@ -2022,26 +2022,26 @@ static int int256is127(const uint16_t* v) {
     return all_0 || all_1;
 }
 
-static void load256u128(uint16_t* out, const secp384k1_uint128* v) {
-    uint64_t lo = secp384k1_u128_to_u64(v), hi = secp384k1_u128_hi_u64(v);
+static void load256u128(uint16_t* out, const secp512k1_uint128* v) {
+    uint64_t lo = secp512k1_u128_to_u64(v), hi = secp512k1_u128_hi_u64(v);
     load256two64(out, hi, lo, 0);
 }
 
-static void load256i128(uint16_t* out, const secp384k1_int128* v) {
+static void load256i128(uint16_t* out, const secp512k1_int128* v) {
     uint64_t lo;
     int64_t hi;
-    secp384k1_int128 c = *v;
-    lo = secp384k1_i128_to_u64(&c);
-    secp384k1_i128_rshift(&c, 64);
-    hi = secp384k1_i128_to_i64(&c);
+    secp512k1_int128 c = *v;
+    lo = secp512k1_i128_to_u64(&c);
+    secp512k1_i128_rshift(&c, 64);
+    hi = secp512k1_i128_to_i64(&c);
     load256two64(out, hi, lo, 1);
 }
 
 static void run_int128_test_case(void) {
     unsigned char buf[32];
     uint64_t v[4];
-    secp384k1_int128 swa, swz;
-    secp384k1_uint128 uwa, uwz;
+    secp512k1_int128 swa, swz;
+    secp512k1_uint128 uwa, uwz;
     uint64_t ub, uc;
     int64_t sb, sc;
     uint16_t rswa[16], rswz[32], rswr[32], ruwa[16], ruwz[32], ruwr[32];
@@ -2058,8 +2058,8 @@ static void run_int128_test_case(void) {
         v[i] = vi;
     }
     /* Convert those into a 128-bit value and two 64-bit values (signed and unsigned). */
-    secp384k1_u128_load(&uwa, v[1], v[0]);
-    secp384k1_i128_load(&swa, v[1], v[0]);
+    secp512k1_u128_load(&uwa, v[1], v[0]);
+    secp512k1_i128_load(&swa, v[1], v[0]);
     ub = v[2];
     sb = v[2];
     uc = v[3];
@@ -2071,39 +2071,39 @@ static void run_int128_test_case(void) {
     load256u64(rsb, sb, 1);
     load256u64(ruc, uc, 0);
     load256u64(rsc, sc, 1);
-    /* test secp384k1_u128_mul */
+    /* test secp512k1_u128_mul */
     mulmod256(ruwr, rub, ruc, NULL);
-    secp384k1_u128_mul(&uwz, ub, uc);
+    secp512k1_u128_mul(&uwz, ub, uc);
     load256u128(ruwz, &uwz);
     CHECK(memcmp(ruwr, ruwz, 16) == 0);
-    /* test secp384k1_u128_accum_mul */
+    /* test secp512k1_u128_accum_mul */
     mulmod256(ruwr, rub, ruc, NULL);
     add256(ruwr, ruwr, ruwa);
     uwz = uwa;
-    secp384k1_u128_accum_mul(&uwz, ub, uc);
+    secp512k1_u128_accum_mul(&uwz, ub, uc);
     load256u128(ruwz, &uwz);
     CHECK(memcmp(ruwr, ruwz, 16) == 0);
-    /* test secp384k1_u128_accum_u64 */
+    /* test secp512k1_u128_accum_u64 */
     add256(ruwr, rub, ruwa);
     uwz = uwa;
-    secp384k1_u128_accum_u64(&uwz, ub);
+    secp512k1_u128_accum_u64(&uwz, ub);
     load256u128(ruwz, &uwz);
     CHECK(memcmp(ruwr, ruwz, 16) == 0);
-    /* test secp384k1_u128_rshift */
+    /* test secp512k1_u128_rshift */
     rshift256(ruwr, ruwa, uc % 128, 0);
     uwz = uwa;
-    secp384k1_u128_rshift(&uwz, uc % 128);
+    secp512k1_u128_rshift(&uwz, uc % 128);
     load256u128(ruwz, &uwz);
     CHECK(memcmp(ruwr, ruwz, 16) == 0);
-    /* test secp384k1_u128_to_u64 */
-    CHECK(secp384k1_u128_to_u64(&uwa) == v[0]);
-    /* test secp384k1_u128_hi_u64 */
-    CHECK(secp384k1_u128_hi_u64(&uwa) == v[1]);
-    /* test secp384k1_u128_from_u64 */
-    secp384k1_u128_from_u64(&uwz, ub);
+    /* test secp512k1_u128_to_u64 */
+    CHECK(secp512k1_u128_to_u64(&uwa) == v[0]);
+    /* test secp512k1_u128_hi_u64 */
+    CHECK(secp512k1_u128_hi_u64(&uwa) == v[1]);
+    /* test secp512k1_u128_from_u64 */
+    secp512k1_u128_from_u64(&uwz, ub);
     load256u128(ruwz, &uwz);
     CHECK(memcmp(rub, ruwz, 16) == 0);
-    /* test secp384k1_u128_check_bits */
+    /* test secp512k1_u128_check_bits */
     {
         int uwa_bits = 0;
         int j;
@@ -2111,24 +2111,24 @@ static void run_int128_test_case(void) {
             if (ruwa[j / 16] >> (j % 16)) uwa_bits = 1 + j;
         }
         for (j = 0; j < 128; ++j) {
-            CHECK(secp384k1_u128_check_bits(&uwa, j) == (uwa_bits <= j));
+            CHECK(secp512k1_u128_check_bits(&uwa, j) == (uwa_bits <= j));
         }
     }
-    /* test secp384k1_i128_mul */
+    /* test secp512k1_i128_mul */
     mulmod256(rswr, rsb, rsc, NULL);
-    secp384k1_i128_mul(&swz, sb, sc);
+    secp512k1_i128_mul(&swz, sb, sc);
     load256i128(rswz, &swz);
     CHECK(memcmp(rswr, rswz, 16) == 0);
-    /* test secp384k1_i128_accum_mul */
+    /* test secp512k1_i128_accum_mul */
     mulmod256(rswr, rsb, rsc, NULL);
     add256(rswr, rswr, rswa);
     if (int256is127(rswr)) {
         swz = swa;
-        secp384k1_i128_accum_mul(&swz, sb, sc);
+        secp512k1_i128_accum_mul(&swz, sb, sc);
         load256i128(rswz, &swz);
         CHECK(memcmp(rswr, rswz, 16) == 0);
     }
-    /* test secp384k1_i128_det */
+    /* test secp512k1_i128_det */
     {
         uint16_t rsd[16], rse[16], rst[32];
         int64_t sd = v[0], se = v[1];
@@ -2138,25 +2138,25 @@ static void run_int128_test_case(void) {
         neg256(rst, rst);
         mulmod256(rswr, rsb, rse, NULL);
         add256(rswr, rswr, rst);
-        secp384k1_i128_det(&swz, sb, sc, sd, se);
+        secp512k1_i128_det(&swz, sb, sc, sd, se);
         load256i128(rswz, &swz);
         CHECK(memcmp(rswr, rswz, 16) == 0);
     }
-    /* test secp384k1_i128_rshift */
+    /* test secp512k1_i128_rshift */
     rshift256(rswr, rswa, uc % 127, 1);
     swz = swa;
-    secp384k1_i128_rshift(&swz, uc % 127);
+    secp512k1_i128_rshift(&swz, uc % 127);
     load256i128(rswz, &swz);
     CHECK(memcmp(rswr, rswz, 16) == 0);
-    /* test secp384k1_i128_to_u64 */
-    CHECK(secp384k1_i128_to_u64(&swa) == v[0]);
-    /* test secp384k1_i128_from_i64 */
-    secp384k1_i128_from_i64(&swz, sb);
+    /* test secp512k1_i128_to_u64 */
+    CHECK(secp512k1_i128_to_u64(&swa) == v[0]);
+    /* test secp512k1_i128_from_i64 */
+    secp512k1_i128_from_i64(&swz, sb);
     load256i128(rswz, &swz);
     CHECK(memcmp(rsb, rswz, 16) == 0);
-    /* test secp384k1_i128_to_i64 */
-    CHECK(secp384k1_i128_to_i64(&swz) == sb);
-    /* test secp384k1_i128_eq_var */
+    /* test secp512k1_i128_to_i64 */
+    CHECK(secp512k1_i128_to_i64(&swz) == sb);
+    /* test secp512k1_i128_eq_var */
     {
         int expect = (uc & 1);
         swz = swa;
@@ -2168,11 +2168,11 @@ static void run_int128_test_case(void) {
             } else {
                 v0c ^= (((uint64_t)1) << (ub & 63));
             }
-            secp384k1_i128_load(&swz, v1c, v0c);
+            secp512k1_i128_load(&swz, v1c, v0c);
         }
-        CHECK(secp384k1_i128_eq_var(&swa, &swz) == expect);
+        CHECK(secp512k1_i128_eq_var(&swa, &swz) == expect);
     }
-    /* test secp384k1_i128_check_pow2 (sign == 1) */
+    /* test secp512k1_i128_check_pow2 (sign == 1) */
     {
         int expect = (uc & 1);
         int pos = ub % 127;
@@ -2185,7 +2185,7 @@ static void run_int128_test_case(void) {
             } else {
                 lo = (((uint64_t)1) << (pos & 63));
             }
-            secp384k1_i128_load(&swz, hi, lo);
+            secp512k1_i128_load(&swz, hi, lo);
         } else {
             /* If expect==0, set swz = swa, but update expect=1 if swa happens to equal 2^pos. */
             if (pos >= 64) {
@@ -2195,9 +2195,9 @@ static void run_int128_test_case(void) {
             }
             swz = swa;
         }
-        CHECK(secp384k1_i128_check_pow2(&swz, pos, 1) == expect);
+        CHECK(secp512k1_i128_check_pow2(&swz, pos, 1) == expect);
     }
-    /* test secp384k1_i128_check_pow2 (sign == -1) */
+    /* test secp512k1_i128_check_pow2 (sign == -1) */
     {
         int expect = (uc & 1);
         int pos = ub % 127;
@@ -2211,7 +2211,7 @@ static void run_int128_test_case(void) {
             } else {
                 lo <<= (pos & 63);
             }
-            secp384k1_i128_load(&swz, hi, lo);
+            secp512k1_i128_load(&swz, hi, lo);
         } else {
             /* If expect==0, set swz = swa, but update expect=1 if swa happens to equal -2^pos. */
             if (pos >= 64) {
@@ -2221,42 +2221,42 @@ static void run_int128_test_case(void) {
             }
             swz = swa;
         }
-        CHECK(secp384k1_i128_check_pow2(&swz, pos, -1) == expect);
+        CHECK(secp512k1_i128_check_pow2(&swz, pos, -1) == expect);
     }
 }
 
 static void run_int128_tests(void) {
-    {   /* secp384k1_u128_accum_mul */
-        secp384k1_uint128 res;
+    {   /* secp512k1_u128_accum_mul */
+        secp512k1_uint128 res;
 
-        /* Check secp384k1_u128_accum_mul overflow */
-        secp384k1_u128_mul(&res, UINT64_MAX, UINT64_MAX);
-        secp384k1_u128_accum_mul(&res, UINT64_MAX, UINT64_MAX);
-        CHECK(secp384k1_u128_to_u64(&res) == 2);
-        CHECK(secp384k1_u128_hi_u64(&res) == 18446744073709551612U);
+        /* Check secp512k1_u128_accum_mul overflow */
+        secp512k1_u128_mul(&res, UINT64_MAX, UINT64_MAX);
+        secp512k1_u128_accum_mul(&res, UINT64_MAX, UINT64_MAX);
+        CHECK(secp512k1_u128_to_u64(&res) == 2);
+        CHECK(secp512k1_u128_hi_u64(&res) == 18446744073709551612U);
     }
-    {   /* secp384k1_u128_accum_mul */
-        secp384k1_int128 res;
+    {   /* secp512k1_u128_accum_mul */
+        secp512k1_int128 res;
 
-        /* Compute INT128_MAX = 2^127 - 1 with secp384k1_i128_accum_mul */
-        secp384k1_i128_mul(&res, INT64_MAX, INT64_MAX);
-        secp384k1_i128_accum_mul(&res, INT64_MAX, INT64_MAX);
-        CHECK(secp384k1_i128_to_u64(&res) == 2);
-        secp384k1_i128_accum_mul(&res, 4, 9223372036854775807);
-        secp384k1_i128_accum_mul(&res, 1, 1);
-        CHECK(secp384k1_i128_to_u64(&res) == UINT64_MAX);
-        secp384k1_i128_rshift(&res, 64);
-        CHECK(secp384k1_i128_to_i64(&res) == INT64_MAX);
+        /* Compute INT128_MAX = 2^127 - 1 with secp512k1_i128_accum_mul */
+        secp512k1_i128_mul(&res, INT64_MAX, INT64_MAX);
+        secp512k1_i128_accum_mul(&res, INT64_MAX, INT64_MAX);
+        CHECK(secp512k1_i128_to_u64(&res) == 2);
+        secp512k1_i128_accum_mul(&res, 4, 9223372036854775807);
+        secp512k1_i128_accum_mul(&res, 1, 1);
+        CHECK(secp512k1_i128_to_u64(&res) == UINT64_MAX);
+        secp512k1_i128_rshift(&res, 64);
+        CHECK(secp512k1_i128_to_i64(&res) == INT64_MAX);
 
-        /* Compute INT128_MIN = - 2^127 with secp384k1_i128_accum_mul */
-        secp384k1_i128_mul(&res, INT64_MAX, INT64_MIN);
-        CHECK(secp384k1_i128_to_u64(&res) == (uint64_t)INT64_MIN);
-        secp384k1_i128_accum_mul(&res, INT64_MAX, INT64_MIN);
-        CHECK(secp384k1_i128_to_u64(&res) == 0);
-        secp384k1_i128_accum_mul(&res, 2, INT64_MIN);
-        CHECK(secp384k1_i128_to_u64(&res) == 0);
-        secp384k1_i128_rshift(&res, 64);
-        CHECK(secp384k1_i128_to_i64(&res) == INT64_MIN);
+        /* Compute INT128_MIN = - 2^127 with secp512k1_i128_accum_mul */
+        secp512k1_i128_mul(&res, INT64_MAX, INT64_MIN);
+        CHECK(secp512k1_i128_to_u64(&res) == (uint64_t)INT64_MIN);
+        secp512k1_i128_accum_mul(&res, INT64_MAX, INT64_MIN);
+        CHECK(secp512k1_i128_to_u64(&res) == 0);
+        secp512k1_i128_accum_mul(&res, 2, INT64_MIN);
+        CHECK(secp512k1_i128_to_u64(&res) == 0);
+        secp512k1_i128_rshift(&res, 64);
+        CHECK(secp512k1_i128_to_i64(&res) == INT64_MIN);
     }
     {
         /* Randomized tests. */
@@ -2269,178 +2269,178 @@ static void run_int128_tests(void) {
 /***** SCALAR TESTS *****/
 
 static void scalar_test(void) {
-    secp384k1_scalar s;
-    secp384k1_scalar s1;
-    secp384k1_scalar s2;
+    secp512k1_scalar s;
+    secp512k1_scalar s1;
+    secp512k1_scalar s2;
     unsigned char c[64];
 
     testutil_random_scalar_order_test(&s);
     testutil_random_scalar_order_test(&s1);
     testutil_random_scalar_order_test(&s2);
-    secp384k1_scalar_get_b64(c, &s2);
+    secp512k1_scalar_get_b64(c, &s2);
 
     {
         int i;
-        secp384k1_scalar n;
-        secp384k1_scalar_set_int(&n, 0);
+        secp512k1_scalar n;
+        secp512k1_scalar_set_int(&n, 0);
         for (i = 0; i < 512; i += 4) {
-            secp384k1_scalar t;
+            secp512k1_scalar t;
             int j;
-            secp384k1_scalar_set_int(&t, secp384k1_scalar_get_bits_limb32(&s, 512 - 4 - i, 4));
+            secp512k1_scalar_set_int(&t, secp512k1_scalar_get_bits_limb32(&s, 512 - 4 - i, 4));
             for (j = 0; j < 4; j++) {
-                secp384k1_scalar_add(&n, &n, &n);
+                secp512k1_scalar_add(&n, &n, &n);
             }
-            secp384k1_scalar_add(&n, &n, &t);
+            secp512k1_scalar_add(&n, &n, &t);
         }
-        CHECK(secp384k1_scalar_eq(&n, &s));
+        CHECK(secp512k1_scalar_eq(&n, &s));
     }
 
     {
-        secp384k1_scalar n;
+        secp512k1_scalar n;
         int i = 0;
-        secp384k1_scalar_set_int(&n, 0);
+        secp512k1_scalar_set_int(&n, 0);
         while (i < 512) {
-            secp384k1_scalar t;
+            secp512k1_scalar t;
             int j;
             int now = testrand_int(15) + 1;
             if (now + i > 512) {
                 now = 512 - i;
             }
-            secp384k1_scalar_set_int(&t, secp384k1_scalar_get_bits_var(&s, 512 - now - i, now));
+            secp512k1_scalar_set_int(&t, secp512k1_scalar_get_bits_var(&s, 512 - now - i, now));
             for (j = 0; j < now; j++) {
-                secp384k1_scalar_add(&n, &n, &n);
+                secp512k1_scalar_add(&n, &n, &n);
             }
-            secp384k1_scalar_add(&n, &n, &t);
+            secp512k1_scalar_add(&n, &n, &t);
             i += now;
         }
-        CHECK(secp384k1_scalar_eq(&n, &s));
+        CHECK(secp512k1_scalar_eq(&n, &s));
     }
 
     {
-        secp384k1_scalar r1, r2;
-        secp384k1_scalar_add(&r1, &s1, &s2);
-        secp384k1_scalar_add(&r2, &s2, &s1);
-        CHECK(secp384k1_scalar_eq(&r1, &r2));
+        secp512k1_scalar r1, r2;
+        secp512k1_scalar_add(&r1, &s1, &s2);
+        secp512k1_scalar_add(&r2, &s2, &s1);
+        CHECK(secp512k1_scalar_eq(&r1, &r2));
     }
 
     {
-        secp384k1_scalar r1, r2;
-        secp384k1_scalar b;
+        secp512k1_scalar r1, r2;
+        secp512k1_scalar b;
         int i;
         int bit = testrand_int(512);
-        secp384k1_scalar_set_int(&b, 1);
-        CHECK(secp384k1_scalar_is_one(&b));
+        secp512k1_scalar_set_int(&b, 1);
+        CHECK(secp512k1_scalar_is_one(&b));
         for (i = 0; i < bit; i++) {
-            secp384k1_scalar_add(&b, &b, &b);
+            secp512k1_scalar_add(&b, &b, &b);
         }
         r1 = s1;
         r2 = s1;
-        if (!secp384k1_scalar_add(&r1, &r1, &b)) {
-            secp384k1_scalar_cadd_bit(&r2, bit, 1);
-            CHECK(secp384k1_scalar_eq(&r1, &r2));
-            secp384k1_scalar_cadd_bit(&r2, bit, 0);
-            CHECK(secp384k1_scalar_eq(&r1, &r2));
+        if (!secp512k1_scalar_add(&r1, &r1, &b)) {
+            secp512k1_scalar_cadd_bit(&r2, bit, 1);
+            CHECK(secp512k1_scalar_eq(&r1, &r2));
+            secp512k1_scalar_cadd_bit(&r2, bit, 0);
+            CHECK(secp512k1_scalar_eq(&r1, &r2));
         }
     }
 
     {
-        secp384k1_scalar r1, r2;
-        secp384k1_scalar_mul(&r1, &s1, &s2);
-        secp384k1_scalar_mul(&r2, &s2, &s1);
-        CHECK(secp384k1_scalar_eq(&r1, &r2));
+        secp512k1_scalar r1, r2;
+        secp512k1_scalar_mul(&r1, &s1, &s2);
+        secp512k1_scalar_mul(&r2, &s2, &s1);
+        CHECK(secp512k1_scalar_eq(&r1, &r2));
     }
 
     {
-        secp384k1_scalar r1, r2;
-        secp384k1_scalar_add(&r1, &s1, &s2);
-        secp384k1_scalar_add(&r1, &r1, &s);
-        secp384k1_scalar_add(&r2, &s2, &s);
-        secp384k1_scalar_add(&r2, &s1, &r2);
-        CHECK(secp384k1_scalar_eq(&r1, &r2));
+        secp512k1_scalar r1, r2;
+        secp512k1_scalar_add(&r1, &s1, &s2);
+        secp512k1_scalar_add(&r1, &r1, &s);
+        secp512k1_scalar_add(&r2, &s2, &s);
+        secp512k1_scalar_add(&r2, &s1, &r2);
+        CHECK(secp512k1_scalar_eq(&r1, &r2));
     }
 
     {
-        secp384k1_scalar r1, r2;
-        secp384k1_scalar_mul(&r1, &s1, &s2);
-        secp384k1_scalar_mul(&r1, &r1, &s);
-        secp384k1_scalar_mul(&r2, &s2, &s);
-        secp384k1_scalar_mul(&r2, &s1, &r2);
-        CHECK(secp384k1_scalar_eq(&r1, &r2));
+        secp512k1_scalar r1, r2;
+        secp512k1_scalar_mul(&r1, &s1, &s2);
+        secp512k1_scalar_mul(&r1, &r1, &s);
+        secp512k1_scalar_mul(&r2, &s2, &s);
+        secp512k1_scalar_mul(&r2, &s1, &r2);
+        CHECK(secp512k1_scalar_eq(&r1, &r2));
     }
 
     {
-        secp384k1_scalar r1, r2, t;
-        secp384k1_scalar_add(&r1, &s1, &s2);
-        secp384k1_scalar_mul(&r1, &r1, &s);
-        secp384k1_scalar_mul(&r2, &s1, &s);
-        secp384k1_scalar_mul(&t, &s2, &s);
-        secp384k1_scalar_add(&r2, &r2, &t);
-        CHECK(secp384k1_scalar_eq(&r1, &r2));
+        secp512k1_scalar r1, r2, t;
+        secp512k1_scalar_add(&r1, &s1, &s2);
+        secp512k1_scalar_mul(&r1, &r1, &s);
+        secp512k1_scalar_mul(&r2, &s1, &s);
+        secp512k1_scalar_mul(&t, &s2, &s);
+        secp512k1_scalar_add(&r2, &r2, &t);
+        CHECK(secp512k1_scalar_eq(&r1, &r2));
     }
 
     {
-        secp384k1_scalar r1;
-        secp384k1_scalar_mul(&r1, &s1, &secp384k1_scalar_one);
-        CHECK(secp384k1_scalar_eq(&r1, &s1));
+        secp512k1_scalar r1;
+        secp512k1_scalar_mul(&r1, &s1, &secp512k1_scalar_one);
+        CHECK(secp512k1_scalar_eq(&r1, &s1));
     }
 
     {
-        secp384k1_scalar r1;
-        secp384k1_scalar_add(&r1, &s1, &secp384k1_scalar_zero);
-        CHECK(secp384k1_scalar_eq(&r1, &s1));
+        secp512k1_scalar r1;
+        secp512k1_scalar_add(&r1, &s1, &secp512k1_scalar_zero);
+        CHECK(secp512k1_scalar_eq(&r1, &s1));
     }
 
     {
-        secp384k1_scalar r1;
-        secp384k1_scalar_mul(&r1, &s1, &secp384k1_scalar_zero);
-        CHECK(secp384k1_scalar_eq(&r1, &secp384k1_scalar_zero));
+        secp512k1_scalar r1;
+        secp512k1_scalar_mul(&r1, &s1, &secp512k1_scalar_zero);
+        CHECK(secp512k1_scalar_eq(&r1, &secp512k1_scalar_zero));
     }
 
     {
-        secp384k1_scalar r;
-        secp384k1_scalar_add(&r, &s, &s);
-        secp384k1_scalar_half(&r, &r);
-        CHECK(secp384k1_scalar_eq(&r, &s));
+        secp512k1_scalar r;
+        secp512k1_scalar_add(&r, &s, &s);
+        secp512k1_scalar_half(&r, &r);
+        CHECK(secp512k1_scalar_eq(&r, &s));
     }
 }
 
 static void run_scalar_set_b64_seckey_tests(void) {
     unsigned char b64[64];
-    secp384k1_scalar s1;
-    secp384k1_scalar s2;
+    secp512k1_scalar s1;
+    secp512k1_scalar s2;
 
     testutil_random_scalar_order_b64(b64);
-    secp384k1_scalar_set_b64(&s1, b64, NULL);
-    CHECK(secp384k1_scalar_set_b64_seckey(&s2, b64) == 1);
-    CHECK(secp384k1_scalar_eq(&s1, &s2) == 1);
+    secp512k1_scalar_set_b64(&s1, b64, NULL);
+    CHECK(secp512k1_scalar_set_b64_seckey(&s2, b64) == 1);
+    CHECK(secp512k1_scalar_eq(&s1, &s2) == 1);
 
     memset(b64, 0, sizeof(b64));
-    CHECK(secp384k1_scalar_set_b64_seckey(&s2, b64) == 0);
+    CHECK(secp512k1_scalar_set_b64_seckey(&s2, b64) == 0);
     memset(b64, 0xFF, sizeof(b64));
-    CHECK(secp384k1_scalar_set_b64_seckey(&s2, b64) == 0);
+    CHECK(secp512k1_scalar_set_b64_seckey(&s2, b64) == 0);
 }
 
 static void test_scalar_check_overflow(void) {
-    secp384k1_scalar s;
-    const secp384k1_scalar n_minus_1 = SECP384K1_SCALAR_CONST(
+    secp512k1_scalar s;
+    const secp512k1_scalar n_minus_1 = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
         0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
         0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL
     );
-    const secp384k1_scalar n = SECP384K1_SCALAR_CONST(
+    const secp512k1_scalar n = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
         0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
         0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637909UL
     );
-    const secp384k1_scalar n_plus_1 = SECP384K1_SCALAR_CONST(
+    const secp512k1_scalar n_plus_1 = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
         0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
         0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf263790aUL
     );
-    const secp384k1_scalar max = SECP384K1_SCALAR_CONST(
+    const secp512k1_scalar max = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
@@ -2449,12 +2449,12 @@ static void test_scalar_check_overflow(void) {
 
     int i;
 
-    secp384k1_scalar_set_int(&s, 0);
-    CHECK(secp384k1_scalar_check_overflow(&s) == 0);
-    CHECK(secp384k1_scalar_check_overflow(&n_minus_1) == 0);
-    CHECK(secp384k1_scalar_check_overflow(&n) == 1);
-    CHECK(secp384k1_scalar_check_overflow(&n_plus_1) == 1);
-    CHECK(secp384k1_scalar_check_overflow(&max) == 1);
+    secp512k1_scalar_set_int(&s, 0);
+    CHECK(secp512k1_scalar_check_overflow(&s) == 0);
+    CHECK(secp512k1_scalar_check_overflow(&n_minus_1) == 0);
+    CHECK(secp512k1_scalar_check_overflow(&n) == 1);
+    CHECK(secp512k1_scalar_check_overflow(&n_plus_1) == 1);
+    CHECK(secp512k1_scalar_check_overflow(&max) == 1);
 
     for (i = 0; i < 2 * COUNT; i++) {
         int expected_overflow;
@@ -2467,9 +2467,9 @@ static void test_scalar_check_overflow(void) {
             memset(b64, 0xFF, 32);
         }
 
-        expected_overflow = (memcmp(b64, secp384k1_group_order_bytes, 64) >= 0);
+        expected_overflow = (memcmp(b64, secp512k1_group_order_bytes, 64) >= 0);
 
-        secp384k1_scalar_set_b64(&s, b64, &overflow);
+        secp512k1_scalar_set_b64(&s, b64, &overflow);
         CHECK(overflow == expected_overflow);
     }
 }
@@ -2487,57 +2487,57 @@ static void run_scalar_tests(void) {
     }
 
     {
-        secp384k1_scalar zero, one;
+        secp512k1_scalar zero, one;
 
-        CHECK(secp384k1_scalar_is_zero(&secp384k1_scalar_zero));
-        secp384k1_scalar_set_int(&zero, 0);
-        CHECK(secp384k1_scalar_eq(&zero, &secp384k1_scalar_zero));
+        CHECK(secp512k1_scalar_is_zero(&secp512k1_scalar_zero));
+        secp512k1_scalar_set_int(&zero, 0);
+        CHECK(secp512k1_scalar_eq(&zero, &secp512k1_scalar_zero));
 
-        CHECK(secp384k1_scalar_is_one(&secp384k1_scalar_one));
-        secp384k1_scalar_set_int(&one, 1);
-        CHECK(secp384k1_scalar_eq(&one, &secp384k1_scalar_one));
+        CHECK(secp512k1_scalar_is_one(&secp512k1_scalar_one));
+        secp512k1_scalar_set_int(&one, 1);
+        CHECK(secp512k1_scalar_eq(&one, &secp512k1_scalar_one));
     }
 
     {
-        secp384k1_scalar o;
-        secp384k1_scalar_negate(&o, &secp384k1_scalar_one);
-        secp384k1_scalar_add(&o, &o, &secp384k1_scalar_one);
-        CHECK(secp384k1_scalar_is_zero(&o));
-        secp384k1_scalar_negate(&o, &o);
-        CHECK(secp384k1_scalar_is_zero(&o));
+        secp512k1_scalar o;
+        secp512k1_scalar_negate(&o, &secp512k1_scalar_one);
+        secp512k1_scalar_add(&o, &o, &secp512k1_scalar_one);
+        CHECK(secp512k1_scalar_is_zero(&o));
+        secp512k1_scalar_negate(&o, &o);
+        CHECK(secp512k1_scalar_is_zero(&o));
     }
 
     {
-        static const secp384k1_scalar HALF_TESTS[] = {
-            SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-            SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
-            SECP384K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL),
-            SECP384K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637907UL),
-            SECP384K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc84UL),
-            SECP384K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc85UL),
-            SECP384K1_SCALAR_CONST(0x80000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-            SECP384K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL)
+        static const secp512k1_scalar HALF_TESTS[] = {
+            SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+            SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
+            SECP512K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL),
+            SECP512K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637907UL),
+            SECP512K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc84UL),
+            SECP512K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc85UL),
+            SECP512K1_SCALAR_CONST(0x80000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+            SECP512K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL)
         };
         unsigned n;
         for (n = 0; n < ARRAY_SIZE(HALF_TESTS); ++n) {
-            secp384k1_scalar s;
-            secp384k1_scalar_half(&s, &HALF_TESTS[n]);
-            secp384k1_scalar_add(&s, &s, &s);
-            CHECK(secp384k1_scalar_eq(&s, &HALF_TESTS[n]));
-            secp384k1_scalar_add(&s, &s, &s);
-            secp384k1_scalar_half(&s, &s);
-            CHECK(secp384k1_scalar_eq(&s, &HALF_TESTS[n]));
+            secp512k1_scalar s;
+            secp512k1_scalar_half(&s, &HALF_TESTS[n]);
+            secp512k1_scalar_add(&s, &s, &s);
+            CHECK(secp512k1_scalar_eq(&s, &HALF_TESTS[n]));
+            secp512k1_scalar_add(&s, &s, &s);
+            secp512k1_scalar_half(&s, &s);
+            CHECK(secp512k1_scalar_eq(&s, &HALF_TESTS[n]));
         }
     }
 
     {
-        secp384k1_scalar x;
-        secp384k1_scalar y;
-        secp384k1_scalar z;
-        secp384k1_scalar zz;
-        secp384k1_scalar r1;
-        secp384k1_scalar r2;
-        secp384k1_scalar zzv;
+        secp512k1_scalar x;
+        secp512k1_scalar y;
+        secp512k1_scalar z;
+        secp512k1_scalar zz;
+        secp512k1_scalar r1;
+        secp512k1_scalar r2;
+        secp512k1_scalar zzv;
         int overflow;
         unsigned char chal[33][2][64] = {
             {{
@@ -3864,57 +3864,57 @@ static void run_scalar_tests(void) {
              }}
         };
         for (i = 0; i < 33; i++) {
-            secp384k1_scalar_set_b64(&x, chal[i][0], &overflow);
+            secp512k1_scalar_set_b64(&x, chal[i][0], &overflow);
             CHECK(!overflow);
-            secp384k1_scalar_set_b64(&y, chal[i][1], &overflow);
+            secp512k1_scalar_set_b64(&y, chal[i][1], &overflow);
             CHECK(!overflow);
-            secp384k1_scalar_set_b64(&r1, res[i][0], &overflow);
+            secp512k1_scalar_set_b64(&r1, res[i][0], &overflow);
             CHECK(!overflow);
-            secp384k1_scalar_set_b64(&r2, res[i][1], &overflow);
+            secp512k1_scalar_set_b64(&r2, res[i][1], &overflow);
             CHECK(!overflow);
-            secp384k1_scalar_mul(&z, &x, &y);
-            CHECK(secp384k1_scalar_eq(&r1, &z));
-            if (!secp384k1_scalar_is_zero(&y)) {
-                secp384k1_scalar_inverse(&zz, &y);
-                secp384k1_scalar_inverse_var(&zzv, &y);
-                CHECK(secp384k1_scalar_eq(&zzv, &zz));
-                secp384k1_scalar_mul(&z, &z, &zz);
-                CHECK(secp384k1_scalar_eq(&x, &z));
-                secp384k1_scalar_mul(&zz, &zz, &y);
-                CHECK(secp384k1_scalar_eq(&secp384k1_scalar_one, &zz));
+            secp512k1_scalar_mul(&z, &x, &y);
+            CHECK(secp512k1_scalar_eq(&r1, &z));
+            if (!secp512k1_scalar_is_zero(&y)) {
+                secp512k1_scalar_inverse(&zz, &y);
+                secp512k1_scalar_inverse_var(&zzv, &y);
+                CHECK(secp512k1_scalar_eq(&zzv, &zz));
+                secp512k1_scalar_mul(&z, &z, &zz);
+                CHECK(secp512k1_scalar_eq(&x, &z));
+                secp512k1_scalar_mul(&zz, &zz, &y);
+                CHECK(secp512k1_scalar_eq(&secp512k1_scalar_one, &zz));
             }
-            secp384k1_scalar_mul(&z, &x, &x);
-            CHECK(secp384k1_scalar_eq(&r2, &z));
+            secp512k1_scalar_mul(&z, &x, &x);
+            CHECK(secp512k1_scalar_eq(&r2, &z));
         }
     }
 }
 
 /***** FIELD TESTS *****/
 
-static void random_fe_non_square(secp384k1_fe *ns) {
-    secp384k1_fe r;
+static void random_fe_non_square(secp512k1_fe *ns) {
+    secp512k1_fe r;
     testutil_random_fe_non_zero(ns);
-    if (secp384k1_fe_sqrt(&r, ns)) {
-        secp384k1_fe_negate(ns, ns, 1);
+    if (secp512k1_fe_sqrt(&r, ns)) {
+        secp512k1_fe_negate(ns, ns, 1);
     }
 }
 
-static int fe_equal(const secp384k1_fe *a, const secp384k1_fe *b) {
-    secp384k1_fe an = *a;
-    secp384k1_fe bn = *b;
-    secp384k1_fe_normalize_weak(&an);
-    return secp384k1_fe_equal(&an, &bn);
+static int fe_equal(const secp512k1_fe *a, const secp512k1_fe *b) {
+    secp512k1_fe an = *a;
+    secp512k1_fe bn = *b;
+    secp512k1_fe_normalize_weak(&an);
+    return secp512k1_fe_equal(&an, &bn);
 }
 
 static void run_fe_equal_magnitude_boundaries(void) {
     int i;
-    secp384k1_fe a, b;
+    secp512k1_fe a, b;
     for (i = 0; i < 100 * COUNT; ++i) {
         testutil_random_fe(&a);
         b = a;
         testutil_random_fe_magnitude(&a, 1);
         testutil_random_fe_magnitude(&b, 30);
-        CHECK(secp384k1_fe_equal(&a, &b));
+        CHECK(secp512k1_fe_equal(&a, &b));
     }
 }
 
@@ -3929,28 +3929,28 @@ static void run_field_convert(void) {
         0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b, 0x6c, 0x6d,
         0x77, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e
     };
-    static const secp384k1_fe_storage fes = SECP384K1_FE_STORAGE_CONST(
+    static const secp512k1_fe_storage fes = SECP512K1_FE_STORAGE_CONST(
         0x00010203UL, 0x04050607UL, 0x11121314UL, 0x15161718UL,
         0x22232425UL, 0x26272829UL, 0x33343536UL, 0x3738393aUL,
         0x44454647UL, 0x48494a4bUL, 0x55565758UL, 0x595a5b5cUL,
         0x66676869UL, 0x6a6b6c6dUL, 0x7778797aUL, 0x7b7c7d7eUL
     );
-    static const secp384k1_fe fe = SECP384K1_FE_CONST(
+    static const secp512k1_fe fe = SECP512K1_FE_CONST(
         0x00010203UL, 0x04050607UL, 0x11121314UL, 0x15161718UL,
         0x22232425UL, 0x26272829UL, 0x33343536UL, 0x3738393aUL,
         0x44454647UL, 0x48494a4bUL, 0x55565758UL, 0x595a5b5cUL,
         0x66676869UL, 0x6a6b6c6dUL, 0x7778797aUL, 0x7b7c7d7eUL
     );
-    secp384k1_fe fe2;
+    secp512k1_fe fe2;
     unsigned char b642[64];
-    secp384k1_fe_storage fes2;
-    CHECK(secp384k1_fe_set_b64_limit(&fe2, b64));
-    CHECK(secp384k1_fe_equal(&fe, &fe2));
-    secp384k1_fe_from_storage(&fe2, &fes);
-    CHECK(secp384k1_fe_equal(&fe, &fe2));
-    secp384k1_fe_get_b64(b642, &fe);
+    secp512k1_fe_storage fes2;
+    CHECK(secp512k1_fe_set_b64_limit(&fe2, b64));
+    CHECK(secp512k1_fe_equal(&fe, &fe2));
+    secp512k1_fe_from_storage(&fe2, &fes);
+    CHECK(secp512k1_fe_equal(&fe, &fe2));
+    secp512k1_fe_get_b64(b642, &fe);
     CHECK(memcmp(b642, b64, 64) == 0);
-    secp384k1_fe_to_storage(&fes2, &fe);
+    secp512k1_fe_to_storage(&fes2, &fe);
     CHECK(memcmp(&fes2, &fes, sizeof(fes)) == 0);
 }
 
@@ -3968,13 +3968,13 @@ static void run_field_be64_overflow(void) {
         };
         static const unsigned char zero[64] = { 0x00 };
         unsigned char out[64];
-        secp384k1_fe fe;
-        CHECK(secp384k1_fe_set_b64_limit(&fe, zero_overflow) == 0);
-        secp384k1_fe_set_b64_mod(&fe, zero_overflow);
-        CHECK(secp384k1_fe_normalizes_to_zero(&fe) == 1);
-        secp384k1_fe_normalize(&fe);
-        CHECK(secp384k1_fe_is_zero(&fe) == 1);
-        secp384k1_fe_get_b64(out, &fe);
+        secp512k1_fe fe;
+        CHECK(secp512k1_fe_set_b64_limit(&fe, zero_overflow) == 0);
+        secp512k1_fe_set_b64_mod(&fe, zero_overflow);
+        CHECK(secp512k1_fe_normalizes_to_zero(&fe) == 1);
+        secp512k1_fe_normalize(&fe);
+        CHECK(secp512k1_fe_is_zero(&fe) == 1);
+        secp512k1_fe_get_b64(out, &fe);
         CHECK(memcmp(out, zero, 64) == 0);
     }
     {
@@ -3999,12 +3999,12 @@ static void run_field_be64_overflow(void) {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01
         };
         unsigned char out[64];
-        secp384k1_fe fe;
-        CHECK(secp384k1_fe_set_b64_limit(&fe, one_overflow) == 0);
-        secp384k1_fe_set_b64_mod(&fe, one_overflow);
-        secp384k1_fe_normalize(&fe);
-        CHECK(secp384k1_fe_cmp_var(&fe, &secp384k1_fe_one) == 0);
-        secp384k1_fe_get_b64(out, &fe);
+        secp512k1_fe fe;
+        CHECK(secp512k1_fe_set_b64_limit(&fe, one_overflow) == 0);
+        secp512k1_fe_set_b64_mod(&fe, one_overflow);
+        secp512k1_fe_normalize(&fe);
+        CHECK(secp512k1_fe_cmp_var(&fe, &secp512k1_fe_one) == 0);
+        secp512k1_fe_get_b64(out, &fe);
         CHECK(memcmp(out, one, 64) == 0);
     }
     {
@@ -4029,19 +4029,19 @@ static void run_field_be64_overflow(void) {
             0x00, 0x00, 0x00, 0x00, 0x06, 0xe0, 0xe4, 0x24
         };
         unsigned char out[64];
-        secp384k1_fe fe;
-        const secp384k1_fe fe_ff = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x06e0e424UL);
-        CHECK(secp384k1_fe_set_b64_limit(&fe, ff_overflow) == 0);
-        secp384k1_fe_set_b64_mod(&fe, ff_overflow);
-        secp384k1_fe_normalize(&fe);
-        CHECK(secp384k1_fe_cmp_var(&fe, &fe_ff) == 0);
-        secp384k1_fe_get_b64(out, &fe);
+        secp512k1_fe fe;
+        const secp512k1_fe fe_ff = SECP512K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x06e0e424UL);
+        CHECK(secp512k1_fe_set_b64_limit(&fe, ff_overflow) == 0);
+        secp512k1_fe_set_b64_mod(&fe, ff_overflow);
+        secp512k1_fe_normalize(&fe);
+        CHECK(secp512k1_fe_cmp_var(&fe, &fe_ff) == 0);
+        secp512k1_fe_get_b64(out, &fe);
         CHECK(memcmp(out, ff, 64) == 0);
     }
 }
 
 /* Returns true if two field elements have the same representation. */
-static int fe_identical(const secp384k1_fe *a, const secp384k1_fe *b) {
+static int fe_identical(const secp512k1_fe *a, const secp512k1_fe *b) {
     int ret = 1;
     /* Compare the struct member that holds the limbs. */
     ret &= (memcmp(a->n, b->n, sizeof(a->n)) == 0);
@@ -4049,64 +4049,64 @@ static int fe_identical(const secp384k1_fe *a, const secp384k1_fe *b) {
 }
 
 static void run_field_half(void) {
-    secp384k1_fe t, u;
+    secp512k1_fe t, u;
     int m;
 
     /* Check magnitude 0 input */
-    secp384k1_fe_get_bounds(&t, 0);
-    secp384k1_fe_half(&t);
+    secp512k1_fe_get_bounds(&t, 0);
+    secp512k1_fe_half(&t);
 #ifdef VERIFY
     CHECK(t.magnitude == 1);
     CHECK(t.normalized == 0);
 #endif
-    CHECK(secp384k1_fe_normalizes_to_zero(&t));
+    CHECK(secp512k1_fe_normalizes_to_zero(&t));
 
     /* Check non-zero magnitudes in the supported range */
     for (m = 1; m < 32; m++) {
         /* Check max-value input */
-        secp384k1_fe_get_bounds(&t, m);
+        secp512k1_fe_get_bounds(&t, m);
 
         u = t;
-        secp384k1_fe_half(&u);
+        secp512k1_fe_half(&u);
 #ifdef VERIFY
         CHECK(u.magnitude == (m >> 1) + 1);
         CHECK(u.normalized == 0);
 #endif
-        secp384k1_fe_normalize_weak(&u);
-        secp384k1_fe_add(&u, &u);
+        secp512k1_fe_normalize_weak(&u);
+        secp512k1_fe_add(&u, &u);
         CHECK(fe_equal(&t, &u));
 
         /* Check worst-case input: ensure the LSB is 1 so that P will be added,
          * which will also cause all carries to be 1, since all limbs that can
          * generate a carry are initially even and all limbs of P are odd in
          * every existing field implementation. */
-        secp384k1_fe_get_bounds(&t, m);
+        secp512k1_fe_get_bounds(&t, m);
         CHECK(t.n[0] > 0);
         CHECK((t.n[0] & 1) == 0);
         --t.n[0];
 
         u = t;
-        secp384k1_fe_half(&u);
+        secp512k1_fe_half(&u);
 #ifdef VERIFY
         CHECK(u.magnitude == (m >> 1) + 1);
         CHECK(u.normalized == 0);
 #endif
-        secp384k1_fe_normalize_weak(&u);
-        secp384k1_fe_add(&u, &u);
+        secp512k1_fe_normalize_weak(&u);
+        secp512k1_fe_add(&u, &u);
         CHECK(fe_equal(&t, &u));
     }
 }
 
 static void run_field_misc(void) {
-    secp384k1_fe x;
-    secp384k1_fe y;
-    secp384k1_fe z;
-    secp384k1_fe q;
+    secp512k1_fe x;
+    secp512k1_fe y;
+    secp512k1_fe z;
+    secp512k1_fe q;
     int v;
-    secp384k1_fe fe5 = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5);
+    secp512k1_fe fe5 = SECP512K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5);
     int i, j;
     for (i = 0; i < 1000 * COUNT; i++) {
-        secp384k1_fe_storage xs, ys, zs;
+        secp512k1_fe_storage xs, ys, zs;
         if (i & 1) {
             testutil_random_fe(&x);
         } else {
@@ -4115,30 +4115,30 @@ static void run_field_misc(void) {
         testutil_random_fe_non_zero(&y);
         v = testrand_bits(15);
         /* Test that fe_add_int is equivalent to fe_set_int + fe_add. */
-        secp384k1_fe_set_int_unchecked(&q, v); /* q = v */
+        secp512k1_fe_set_int_unchecked(&q, v); /* q = v */
         z = x; /* z = x */
-        secp384k1_fe_add(&z, &q); /* z = x+v */
+        secp512k1_fe_add(&z, &q); /* z = x+v */
         q = x; /* q = x */
-        secp384k1_fe_add_int(&q, v); /* q = x+v */
+        secp512k1_fe_add_int(&q, v); /* q = x+v */
         CHECK(fe_equal(&q, &z));
         /* Test the fe equality and comparison operations. */
-        CHECK(secp384k1_fe_cmp_var(&x, &x) == 0);
-        CHECK(secp384k1_fe_equal(&x, &x));
+        CHECK(secp512k1_fe_cmp_var(&x, &x) == 0);
+        CHECK(secp512k1_fe_equal(&x, &x));
         z = x;
-        secp384k1_fe_add(&z,&y);
+        secp512k1_fe_add(&z,&y);
         /* Test fe conditional move; z is not normalized here. */
         q = x;
-        secp384k1_fe_cmov(&x, &z, 0);
+        secp512k1_fe_cmov(&x, &z, 0);
 #ifdef VERIFY
         CHECK(!x.normalized);
         CHECK((x.magnitude == q.magnitude) || (x.magnitude == z.magnitude));
         CHECK((x.magnitude >= q.magnitude) && (x.magnitude >= z.magnitude));
 #endif
         x = q;
-        secp384k1_fe_cmov(&x, &x, 1);
+        secp512k1_fe_cmov(&x, &x, 1);
         CHECK(!fe_identical(&x, &z));
         CHECK(fe_identical(&x, &q));
-        secp384k1_fe_cmov(&q, &z, 1);
+        secp512k1_fe_cmov(&q, &z, 1);
 #ifdef VERIFY
         CHECK(!q.normalized);
         CHECK((q.magnitude == x.magnitude) || (q.magnitude == z.magnitude));
@@ -4146,67 +4146,67 @@ static void run_field_misc(void) {
 #endif
         CHECK(fe_identical(&q, &z));
         q = z;
-        secp384k1_fe_normalize_var(&x);
-        secp384k1_fe_normalize_var(&z);
-        CHECK(!secp384k1_fe_equal(&x, &z));
-        secp384k1_fe_normalize_var(&q);
-        secp384k1_fe_cmov(&q, &z, (i&1));
+        secp512k1_fe_normalize_var(&x);
+        secp512k1_fe_normalize_var(&z);
+        CHECK(!secp512k1_fe_equal(&x, &z));
+        secp512k1_fe_normalize_var(&q);
+        secp512k1_fe_cmov(&q, &z, (i&1));
 #ifdef VERIFY
         CHECK(q.normalized && q.magnitude == 1);
 #endif
         for (j = 0; j < 6; j++) {
-            secp384k1_fe_negate_unchecked(&z, &z, j+1);
-            secp384k1_fe_normalize_var(&q);
-            secp384k1_fe_cmov(&q, &z, (j&1));
+            secp512k1_fe_negate_unchecked(&z, &z, j+1);
+            secp512k1_fe_normalize_var(&q);
+            secp512k1_fe_cmov(&q, &z, (j&1));
 #ifdef VERIFY
             CHECK(!q.normalized && q.magnitude == z.magnitude);
 #endif
         }
-        secp384k1_fe_normalize_var(&z);
+        secp512k1_fe_normalize_var(&z);
         /* Test storage conversion and conditional moves. */
-        secp384k1_fe_to_storage(&xs, &x);
-        secp384k1_fe_to_storage(&ys, &y);
-        secp384k1_fe_to_storage(&zs, &z);
-        secp384k1_fe_storage_cmov(&zs, &xs, 0);
-        secp384k1_fe_storage_cmov(&zs, &zs, 1);
+        secp512k1_fe_to_storage(&xs, &x);
+        secp512k1_fe_to_storage(&ys, &y);
+        secp512k1_fe_to_storage(&zs, &z);
+        secp512k1_fe_storage_cmov(&zs, &xs, 0);
+        secp512k1_fe_storage_cmov(&zs, &zs, 1);
         CHECK(memcmp(&xs, &zs, sizeof(xs)) != 0);
-        secp384k1_fe_storage_cmov(&ys, &xs, 1);
+        secp512k1_fe_storage_cmov(&ys, &xs, 1);
         CHECK(memcmp(&xs, &ys, sizeof(xs)) == 0);
-        secp384k1_fe_from_storage(&x, &xs);
-        secp384k1_fe_from_storage(&y, &ys);
-        secp384k1_fe_from_storage(&z, &zs);
+        secp512k1_fe_from_storage(&x, &xs);
+        secp512k1_fe_from_storage(&y, &ys);
+        secp512k1_fe_from_storage(&z, &zs);
         /* Test that mul_int, mul, and add agree. */
-        secp384k1_fe_add(&y, &x);
-        secp384k1_fe_add(&y, &x);
+        secp512k1_fe_add(&y, &x);
+        secp512k1_fe_add(&y, &x);
         z = x;
-        secp384k1_fe_mul_int(&z, 3);
+        secp512k1_fe_mul_int(&z, 3);
         CHECK(fe_equal(&y, &z));
-        secp384k1_fe_add(&y, &x);
-        secp384k1_fe_add(&z, &x);
+        secp512k1_fe_add(&y, &x);
+        secp512k1_fe_add(&z, &x);
         CHECK(fe_equal(&z, &y));
         z = x;
-        secp384k1_fe_mul_int(&z, 5);
-        secp384k1_fe_mul(&q, &x, &fe5);
+        secp512k1_fe_mul_int(&z, 5);
+        secp512k1_fe_mul(&q, &x, &fe5);
         CHECK(fe_equal(&z, &q));
-        secp384k1_fe_negate(&x, &x, 1);
-        secp384k1_fe_add(&z, &x);
-        secp384k1_fe_add(&q, &x);
+        secp512k1_fe_negate(&x, &x, 1);
+        secp512k1_fe_add(&z, &x);
+        secp512k1_fe_add(&q, &x);
         CHECK(fe_equal(&y, &z));
         CHECK(fe_equal(&q, &y));
-        /* Check secp384k1_fe_half. */
+        /* Check secp512k1_fe_half. */
         z = x;
-        secp384k1_fe_half(&z);
-        secp384k1_fe_add(&z, &z);
+        secp512k1_fe_half(&z);
+        secp512k1_fe_add(&z, &z);
         CHECK(fe_equal(&x, &z));
-        secp384k1_fe_add(&z, &z);
-        secp384k1_fe_half(&z);
+        secp512k1_fe_add(&z, &z);
+        secp512k1_fe_half(&z);
         CHECK(fe_equal(&x, &z));
     }
 }
 
-static void test_fe_mul(const secp384k1_fe* a, const secp384k1_fe* b, int use_sqr)
+static void test_fe_mul(const secp512k1_fe* a, const secp512k1_fe* b, int use_sqr)
 {
-    secp384k1_fe c, an, bn;
+    secp512k1_fe c, an, bn;
     unsigned char a64[64], b64[64], c64[64];
     uint16_t a16[32], b16[32], c16[32];
     static const uint16_t m16[32] = {
@@ -4220,19 +4220,19 @@ static void test_fe_mul(const secp384k1_fe* a, const secp384k1_fe* b, int use_sq
 
     c = *a;
     if (use_sqr) {
-        secp384k1_fe_sqr(&c, &c);
+        secp512k1_fe_sqr(&c, &c);
     } else {
-        secp384k1_fe_mul(&c, &c, b);
+        secp512k1_fe_mul(&c, &c, b);
     }
 
     an = *a;
     bn = *b;
-    secp384k1_fe_normalize_var(&c);
-    secp384k1_fe_normalize_var(&an);
-    secp384k1_fe_normalize_var(&bn);
-    secp384k1_fe_get_b64(a64, &an);
-    secp384k1_fe_get_b64(b64, &bn);
-    secp384k1_fe_get_b64(c64, &c);
+    secp512k1_fe_normalize_var(&c);
+    secp512k1_fe_normalize_var(&an);
+    secp512k1_fe_normalize_var(&bn);
+    secp512k1_fe_get_b64(a64, &an);
+    secp512k1_fe_get_b64(b64, &bn);
+    secp512k1_fe_get_b64(c64, &c);
     for (i = 0; i < 32; ++i) {
         a16[i] = a64[63 - 2*i] + ((uint16_t)a64[62 - 2*i] << 8);
         b16[i] = b64[63 - 2*i] + ((uint16_t)b64[62 - 2*i] << 8);
@@ -4245,7 +4245,7 @@ static void test_fe_mul(const secp384k1_fe* a, const secp384k1_fe* b, int use_sq
 static void run_fe_mul(void) {
     int i;
     for (i = 0; i < 100 * COUNT; ++i) {
-        secp384k1_fe a, b, c, d;
+        secp512k1_fe a, b, c, d;
         testutil_random_fe(&a);
         testutil_random_fe_magnitude(&a, 8);
         testutil_random_fe(&b);
@@ -4265,62 +4265,62 @@ static void run_fe_mul(void) {
 
 static void run_sqr(void) {
     int i;
-    secp384k1_fe x, y, lhs, rhs, tmp;
+    secp512k1_fe x, y, lhs, rhs, tmp;
 
-    secp384k1_fe_set_int(&x, 1);
-    secp384k1_fe_negate(&x, &x, 1);
+    secp512k1_fe_set_int(&x, 1);
+    secp512k1_fe_negate(&x, &x, 1);
 
     for (i = 1; i <= 1024; ++i) {
-        secp384k1_fe_mul_int(&x, 2);
-        secp384k1_fe_normalize(&x);
+        secp512k1_fe_mul_int(&x, 2);
+        secp512k1_fe_normalize(&x);
 
         /* Check that (x+y)*(x-y) = x^2 - y*2 for some random values y */
         testutil_random_fe_test(&y);
 
         lhs = x;
-        secp384k1_fe_add(&lhs, &y);         /* lhs = x+y */
-        secp384k1_fe_negate(&tmp, &y, 1);   /* tmp = -y */
-        secp384k1_fe_add(&tmp, &x);         /* tmp = x-y */
-        secp384k1_fe_mul(&lhs, &lhs, &tmp); /* lhs = (x+y)*(x-y) */
+        secp512k1_fe_add(&lhs, &y);         /* lhs = x+y */
+        secp512k1_fe_negate(&tmp, &y, 1);   /* tmp = -y */
+        secp512k1_fe_add(&tmp, &x);         /* tmp = x-y */
+        secp512k1_fe_mul(&lhs, &lhs, &tmp); /* lhs = (x+y)*(x-y) */
 
-        secp384k1_fe_sqr(&rhs, &x);         /* rhs = x^2 */
-        secp384k1_fe_sqr(&tmp, &y);         /* tmp = y^2 */
-        secp384k1_fe_negate(&tmp, &tmp, 1); /* tmp = -y^2 */
-        secp384k1_fe_add(&rhs, &tmp);       /* rhs = x^2 - y^2 */
+        secp512k1_fe_sqr(&rhs, &x);         /* rhs = x^2 */
+        secp512k1_fe_sqr(&tmp, &y);         /* tmp = y^2 */
+        secp512k1_fe_negate(&tmp, &tmp, 1); /* tmp = -y^2 */
+        secp512k1_fe_add(&rhs, &tmp);       /* rhs = x^2 - y^2 */
 
         CHECK(fe_equal(&lhs, &rhs));
     }
 }
 
-static void test_sqrt(const secp384k1_fe *a, const secp384k1_fe *k) {
-    secp384k1_fe r1, r2;
-    int v = secp384k1_fe_sqrt(&r1, a);
+static void test_sqrt(const secp512k1_fe *a, const secp512k1_fe *k) {
+    secp512k1_fe r1, r2;
+    int v = secp512k1_fe_sqrt(&r1, a);
     CHECK((v == 0) == (k == NULL));
 
     if (k != NULL) {
         /* Check that the returned root is +/- the given known answer */
-        secp384k1_fe_negate(&r2, &r1, 1);
-        secp384k1_fe_add(&r1, k); secp384k1_fe_add(&r2, k);
-        secp384k1_fe_normalize(&r1); secp384k1_fe_normalize(&r2);
-        CHECK(secp384k1_fe_is_zero(&r1) || secp384k1_fe_is_zero(&r2));
+        secp512k1_fe_negate(&r2, &r1, 1);
+        secp512k1_fe_add(&r1, k); secp512k1_fe_add(&r2, k);
+        secp512k1_fe_normalize(&r1); secp512k1_fe_normalize(&r2);
+        CHECK(secp512k1_fe_is_zero(&r1) || secp512k1_fe_is_zero(&r2));
     }
 }
 
 static void run_sqrt(void) {
-    secp384k1_fe ns, x, s, t;
+    secp512k1_fe ns, x, s, t;
     int i;
 
     /* Check sqrt(0) is 0 */
-    secp384k1_fe_set_int(&x, 0);
-    secp384k1_fe_sqr(&s, &x);
+    secp512k1_fe_set_int(&x, 0);
+    secp512k1_fe_sqr(&s, &x);
     test_sqrt(&s, &x);
 
     /* Check sqrt of small squares (and their negatives) */
     for (i = 1; i <= 100; i++) {
-        secp384k1_fe_set_int_unchecked(&x, i);
-        secp384k1_fe_sqr(&s, &x);
+        secp512k1_fe_set_int_unchecked(&x, i);
+        secp512k1_fe_sqr(&s, &x);
         test_sqrt(&s, &x);
-        secp384k1_fe_negate(&t, &s, 1);
+        secp512k1_fe_negate(&t, &s, 1);
         test_sqrt(&t, NULL);
     }
 
@@ -4330,13 +4330,13 @@ static void run_sqrt(void) {
         random_fe_non_square(&ns);
         for (j = 0; j < COUNT; j++) {
             testutil_random_fe(&x);
-            secp384k1_fe_sqr(&s, &x);
-            CHECK(secp384k1_fe_is_square_var(&s));
+            secp512k1_fe_sqr(&s, &x);
+            CHECK(secp512k1_fe_is_square_var(&s));
             test_sqrt(&s, &x);
-            secp384k1_fe_negate(&t, &s, 1);
-            CHECK(!secp384k1_fe_is_square_var(&t));
+            secp512k1_fe_negate(&t, &s, 1);
+            CHECK(!secp512k1_fe_is_square_var(&t));
             test_sqrt(&t, NULL);
-            secp384k1_fe_mul(&t, &s, &ns);
+            secp512k1_fe_mul(&t, &s, &ns);
             test_sqrt(&t, NULL);
         }
     }
@@ -4344,181 +4344,181 @@ static void run_sqrt(void) {
 
 /***** FIELD/SCALAR INVERSE TESTS *****/
 
-static const secp384k1_scalar scalar_minus_one = SECP384K1_SCALAR_CONST(
+static const secp512k1_scalar scalar_minus_one = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
         0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
         0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL
 );
 
-static const secp384k1_fe fe_minus_one = SECP384K1_FE_CONST(
+static const secp512k1_fe fe_minus_one = SECP512K1_FE_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xf91f1bdaUL
 );
 
-static void test_inverse_scalar(secp384k1_scalar* out, const secp384k1_scalar* x, int var)
+static void test_inverse_scalar(secp512k1_scalar* out, const secp512k1_scalar* x, int var)
 {
-    secp384k1_scalar l, r, t;
+    secp512k1_scalar l, r, t;
 
-    (var ? secp384k1_scalar_inverse_var : secp384k1_scalar_inverse)(&l, x);
+    (var ? secp512k1_scalar_inverse_var : secp512k1_scalar_inverse)(&l, x);
     if (out) *out = l;
-    if (secp384k1_scalar_is_zero(x)) {
-        CHECK(secp384k1_scalar_is_zero(&l));
+    if (secp512k1_scalar_is_zero(x)) {
+        CHECK(secp512k1_scalar_is_zero(&l));
         return;
     }
-    secp384k1_scalar_mul(&t, x, &l);
-    CHECK(secp384k1_scalar_is_one(&t));
-    secp384k1_scalar_add(&r, x, &scalar_minus_one);
-    if (secp384k1_scalar_is_zero(&r)) return;
-    (var ? secp384k1_scalar_inverse_var : secp384k1_scalar_inverse)(&r, &r);
-    secp384k1_scalar_add(&l, &scalar_minus_one, &l);
-    (var ? secp384k1_scalar_inverse_var : secp384k1_scalar_inverse)(&l, &l);
-    secp384k1_scalar_add(&l, &l, &secp384k1_scalar_one);
-    secp384k1_scalar_add(&l, &r, &l);
-    CHECK(secp384k1_scalar_is_zero(&l));
+    secp512k1_scalar_mul(&t, x, &l);
+    CHECK(secp512k1_scalar_is_one(&t));
+    secp512k1_scalar_add(&r, x, &scalar_minus_one);
+    if (secp512k1_scalar_is_zero(&r)) return;
+    (var ? secp512k1_scalar_inverse_var : secp512k1_scalar_inverse)(&r, &r);
+    secp512k1_scalar_add(&l, &scalar_minus_one, &l);
+    (var ? secp512k1_scalar_inverse_var : secp512k1_scalar_inverse)(&l, &l);
+    secp512k1_scalar_add(&l, &l, &secp512k1_scalar_one);
+    secp512k1_scalar_add(&l, &r, &l);
+    CHECK(secp512k1_scalar_is_zero(&l));
 }
 
-static void test_inverse_field(secp384k1_fe* out, const secp384k1_fe* x, int var)
+static void test_inverse_field(secp512k1_fe* out, const secp512k1_fe* x, int var)
 {
-    secp384k1_fe l, r, t;
+    secp512k1_fe l, r, t;
 
-    (var ? secp384k1_fe_inv_var : secp384k1_fe_inv)(&l, x);
+    (var ? secp512k1_fe_inv_var : secp512k1_fe_inv)(&l, x);
     if (out) *out = l;
     t = *x;
-    if (secp384k1_fe_normalizes_to_zero_var(&t)) {
-        CHECK(secp384k1_fe_normalizes_to_zero(&l));
+    if (secp512k1_fe_normalizes_to_zero_var(&t)) {
+        CHECK(secp512k1_fe_normalizes_to_zero(&l));
         return;
     }
-    secp384k1_fe_mul(&t, x, &l);
-    secp384k1_fe_add(&t, &fe_minus_one);
-    CHECK(secp384k1_fe_normalizes_to_zero(&t));
+    secp512k1_fe_mul(&t, x, &l);
+    secp512k1_fe_add(&t, &fe_minus_one);
+    CHECK(secp512k1_fe_normalizes_to_zero(&t));
     r = *x;
-    secp384k1_fe_add(&r, &fe_minus_one);
-    if (secp384k1_fe_normalizes_to_zero_var(&r)) return;
-    (var ? secp384k1_fe_inv_var : secp384k1_fe_inv)(&r, &r);
-    secp384k1_fe_add(&l, &fe_minus_one);
-    (var ? secp384k1_fe_inv_var : secp384k1_fe_inv)(&l, &l);
-    secp384k1_fe_add_int(&l, 1);
-    secp384k1_fe_add(&l, &r);
-    CHECK(secp384k1_fe_normalizes_to_zero_var(&l));
+    secp512k1_fe_add(&r, &fe_minus_one);
+    if (secp512k1_fe_normalizes_to_zero_var(&r)) return;
+    (var ? secp512k1_fe_inv_var : secp512k1_fe_inv)(&r, &r);
+    secp512k1_fe_add(&l, &fe_minus_one);
+    (var ? secp512k1_fe_inv_var : secp512k1_fe_inv)(&l, &l);
+    secp512k1_fe_add_int(&l, 1);
+    secp512k1_fe_add(&l, &r);
+    CHECK(secp512k1_fe_normalizes_to_zero_var(&l));
 }
 
 static void run_inverse_tests(void)
 {
-    static const secp384k1_fe fe_cases[][2] = {
-        {SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-         SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL)},
-        {SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
-         SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL)},
-        {SECP384K1_FE_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xf91f1bdaUL),
-         SECP384K1_FE_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xf91f1bdaUL)},
-        {SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000002UL),
-         SECP384K1_FE_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfc8f8deeUL)},
-        {SECP384K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-         SECP384K1_FE_CONST(0x2068fa27UL, 0xdbfa3a85UL, 0xebf757f1UL, 0x4c6b5ad0UL, 0x3bb26f31UL, 0x7b08c447UL, 0x1db72a1eUL, 0xb16497acUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xff211166UL)},
-        {SECP384K1_FE_CONST(0x8321ce34UL, 0x60581ac8UL, 0x00f26590UL, 0x01267438UL, 0xe7b43ebaUL, 0xc2f8deedUL, 0x1b4574cfUL, 0x80b08e38UL, 0x11acf279UL, 0xf3a522e1UL, 0x9fa34914UL, 0x2bc08b36UL, 0x55226becUL, 0xf0b6c556UL, 0x6af617a0UL, 0xa552c9bdUL),
-         SECP384K1_FE_CONST(0x499a9fbaUL, 0x6b6d058cUL, 0xa4c408cfUL, 0x90fe728dUL, 0xb1e9438aUL, 0x4eb10ddcUL, 0x2b56424fUL, 0xea88ce0cUL, 0x0dd63d10UL, 0x39f99ca8UL, 0x60d42a00UL, 0x42d78a20UL, 0xe4e011abUL, 0x598c60b5UL, 0x2728de21UL, 0xfb2fdfe0UL)},
-        {SECP384K1_FE_CONST(0xeb8d1d64UL, 0xe4a540b3UL, 0x83f6baf5UL, 0x7c98a005UL, 0x41cd5894UL, 0x4bd0dac1UL, 0x0eb72dbfUL, 0xa617c83cUL, 0x03ecc59aUL, 0xba3342fdUL, 0xe90c6140UL, 0x7140cf19UL, 0x24158af4UL, 0x4626f279UL, 0xa8756632UL, 0x131d70caUL),
-         SECP384K1_FE_CONST(0x21d7bbfbUL, 0xbb3dad2dUL, 0xd3a8a54dUL, 0xf564cec4UL, 0x05574dbbUL, 0x51fe497bUL, 0x0d1570e4UL, 0x3e00e533UL, 0x361c9e85UL, 0x447957f1UL, 0xb38263ffUL, 0x8e5bc98dUL, 0x1ded2c78UL, 0xd0e39297UL, 0x9b12c5fcUL, 0x36b0400bUL)},
-        {SECP384K1_FE_CONST(0xeeec9b33UL, 0xf6526186UL, 0xc34e79bdUL, 0xbf4c2fa9UL, 0xcca9c681UL, 0xc5ec91f0UL, 0xcfce9fddUL, 0x86235b45UL, 0x35085593UL, 0x49a3e254UL, 0x93ade94dUL, 0x2724efd7UL, 0x271cee5aUL, 0x6ed3f9a9UL, 0x8a4458ddUL, 0xe3a0c709UL),
-         SECP384K1_FE_CONST(0x58fd377dUL, 0xec30671bUL, 0x36aa6e05UL, 0x1ed741eeUL, 0x2c1a9463UL, 0xf1bc3d8bUL, 0xcc60f8a5UL, 0x04001309UL, 0x67491884UL, 0xaa53abbfUL, 0x09886180UL, 0xe96f2066UL, 0xf081319fUL, 0x60984c1eUL, 0xd0a3b3baUL, 0xab41a67fUL)},
-        {SECP384K1_FE_CONST(0xe665c137UL, 0x6ed86bbeUL, 0x67c828edUL, 0xd4e4ba38UL, 0x3e73ce49UL, 0x183cd16aUL, 0xd64a3447UL, 0x06da15c0UL, 0x6d8048e2UL, 0x69da924fUL, 0xb681632dUL, 0x2a98cf9fUL, 0x73e85f6dUL, 0xd6c057d0UL, 0x45912f28UL, 0x22719d8eUL),
-         SECP384K1_FE_CONST(0xe88e5c69UL, 0xcea803ffUL, 0x580e682bUL, 0xec9855b9UL, 0x080e1254UL, 0xbb73d742UL, 0xfe032978UL, 0xacbe89ecUL, 0x619d127eUL, 0x17daec94UL, 0xed3634cdUL, 0x03419c03UL, 0x6ab38bfbUL, 0x18367a3bUL, 0xfca6bab1UL, 0x80b7ed97UL)},
-        {SECP384K1_FE_CONST(0xa2ea3cbfUL, 0xb69a90d6UL, 0xf2ef4659UL, 0x5fdb48f9UL, 0x16711eb0UL, 0x71372d9fUL, 0x52237fe9UL, 0xed303ef9UL, 0x09687311UL, 0xc470861dUL, 0x5eac8b27UL, 0x5a98dd7aUL, 0x9e456c34UL, 0xb5f980dbUL, 0x2614133aUL, 0x6ce3357fUL),
-         SECP384K1_FE_CONST(0x2065b7beUL, 0x1c4a3322UL, 0x33ed2815UL, 0xe5b4f79eUL, 0xd270a424UL, 0x8cd9e5fbUL, 0x11260dedUL, 0x469ef45fUL, 0xa61bfbe4UL, 0x3d5faeb1UL, 0xd2df6e5bUL, 0xb96381feUL, 0xff47f40aUL, 0xc5d2fe15UL, 0xa7121f2fUL, 0x7a1ef20cUL)},
-        {SECP384K1_FE_CONST(0xf8ad7f1dUL, 0x472260edUL, 0x5a526e9bUL, 0x8c584b76UL, 0x2496c79fUL, 0xdb41d0f9UL, 0xb9223e07UL, 0x41bfecb0UL, 0xb6162c52UL, 0x88d5794fUL, 0xb65526adUL, 0xec98be63UL, 0x82c5f37eUL, 0x0c80f1aeUL, 0xf77ce7b9UL, 0x41cf0dddUL),
-         SECP384K1_FE_CONST(0xda972436UL, 0xc2c90f35UL, 0x90d12dc2UL, 0x4566e135UL, 0x24b105b7UL, 0x043e699eUL, 0xdf452d25UL, 0xb92c2ae5UL, 0x0f805536UL, 0x3991b8f5UL, 0x866f5119UL, 0xc4e72e0dUL, 0xf123d796UL, 0x2989f397UL, 0xec8adf57UL, 0x172badc5UL)},
-        {SECP384K1_FE_CONST(0x0d647c64UL, 0xe249bfd0UL, 0x05143fb0UL, 0xd8be0b88UL, 0xa9f9a056UL, 0x1d922161UL, 0x9db12252UL, 0xc85a95adUL, 0xffbe286dUL, 0x7ac7126dUL, 0x90134606UL, 0x19c41568UL, 0x6a1a6318UL, 0x662c5069UL, 0xaaea7cddUL, 0x16e8d621UL),
-         SECP384K1_FE_CONST(0x50c16e98UL, 0x4b164d5fUL, 0x67b113e7UL, 0x6be76f8cUL, 0x557e2431UL, 0x5eaf1235UL, 0xcab33dd9UL, 0x815bfeeaUL, 0xcb9c8a90UL, 0x5e6a3b37UL, 0x878338f2UL, 0x7b370568UL, 0xe8b3ee93UL, 0x9aaaf723UL, 0xc23a0bbfUL, 0x9a1aff23UL)},
-        {SECP384K1_FE_CONST(0x5ad117c7UL, 0xd4f95a3fUL, 0x5f1874efUL, 0xecc246f3UL, 0xabf82112UL, 0x0e9170b9UL, 0xe2f6b14dUL, 0x611a99afUL, 0x8a2302b6UL, 0x315e5979UL, 0xe21d73b0UL, 0x64b5dedcUL, 0x32224fe1UL, 0x23bb84fbUL, 0xd5b360a2UL, 0x1500a906UL),
-         SECP384K1_FE_CONST(0xd4f3b259UL, 0xb3d7fd0cUL, 0xd97ac3c7UL, 0x75166b78UL, 0x7e1b6c54UL, 0x2319baf9UL, 0xe27bbce2UL, 0x2f7a1d1eUL, 0xfb844419UL, 0xb5f3b7faUL, 0xa4c3dc6aUL, 0x9f6bbf36UL, 0x76972210UL, 0x5236165fUL, 0x9bc48bdeUL, 0xd98436bdUL)},
-        {SECP384K1_FE_CONST(0x908bd00eUL, 0x84413264UL, 0x3ad163f1UL, 0x4835ef80UL, 0x14e0a5f6UL, 0x7c738a8dUL, 0x3700de31UL, 0xd6624f68UL, 0x94d58c30UL, 0x003c8fecUL, 0xe9658e5eUL, 0xba6a3440UL, 0x2df5d9e4UL, 0xa18480deUL, 0xeb96dc3eUL, 0xdf68c0feUL),
-         SECP384K1_FE_CONST(0x29d3e946UL, 0x0efe82a2UL, 0x7fd03ab2UL, 0x6f5b89c2UL, 0x37e59004UL, 0xfa97bbb6UL, 0xf2779337UL, 0x1eb379a6UL, 0x200e1b09UL, 0x2cc1aa96UL, 0xe85e752eUL, 0xd5279494UL, 0x5a1ee65aUL, 0x614a41d3UL, 0xe19fe58eUL, 0x958b4dc7UL)},
-        {SECP384K1_FE_CONST(0x33a47903UL, 0xc585550cUL, 0x21365cfaUL, 0xda264ed2UL, 0xe6ac7c69UL, 0xaf06d543UL, 0x054fc3f0UL, 0xb013a74aUL, 0x8b2fb623UL, 0x8fc9e2c5UL, 0x44cb656dUL, 0x88f9aec3UL, 0xa05cb048UL, 0xfa97fcb8UL, 0x4d77b67dUL, 0x7b974658UL),
-         SECP384K1_FE_CONST(0x4d5e5061UL, 0x4ebf48ceUL, 0x34fa34b0UL, 0x2fb43c0bUL, 0xce21d4a1UL, 0xdcaf373dUL, 0x455ee7f7UL, 0xef4939f7UL, 0xe653aa96UL, 0xa6da6b76UL, 0x782d8c49UL, 0x7e599ca9UL, 0x3314c615UL, 0x95eba4ceUL, 0x966c2be8UL, 0xa0774179UL)},
-        {SECP384K1_FE_CONST(0x70328ae9UL, 0xb52cf971UL, 0x5842a72dUL, 0x77a70647UL, 0x37cb7f00UL, 0xd9d6ae94UL, 0x7edb33b0UL, 0xe38576a3UL, 0xfd248bd9UL, 0xd7178498UL, 0xc478ed96UL, 0xb56fae10UL, 0x68167718UL, 0x16e663e2UL, 0x16dd3f5cUL, 0x3531eed0UL),
-         SECP384K1_FE_CONST(0xf65e35faUL, 0x0c240137UL, 0x40583062UL, 0xf0175edbUL, 0x36cd5b8bUL, 0x7cc21f79UL, 0xb7f0f0bdUL, 0x3b916c66UL, 0x0e07122fUL, 0xd57723feUL, 0x5f648ee5UL, 0x5e27442cUL, 0x5727fc02UL, 0x66eac39dUL, 0x232bb842UL, 0x552b939dUL)},
-        {SECP384K1_FE_CONST(0xe4028a37UL, 0xf3b3971fUL, 0x2bb6800fUL, 0x7475e135UL, 0xe110722aUL, 0x14419935UL, 0x85e247caUL, 0x202e5e7fUL, 0x84f1f142UL, 0x2c45916eUL, 0xd6d4f471UL, 0x91b89a99UL, 0xf717d5f1UL, 0x22adb43eUL, 0x5f3b481dUL, 0x9c0664aeUL),
-         SECP384K1_FE_CONST(0xa71e4d57UL, 0x14496f89UL, 0x195e34feUL, 0x0fcaad52UL, 0x19883684UL, 0x361efd4fUL, 0x7a34046bUL, 0x1a807a38UL, 0x6841bf3fUL, 0xee155155UL, 0x9e850addUL, 0xe0d6cfc2UL, 0x3ae1cc18UL, 0x57bfcb54UL, 0x524b52caUL, 0xc5b2f41bUL)},
-        {SECP384K1_FE_CONST(0x29daef03UL, 0x84958590UL, 0x1e26e8dfUL, 0xf1ed0fb5UL, 0xc91c8c37UL, 0xeb1cf862UL, 0x9d559e6cUL, 0xb1cd2146UL, 0x769201d2UL, 0xec032c12UL, 0x0e1713aaUL, 0x8a803c18UL, 0x147a954bUL, 0x683f04e2UL, 0x1a14a1d7UL, 0x5c43c388UL),
-         SECP384K1_FE_CONST(0xb15a6c83UL, 0x158fd018UL, 0x9a45f24dUL, 0x964f6444UL, 0xfa981d47UL, 0xffd25539UL, 0xc7e59718UL, 0x7337ed54UL, 0x548ce39fUL, 0xf4287cdbUL, 0xf9b36ad9UL, 0xb059e2c4UL, 0x8c8a3ee0UL, 0x7d9f26f4UL, 0x305e4396UL, 0x163d32aaUL)},
-        {SECP384K1_FE_CONST(0xe8b35e15UL, 0xa38a10a0UL, 0x943485bdUL, 0xaf52e4f3UL, 0xd81d6789UL, 0x7c1cdf94UL, 0x8d05fe71UL, 0x6fbd342bUL, 0x33650213UL, 0xdbe40dc6UL, 0xd6d7fb2cUL, 0x8590374aUL, 0x437f0a34UL, 0x915bbc55UL, 0x3a395787UL, 0x68990671UL),
-         SECP384K1_FE_CONST(0x9a4b0df8UL, 0x135140bfUL, 0x6a09576aUL, 0xae4df290UL, 0x8be4462aUL, 0xe01e6009UL, 0x58c9c019UL, 0xe4c9f597UL, 0x844d3c3dUL, 0x51f0d84aUL, 0x6113ae2bUL, 0x1aa30db1UL, 0x43f28336UL, 0x15cb226aUL, 0x027176c1UL, 0x63ec46ebUL)},
-        {SECP384K1_FE_CONST(0x0765a1bcUL, 0xa1252d7eUL, 0x7d52f10cUL, 0x15baf6cdUL, 0xe9cd20b7UL, 0xa3ae2167UL, 0x722547feUL, 0x2f0a3c63UL, 0xf81e4013UL, 0x952262ceUL, 0x2047ac63UL, 0xe077345eUL, 0x5fdf621eUL, 0x47c33952UL, 0x66a37244UL, 0xe891c0fcUL),
-         SECP384K1_FE_CONST(0x0ffaafb6UL, 0x12644cdaUL, 0x0660ad97UL, 0xd32e5d5aUL, 0xa40f6d5dUL, 0x56271383UL, 0x122b014bUL, 0x570a94b6UL, 0x16a43ebfUL, 0xac1ac4e7UL, 0x97df655eUL, 0xde81a405UL, 0xfde6e131UL, 0x56feb7b4UL, 0x085aab42UL, 0xec537a39UL)},
-        {SECP384K1_FE_CONST(0xac044bd9UL, 0xd8c48cb7UL, 0x1d98c050UL, 0xbbabc3a3UL, 0x8fe03471UL, 0x8021c70dUL, 0x0474c29aUL, 0x15fdee6fUL, 0x56ad5e89UL, 0x3d59eeb2UL, 0xc77b24e3UL, 0xdb898c75UL, 0xdb62d968UL, 0xdd27c658UL, 0x1cf92e15UL, 0x07b09ddeUL),
-         SECP384K1_FE_CONST(0xfaebdf94UL, 0xdddfbfabUL, 0x497ee61dUL, 0xd49fe780UL, 0x392ee812UL, 0x48eee86cUL, 0xee781538UL, 0xad8c6d37UL, 0xe48fd0faUL, 0x48504819UL, 0xf5259191UL, 0x677a2034UL, 0x7703bac5UL, 0x2912a5d8UL, 0xd5022a88UL, 0x680b9dc4UL)},
-        {SECP384K1_FE_CONST(0x699cf99dUL, 0x9223c05fUL, 0x39a3277eUL, 0x7e045c0bUL, 0x3a783bb6UL, 0x592ee914UL, 0x958e46d7UL, 0xe26dbd1fUL, 0x36c55a39UL, 0x85872a28UL, 0x10b402f9UL, 0x5b0071d6UL, 0xc9689a5eUL, 0x77ddb23cUL, 0xcee3255dUL, 0x5eb3781eUL),
-         SECP384K1_FE_CONST(0x2027e36fUL, 0xb717afd7UL, 0xc1a631f4UL, 0x8a175ee3UL, 0x85a3ffe6UL, 0x97de469fUL, 0x5763b235UL, 0xb1c365e1UL, 0xc107e2daUL, 0x67a6b321UL, 0xedb2add9UL, 0xc8955c89UL, 0xfd11a2e3UL, 0xe8fe3f73UL, 0x352f0475UL, 0xcc57cfd8UL)},
-        {SECP384K1_FE_CONST(0x88a2fbccUL, 0x1707b449UL, 0xa7e63c51UL, 0xd6018e00UL, 0xa81aea1dUL, 0x323fed53UL, 0x855dfe7fUL, 0xaa721433UL, 0xc5584a68UL, 0x272293caUL, 0x75e1641eUL, 0x22784a4aUL, 0xe8c40797UL, 0xc3fcf363UL, 0xb4f2056fUL, 0x08bd406aUL),
-         SECP384K1_FE_CONST(0xdcae1f1aUL, 0x469fdfbaUL, 0xa07d82a4UL, 0x1a9107e2UL, 0x68b17049UL, 0xa954f89aUL, 0x884f922eUL, 0x4b85d16eUL, 0x32764f60UL, 0xa2e3684fUL, 0xa573295cUL, 0x5065e432UL, 0x55858697UL, 0xd2bab67cUL, 0x7540e458UL, 0xf97f5d73UL)},
-        {SECP384K1_FE_CONST(0xa46bb01bUL, 0xb6d86418UL, 0xbcc45fb1UL, 0xd1481570UL, 0x0c0abfa2UL, 0xeb77bd45UL, 0x7dd15dc0UL, 0x9799623bUL, 0xc3e608a3UL, 0xfeaba4cbUL, 0x14ed8820UL, 0xd93ed29bUL, 0xa6938e59UL, 0x8b0e95afUL, 0xe8889c09UL, 0x2c221cc9UL),
-         SECP384K1_FE_CONST(0xdef9c021UL, 0x1ca80510UL, 0x697aa7e5UL, 0x207faca2UL, 0xd95bd9f7UL, 0xc94567eaUL, 0xe342f951UL, 0x77795319UL, 0x8b43ea24UL, 0xe853d5f1UL, 0x002a7a25UL, 0x25c530e8UL, 0x63081859UL, 0xed1ba8cfUL, 0x13db4a59UL, 0x60360c04UL)},
-        {SECP384K1_FE_CONST(0x8d86d260UL, 0xc6938032UL, 0xab7b66a3UL, 0x5e676bf4UL, 0x51c02061UL, 0x3e8f4e51UL, 0x1c12ee51UL, 0xbdd5f157UL, 0x25275f1eUL, 0xe55e867eUL, 0xc4411f84UL, 0xb623a082UL, 0xdb7dacf4UL, 0x4cf1e943UL, 0xa96a5e4bUL, 0xce187183UL),
-         SECP384K1_FE_CONST(0x7a06630fUL, 0x8e456481UL, 0x975e88a0UL, 0x26ba7854UL, 0xa59bc533UL, 0xac8d26cfUL, 0xfa5a8c1cUL, 0x9120022cUL, 0x8132d2a3UL, 0x3c353c3eUL, 0xf94cc641UL, 0xa2e75806UL, 0xbf116bacUL, 0x7f4e76e1UL, 0x75dd6482UL, 0x3b73b071UL)},
-        {SECP384K1_FE_CONST(0x7c39b79fUL, 0xba0e38d4UL, 0xe9b48090UL, 0xed406080UL, 0xa50e4f4eUL, 0xc70995a9UL, 0x4fedec17UL, 0x63281ba1UL, 0xad73fa87UL, 0xaad9ce16UL, 0x1de165caUL, 0x8a599482UL, 0xc083438eUL, 0x7b72c4ceUL, 0xdb689e7cUL, 0xe8ea9dcdUL),
-         SECP384K1_FE_CONST(0x2e9b49e5UL, 0x2cd697e4UL, 0x73943abbUL, 0xce71c34eUL, 0xc0b66a72UL, 0x9135335aUL, 0x7efbafdcUL, 0x557cde76UL, 0x5a0b8f7dUL, 0x89ea7d9aUL, 0x06b545a6UL, 0xd949d617UL, 0xba4ceab9UL, 0x489657f0UL, 0x3560ba55UL, 0xddaea270UL)}
+    static const secp512k1_fe fe_cases[][2] = {
+        {SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+         SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL)},
+        {SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
+         SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL)},
+        {SECP512K1_FE_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xf91f1bdaUL),
+         SECP512K1_FE_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xf91f1bdaUL)},
+        {SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000002UL),
+         SECP512K1_FE_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfc8f8deeUL)},
+        {SECP512K1_FE_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+         SECP512K1_FE_CONST(0x2068fa27UL, 0xdbfa3a85UL, 0xebf757f1UL, 0x4c6b5ad0UL, 0x3bb26f31UL, 0x7b08c447UL, 0x1db72a1eUL, 0xb16497acUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xff211166UL)},
+        {SECP512K1_FE_CONST(0x8321ce34UL, 0x60581ac8UL, 0x00f26590UL, 0x01267438UL, 0xe7b43ebaUL, 0xc2f8deedUL, 0x1b4574cfUL, 0x80b08e38UL, 0x11acf279UL, 0xf3a522e1UL, 0x9fa34914UL, 0x2bc08b36UL, 0x55226becUL, 0xf0b6c556UL, 0x6af617a0UL, 0xa552c9bdUL),
+         SECP512K1_FE_CONST(0x499a9fbaUL, 0x6b6d058cUL, 0xa4c408cfUL, 0x90fe728dUL, 0xb1e9438aUL, 0x4eb10ddcUL, 0x2b56424fUL, 0xea88ce0cUL, 0x0dd63d10UL, 0x39f99ca8UL, 0x60d42a00UL, 0x42d78a20UL, 0xe4e011abUL, 0x598c60b5UL, 0x2728de21UL, 0xfb2fdfe0UL)},
+        {SECP512K1_FE_CONST(0xeb8d1d64UL, 0xe4a540b3UL, 0x83f6baf5UL, 0x7c98a005UL, 0x41cd5894UL, 0x4bd0dac1UL, 0x0eb72dbfUL, 0xa617c83cUL, 0x03ecc59aUL, 0xba3342fdUL, 0xe90c6140UL, 0x7140cf19UL, 0x24158af4UL, 0x4626f279UL, 0xa8756632UL, 0x131d70caUL),
+         SECP512K1_FE_CONST(0x21d7bbfbUL, 0xbb3dad2dUL, 0xd3a8a54dUL, 0xf564cec4UL, 0x05574dbbUL, 0x51fe497bUL, 0x0d1570e4UL, 0x3e00e533UL, 0x361c9e85UL, 0x447957f1UL, 0xb38263ffUL, 0x8e5bc98dUL, 0x1ded2c78UL, 0xd0e39297UL, 0x9b12c5fcUL, 0x36b0400bUL)},
+        {SECP512K1_FE_CONST(0xeeec9b33UL, 0xf6526186UL, 0xc34e79bdUL, 0xbf4c2fa9UL, 0xcca9c681UL, 0xc5ec91f0UL, 0xcfce9fddUL, 0x86235b45UL, 0x35085593UL, 0x49a3e254UL, 0x93ade94dUL, 0x2724efd7UL, 0x271cee5aUL, 0x6ed3f9a9UL, 0x8a4458ddUL, 0xe3a0c709UL),
+         SECP512K1_FE_CONST(0x58fd377dUL, 0xec30671bUL, 0x36aa6e05UL, 0x1ed741eeUL, 0x2c1a9463UL, 0xf1bc3d8bUL, 0xcc60f8a5UL, 0x04001309UL, 0x67491884UL, 0xaa53abbfUL, 0x09886180UL, 0xe96f2066UL, 0xf081319fUL, 0x60984c1eUL, 0xd0a3b3baUL, 0xab41a67fUL)},
+        {SECP512K1_FE_CONST(0xe665c137UL, 0x6ed86bbeUL, 0x67c828edUL, 0xd4e4ba38UL, 0x3e73ce49UL, 0x183cd16aUL, 0xd64a3447UL, 0x06da15c0UL, 0x6d8048e2UL, 0x69da924fUL, 0xb681632dUL, 0x2a98cf9fUL, 0x73e85f6dUL, 0xd6c057d0UL, 0x45912f28UL, 0x22719d8eUL),
+         SECP512K1_FE_CONST(0xe88e5c69UL, 0xcea803ffUL, 0x580e682bUL, 0xec9855b9UL, 0x080e1254UL, 0xbb73d742UL, 0xfe032978UL, 0xacbe89ecUL, 0x619d127eUL, 0x17daec94UL, 0xed3634cdUL, 0x03419c03UL, 0x6ab38bfbUL, 0x18367a3bUL, 0xfca6bab1UL, 0x80b7ed97UL)},
+        {SECP512K1_FE_CONST(0xa2ea3cbfUL, 0xb69a90d6UL, 0xf2ef4659UL, 0x5fdb48f9UL, 0x16711eb0UL, 0x71372d9fUL, 0x52237fe9UL, 0xed303ef9UL, 0x09687311UL, 0xc470861dUL, 0x5eac8b27UL, 0x5a98dd7aUL, 0x9e456c34UL, 0xb5f980dbUL, 0x2614133aUL, 0x6ce3357fUL),
+         SECP512K1_FE_CONST(0x2065b7beUL, 0x1c4a3322UL, 0x33ed2815UL, 0xe5b4f79eUL, 0xd270a424UL, 0x8cd9e5fbUL, 0x11260dedUL, 0x469ef45fUL, 0xa61bfbe4UL, 0x3d5faeb1UL, 0xd2df6e5bUL, 0xb96381feUL, 0xff47f40aUL, 0xc5d2fe15UL, 0xa7121f2fUL, 0x7a1ef20cUL)},
+        {SECP512K1_FE_CONST(0xf8ad7f1dUL, 0x472260edUL, 0x5a526e9bUL, 0x8c584b76UL, 0x2496c79fUL, 0xdb41d0f9UL, 0xb9223e07UL, 0x41bfecb0UL, 0xb6162c52UL, 0x88d5794fUL, 0xb65526adUL, 0xec98be63UL, 0x82c5f37eUL, 0x0c80f1aeUL, 0xf77ce7b9UL, 0x41cf0dddUL),
+         SECP512K1_FE_CONST(0xda972436UL, 0xc2c90f35UL, 0x90d12dc2UL, 0x4566e135UL, 0x24b105b7UL, 0x043e699eUL, 0xdf452d25UL, 0xb92c2ae5UL, 0x0f805536UL, 0x3991b8f5UL, 0x866f5119UL, 0xc4e72e0dUL, 0xf123d796UL, 0x2989f397UL, 0xec8adf57UL, 0x172badc5UL)},
+        {SECP512K1_FE_CONST(0x0d647c64UL, 0xe249bfd0UL, 0x05143fb0UL, 0xd8be0b88UL, 0xa9f9a056UL, 0x1d922161UL, 0x9db12252UL, 0xc85a95adUL, 0xffbe286dUL, 0x7ac7126dUL, 0x90134606UL, 0x19c41568UL, 0x6a1a6318UL, 0x662c5069UL, 0xaaea7cddUL, 0x16e8d621UL),
+         SECP512K1_FE_CONST(0x50c16e98UL, 0x4b164d5fUL, 0x67b113e7UL, 0x6be76f8cUL, 0x557e2431UL, 0x5eaf1235UL, 0xcab33dd9UL, 0x815bfeeaUL, 0xcb9c8a90UL, 0x5e6a3b37UL, 0x878338f2UL, 0x7b370568UL, 0xe8b3ee93UL, 0x9aaaf723UL, 0xc23a0bbfUL, 0x9a1aff23UL)},
+        {SECP512K1_FE_CONST(0x5ad117c7UL, 0xd4f95a3fUL, 0x5f1874efUL, 0xecc246f3UL, 0xabf82112UL, 0x0e9170b9UL, 0xe2f6b14dUL, 0x611a99afUL, 0x8a2302b6UL, 0x315e5979UL, 0xe21d73b0UL, 0x64b5dedcUL, 0x32224fe1UL, 0x23bb84fbUL, 0xd5b360a2UL, 0x1500a906UL),
+         SECP512K1_FE_CONST(0xd4f3b259UL, 0xb3d7fd0cUL, 0xd97ac3c7UL, 0x75166b78UL, 0x7e1b6c54UL, 0x2319baf9UL, 0xe27bbce2UL, 0x2f7a1d1eUL, 0xfb844419UL, 0xb5f3b7faUL, 0xa4c3dc6aUL, 0x9f6bbf36UL, 0x76972210UL, 0x5236165fUL, 0x9bc48bdeUL, 0xd98436bdUL)},
+        {SECP512K1_FE_CONST(0x908bd00eUL, 0x84413264UL, 0x3ad163f1UL, 0x4835ef80UL, 0x14e0a5f6UL, 0x7c738a8dUL, 0x3700de31UL, 0xd6624f68UL, 0x94d58c30UL, 0x003c8fecUL, 0xe9658e5eUL, 0xba6a3440UL, 0x2df5d9e4UL, 0xa18480deUL, 0xeb96dc3eUL, 0xdf68c0feUL),
+         SECP512K1_FE_CONST(0x29d3e946UL, 0x0efe82a2UL, 0x7fd03ab2UL, 0x6f5b89c2UL, 0x37e59004UL, 0xfa97bbb6UL, 0xf2779337UL, 0x1eb379a6UL, 0x200e1b09UL, 0x2cc1aa96UL, 0xe85e752eUL, 0xd5279494UL, 0x5a1ee65aUL, 0x614a41d3UL, 0xe19fe58eUL, 0x958b4dc7UL)},
+        {SECP512K1_FE_CONST(0x33a47903UL, 0xc585550cUL, 0x21365cfaUL, 0xda264ed2UL, 0xe6ac7c69UL, 0xaf06d543UL, 0x054fc3f0UL, 0xb013a74aUL, 0x8b2fb623UL, 0x8fc9e2c5UL, 0x44cb656dUL, 0x88f9aec3UL, 0xa05cb048UL, 0xfa97fcb8UL, 0x4d77b67dUL, 0x7b974658UL),
+         SECP512K1_FE_CONST(0x4d5e5061UL, 0x4ebf48ceUL, 0x34fa34b0UL, 0x2fb43c0bUL, 0xce21d4a1UL, 0xdcaf373dUL, 0x455ee7f7UL, 0xef4939f7UL, 0xe653aa96UL, 0xa6da6b76UL, 0x782d8c49UL, 0x7e599ca9UL, 0x3314c615UL, 0x95eba4ceUL, 0x966c2be8UL, 0xa0774179UL)},
+        {SECP512K1_FE_CONST(0x70328ae9UL, 0xb52cf971UL, 0x5842a72dUL, 0x77a70647UL, 0x37cb7f00UL, 0xd9d6ae94UL, 0x7edb33b0UL, 0xe38576a3UL, 0xfd248bd9UL, 0xd7178498UL, 0xc478ed96UL, 0xb56fae10UL, 0x68167718UL, 0x16e663e2UL, 0x16dd3f5cUL, 0x3531eed0UL),
+         SECP512K1_FE_CONST(0xf65e35faUL, 0x0c240137UL, 0x40583062UL, 0xf0175edbUL, 0x36cd5b8bUL, 0x7cc21f79UL, 0xb7f0f0bdUL, 0x3b916c66UL, 0x0e07122fUL, 0xd57723feUL, 0x5f648ee5UL, 0x5e27442cUL, 0x5727fc02UL, 0x66eac39dUL, 0x232bb842UL, 0x552b939dUL)},
+        {SECP512K1_FE_CONST(0xe4028a37UL, 0xf3b3971fUL, 0x2bb6800fUL, 0x7475e135UL, 0xe110722aUL, 0x14419935UL, 0x85e247caUL, 0x202e5e7fUL, 0x84f1f142UL, 0x2c45916eUL, 0xd6d4f471UL, 0x91b89a99UL, 0xf717d5f1UL, 0x22adb43eUL, 0x5f3b481dUL, 0x9c0664aeUL),
+         SECP512K1_FE_CONST(0xa71e4d57UL, 0x14496f89UL, 0x195e34feUL, 0x0fcaad52UL, 0x19883684UL, 0x361efd4fUL, 0x7a34046bUL, 0x1a807a38UL, 0x6841bf3fUL, 0xee155155UL, 0x9e850addUL, 0xe0d6cfc2UL, 0x3ae1cc18UL, 0x57bfcb54UL, 0x524b52caUL, 0xc5b2f41bUL)},
+        {SECP512K1_FE_CONST(0x29daef03UL, 0x84958590UL, 0x1e26e8dfUL, 0xf1ed0fb5UL, 0xc91c8c37UL, 0xeb1cf862UL, 0x9d559e6cUL, 0xb1cd2146UL, 0x769201d2UL, 0xec032c12UL, 0x0e1713aaUL, 0x8a803c18UL, 0x147a954bUL, 0x683f04e2UL, 0x1a14a1d7UL, 0x5c43c388UL),
+         SECP512K1_FE_CONST(0xb15a6c83UL, 0x158fd018UL, 0x9a45f24dUL, 0x964f6444UL, 0xfa981d47UL, 0xffd25539UL, 0xc7e59718UL, 0x7337ed54UL, 0x548ce39fUL, 0xf4287cdbUL, 0xf9b36ad9UL, 0xb059e2c4UL, 0x8c8a3ee0UL, 0x7d9f26f4UL, 0x305e4396UL, 0x163d32aaUL)},
+        {SECP512K1_FE_CONST(0xe8b35e15UL, 0xa38a10a0UL, 0x943485bdUL, 0xaf52e4f3UL, 0xd81d6789UL, 0x7c1cdf94UL, 0x8d05fe71UL, 0x6fbd342bUL, 0x33650213UL, 0xdbe40dc6UL, 0xd6d7fb2cUL, 0x8590374aUL, 0x437f0a34UL, 0x915bbc55UL, 0x3a395787UL, 0x68990671UL),
+         SECP512K1_FE_CONST(0x9a4b0df8UL, 0x135140bfUL, 0x6a09576aUL, 0xae4df290UL, 0x8be4462aUL, 0xe01e6009UL, 0x58c9c019UL, 0xe4c9f597UL, 0x844d3c3dUL, 0x51f0d84aUL, 0x6113ae2bUL, 0x1aa30db1UL, 0x43f28336UL, 0x15cb226aUL, 0x027176c1UL, 0x63ec46ebUL)},
+        {SECP512K1_FE_CONST(0x0765a1bcUL, 0xa1252d7eUL, 0x7d52f10cUL, 0x15baf6cdUL, 0xe9cd20b7UL, 0xa3ae2167UL, 0x722547feUL, 0x2f0a3c63UL, 0xf81e4013UL, 0x952262ceUL, 0x2047ac63UL, 0xe077345eUL, 0x5fdf621eUL, 0x47c33952UL, 0x66a37244UL, 0xe891c0fcUL),
+         SECP512K1_FE_CONST(0x0ffaafb6UL, 0x12644cdaUL, 0x0660ad97UL, 0xd32e5d5aUL, 0xa40f6d5dUL, 0x56271383UL, 0x122b014bUL, 0x570a94b6UL, 0x16a43ebfUL, 0xac1ac4e7UL, 0x97df655eUL, 0xde81a405UL, 0xfde6e131UL, 0x56feb7b4UL, 0x085aab42UL, 0xec537a39UL)},
+        {SECP512K1_FE_CONST(0xac044bd9UL, 0xd8c48cb7UL, 0x1d98c050UL, 0xbbabc3a3UL, 0x8fe03471UL, 0x8021c70dUL, 0x0474c29aUL, 0x15fdee6fUL, 0x56ad5e89UL, 0x3d59eeb2UL, 0xc77b24e3UL, 0xdb898c75UL, 0xdb62d968UL, 0xdd27c658UL, 0x1cf92e15UL, 0x07b09ddeUL),
+         SECP512K1_FE_CONST(0xfaebdf94UL, 0xdddfbfabUL, 0x497ee61dUL, 0xd49fe780UL, 0x392ee812UL, 0x48eee86cUL, 0xee781538UL, 0xad8c6d37UL, 0xe48fd0faUL, 0x48504819UL, 0xf5259191UL, 0x677a2034UL, 0x7703bac5UL, 0x2912a5d8UL, 0xd5022a88UL, 0x680b9dc4UL)},
+        {SECP512K1_FE_CONST(0x699cf99dUL, 0x9223c05fUL, 0x39a3277eUL, 0x7e045c0bUL, 0x3a783bb6UL, 0x592ee914UL, 0x958e46d7UL, 0xe26dbd1fUL, 0x36c55a39UL, 0x85872a28UL, 0x10b402f9UL, 0x5b0071d6UL, 0xc9689a5eUL, 0x77ddb23cUL, 0xcee3255dUL, 0x5eb3781eUL),
+         SECP512K1_FE_CONST(0x2027e36fUL, 0xb717afd7UL, 0xc1a631f4UL, 0x8a175ee3UL, 0x85a3ffe6UL, 0x97de469fUL, 0x5763b235UL, 0xb1c365e1UL, 0xc107e2daUL, 0x67a6b321UL, 0xedb2add9UL, 0xc8955c89UL, 0xfd11a2e3UL, 0xe8fe3f73UL, 0x352f0475UL, 0xcc57cfd8UL)},
+        {SECP512K1_FE_CONST(0x88a2fbccUL, 0x1707b449UL, 0xa7e63c51UL, 0xd6018e00UL, 0xa81aea1dUL, 0x323fed53UL, 0x855dfe7fUL, 0xaa721433UL, 0xc5584a68UL, 0x272293caUL, 0x75e1641eUL, 0x22784a4aUL, 0xe8c40797UL, 0xc3fcf363UL, 0xb4f2056fUL, 0x08bd406aUL),
+         SECP512K1_FE_CONST(0xdcae1f1aUL, 0x469fdfbaUL, 0xa07d82a4UL, 0x1a9107e2UL, 0x68b17049UL, 0xa954f89aUL, 0x884f922eUL, 0x4b85d16eUL, 0x32764f60UL, 0xa2e3684fUL, 0xa573295cUL, 0x5065e432UL, 0x55858697UL, 0xd2bab67cUL, 0x7540e458UL, 0xf97f5d73UL)},
+        {SECP512K1_FE_CONST(0xa46bb01bUL, 0xb6d86418UL, 0xbcc45fb1UL, 0xd1481570UL, 0x0c0abfa2UL, 0xeb77bd45UL, 0x7dd15dc0UL, 0x9799623bUL, 0xc3e608a3UL, 0xfeaba4cbUL, 0x14ed8820UL, 0xd93ed29bUL, 0xa6938e59UL, 0x8b0e95afUL, 0xe8889c09UL, 0x2c221cc9UL),
+         SECP512K1_FE_CONST(0xdef9c021UL, 0x1ca80510UL, 0x697aa7e5UL, 0x207faca2UL, 0xd95bd9f7UL, 0xc94567eaUL, 0xe342f951UL, 0x77795319UL, 0x8b43ea24UL, 0xe853d5f1UL, 0x002a7a25UL, 0x25c530e8UL, 0x63081859UL, 0xed1ba8cfUL, 0x13db4a59UL, 0x60360c04UL)},
+        {SECP512K1_FE_CONST(0x8d86d260UL, 0xc6938032UL, 0xab7b66a3UL, 0x5e676bf4UL, 0x51c02061UL, 0x3e8f4e51UL, 0x1c12ee51UL, 0xbdd5f157UL, 0x25275f1eUL, 0xe55e867eUL, 0xc4411f84UL, 0xb623a082UL, 0xdb7dacf4UL, 0x4cf1e943UL, 0xa96a5e4bUL, 0xce187183UL),
+         SECP512K1_FE_CONST(0x7a06630fUL, 0x8e456481UL, 0x975e88a0UL, 0x26ba7854UL, 0xa59bc533UL, 0xac8d26cfUL, 0xfa5a8c1cUL, 0x9120022cUL, 0x8132d2a3UL, 0x3c353c3eUL, 0xf94cc641UL, 0xa2e75806UL, 0xbf116bacUL, 0x7f4e76e1UL, 0x75dd6482UL, 0x3b73b071UL)},
+        {SECP512K1_FE_CONST(0x7c39b79fUL, 0xba0e38d4UL, 0xe9b48090UL, 0xed406080UL, 0xa50e4f4eUL, 0xc70995a9UL, 0x4fedec17UL, 0x63281ba1UL, 0xad73fa87UL, 0xaad9ce16UL, 0x1de165caUL, 0x8a599482UL, 0xc083438eUL, 0x7b72c4ceUL, 0xdb689e7cUL, 0xe8ea9dcdUL),
+         SECP512K1_FE_CONST(0x2e9b49e5UL, 0x2cd697e4UL, 0x73943abbUL, 0xce71c34eUL, 0xc0b66a72UL, 0x9135335aUL, 0x7efbafdcUL, 0x557cde76UL, 0x5a0b8f7dUL, 0x89ea7d9aUL, 0x06b545a6UL, 0xd949d617UL, 0xba4ceab9UL, 0x489657f0UL, 0x3560ba55UL, 0xddaea270UL)}
     };
-    static const secp384k1_scalar scalar_cases[][2] = {
-        {SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-         SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL)},
-        {SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
-         SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL)},
-        {SECP384K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL),
-         SECP384K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL)},
-        {SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000002UL),
-         SECP384K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc85UL)},
-        {SECP384K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
-         SECP384K1_SCALAR_CONST(0xd3b0b309UL, 0x3c0c3d4eUL, 0xa62b330cUL, 0xeed67137UL, 0xe3f982b7UL, 0x787ca2bfUL, 0xd4eb1a45UL, 0xe9d21ac5UL, 0x6f04592eUL, 0x51b64d4eUL, 0x49c8460eUL, 0x01e4df4aUL, 0x12615927UL, 0xd8fb41dcUL, 0x96ba46bdUL, 0xc9b77e78UL)},
-        {SECP384K1_SCALAR_CONST(0x79622b69UL, 0x5adb0658UL, 0x1b127b8aUL, 0xb67b036fUL, 0xb8a7b2d9UL, 0xafc10453UL, 0x6436339eUL, 0x0da2e8a1UL, 0xd36ff583UL, 0x345d3450UL, 0x613cb3f5UL, 0xeb399553UL, 0x4835bc23UL, 0xd14d2692UL, 0xe16b0ceaUL, 0x29a221b5UL),
-         SECP384K1_SCALAR_CONST(0x7d34317bUL, 0x9647efbaUL, 0x99fd7d0bUL, 0xc02ac97bUL, 0x81335246UL, 0xe25bed8aUL, 0x46aa80f2UL, 0x9d90661eUL, 0x210f70a9UL, 0x6c9becf9UL, 0x7b3397b8UL, 0x4f1b03d9UL, 0x66aa70c0UL, 0x74e5e457UL, 0x2817a378UL, 0x33cbbb9cUL)},
-        {SECP384K1_SCALAR_CONST(0x1820d417UL, 0xe9d0631fUL, 0x644f19c7UL, 0xa551524fUL, 0x5edee62bUL, 0x613eec5bUL, 0xbeb62c7fUL, 0x3bfffc21UL, 0xc02d3ec5UL, 0x6d9c7f55UL, 0xf856a07cUL, 0x486b5ac5UL, 0xc162f715UL, 0x1d200de1UL, 0xb8efa385UL, 0x07086c18UL),
-         SECP384K1_SCALAR_CONST(0x1d8b4ddaUL, 0xd87b52ceUL, 0x5b35e959UL, 0xb9f1ec59UL, 0x85acaaeaUL, 0xa7732944UL, 0xbae9bb46UL, 0xec7104c7UL, 0x1c3c5e75UL, 0xe7e4b1b0UL, 0xe6e1e90cUL, 0x63885826UL, 0x667159daUL, 0x353ee0a9UL, 0x7568512fUL, 0x0a4c4ef3UL)},
-        {SECP384K1_SCALAR_CONST(0x9b7691e2UL, 0xf98fba70UL, 0x3412e11aUL, 0x4a417b5eUL, 0x8bc60540UL, 0x220dc12bUL, 0x6c42cf28UL, 0xcd6fbbc6UL, 0xfa0a9e7dUL, 0xbb82f75aUL, 0xc4e53838UL, 0xd0c17f8eUL, 0x9f3a5696UL, 0xd401bf07UL, 0x6c1c9164UL, 0x37954b96UL),
-         SECP384K1_SCALAR_CONST(0x5590383eUL, 0x46845eb3UL, 0xf313a545UL, 0x1f45b068UL, 0xba7f4561UL, 0x35841f25UL, 0xc9eb26beUL, 0x27002a0fUL, 0x775f16f2UL, 0x3f65e266UL, 0x9ad63325UL, 0xfb42972fUL, 0x90d75549UL, 0xa988a4c8UL, 0xcc82f590UL, 0x77d4c9d8UL)},
-        {SECP384K1_SCALAR_CONST(0x8be58530UL, 0x2a81e1f2UL, 0xe76f7e7eUL, 0x7139a989UL, 0x8a065a80UL, 0x89da1dc4UL, 0x70cac8beUL, 0x4c16c41eUL, 0x35ce1e2aUL, 0xb61758b0UL, 0x0313ee48UL, 0x050d875dUL, 0x9cdc6183UL, 0xa50de4bdUL, 0x9514bea8UL, 0x9e466be2UL),
-         SECP384K1_SCALAR_CONST(0x49e2df3fUL, 0x2d993571UL, 0x2fd76f6bUL, 0xa69d336bUL, 0xdd25e2c3UL, 0x0bb86faaUL, 0xf17b0887UL, 0xac94094cUL, 0xc8f856b4UL, 0xe2d335feUL, 0x212492acUL, 0xf9f59e5aUL, 0x3152a71bUL, 0x768fea53UL, 0x03255b27UL, 0x2fdaaf25UL)},
-        {SECP384K1_SCALAR_CONST(0xaa6a0606UL, 0x715de323UL, 0x7f8449c7UL, 0x0ac5ddc8UL, 0xf088fc33UL, 0xfe0fb49fUL, 0xaafbfcdcUL, 0x2286f26dUL, 0xd405a180UL, 0xbfc1f3c4UL, 0x5870d27fUL, 0x2fe69604UL, 0xfb9536dfUL, 0x8a1fda8fUL, 0xa8d88f15UL, 0xdaa7158cUL),
-         SECP384K1_SCALAR_CONST(0x2a5848f1UL, 0x565846faUL, 0x25f5420dUL, 0x01a0dc14UL, 0x15b7e892UL, 0x26e690b2UL, 0x384d0ee9UL, 0x5911da2fUL, 0x0d368575UL, 0x0f42e7ceUL, 0x56dbe466UL, 0xb58f8512UL, 0xb2a63859UL, 0xfd5ac7f8UL, 0xd699acefUL, 0x30786391UL)},
-        {SECP384K1_SCALAR_CONST(0x305437a2UL, 0xe29ce1f6UL, 0xaaa9d6b7UL, 0xa7422a95UL, 0x8f7f0ab8UL, 0x2743d261UL, 0x10bc4d58UL, 0x091ddeb2UL, 0x358e7678UL, 0xabd748bfUL, 0x01397a51UL, 0xbf8de949UL, 0x89c8ed94UL, 0xba20260cUL, 0xd6004111UL, 0x4c82c60cUL),
-         SECP384K1_SCALAR_CONST(0x81010841UL, 0xc631729eUL, 0x0bfa9156UL, 0x71b5ad58UL, 0xa18dd1d5UL, 0x1b0bca3cUL, 0x81523da1UL, 0xb628d945UL, 0x549a8548UL, 0xf37c619eUL, 0x5d34327fUL, 0x02ebd021UL, 0x5826bf47UL, 0xf5a9c6bbUL, 0x0b390e40UL, 0x867aba85UL)},
-        {SECP384K1_SCALAR_CONST(0x5ab33af0UL, 0xd772a87eUL, 0xe76d8b83UL, 0x82891497UL, 0x26fddc3bUL, 0xb3919bdeUL, 0x04693fdaUL, 0x41ed12b2UL, 0x8082166dUL, 0x2520646aUL, 0x390092f9UL, 0xb876fb2cUL, 0xd0ab426fUL, 0xf30a0702UL, 0x751113beUL, 0xd501847fUL),
-         SECP384K1_SCALAR_CONST(0x922fcdd8UL, 0x2bb507a0UL, 0xcc2f2a86UL, 0x35d6592fUL, 0xcb187433UL, 0xbca22c4cUL, 0x17adc2b4UL, 0x353e4198UL, 0xb67b3875UL, 0x0247fbd9UL, 0xd2da306eUL, 0xa9d9cdb9UL, 0xf945b567UL, 0x757ce8f1UL, 0x4c53178dUL, 0x4bcbc776UL)},
-        {SECP384K1_SCALAR_CONST(0xa952c4c6UL, 0x06a469f1UL, 0x3cf48222UL, 0x2b707589UL, 0xaf8b096aUL, 0x6d19139eUL, 0x0ee0487cUL, 0xc62ec0c8UL, 0x001aab2bUL, 0x754281f2UL, 0x7039b4abUL, 0xa833d88fUL, 0xd14ff180UL, 0x7b30d619UL, 0xecb0d11fUL, 0x2121ebdcUL),
-         SECP384K1_SCALAR_CONST(0xdc6e65c6UL, 0x0ed40d09UL, 0xe1cde9e3UL, 0x7dd3baddUL, 0x575e766eUL, 0x87708224UL, 0x77d84674UL, 0xca78a6c8UL, 0x6c3d8e04UL, 0x7925d69cUL, 0x5c26d157UL, 0xb1eea682UL, 0xb7fe05eeUL, 0x41487136UL, 0xac97d73bUL, 0x704cf722UL)},
-        {SECP384K1_SCALAR_CONST(0x71ad6222UL, 0x1d51ad3cUL, 0x51e55274UL, 0x24df3629UL, 0x446365c9UL, 0xe4fc582fUL, 0x521f90c3UL, 0xcd0e9711UL, 0x129bf717UL, 0x24239962UL, 0x763175edUL, 0x3926ecceUL, 0x0710e6a7UL, 0xb06dca73UL, 0x8e9586caUL, 0x05fa405cUL),
-         SECP384K1_SCALAR_CONST(0xe4e0aa11UL, 0x17d22299UL, 0x1ff5a367UL, 0x654d10ccUL, 0xf0674857UL, 0x136fcfceUL, 0xb46adbe5UL, 0xda1973c3UL, 0x9a98a529UL, 0x4e7d0cf6UL, 0xc6b18623UL, 0x464d18a5UL, 0xc5a108deUL, 0x7e370c7eUL, 0xe5bb305dUL, 0x255e02f3UL)},
-        {SECP384K1_SCALAR_CONST(0x4dae1b6bUL, 0x07bb594dUL, 0x0425e06eUL, 0xe2ba1c81UL, 0xc9f8b530UL, 0x190f8ac8UL, 0x7d22a0ccUL, 0x522cdf48UL, 0x5ca39372UL, 0x5234e265UL, 0xede769f7UL, 0x520a324bUL, 0x7efbbf0cUL, 0x4fb30238UL, 0xae497f9dUL, 0x9829d143UL),
-         SECP384K1_SCALAR_CONST(0xa821dfb6UL, 0x4c861c90UL, 0x7c986a13UL, 0x9e9d5f58UL, 0xf3150c53UL, 0xda7d42eeUL, 0xdf46f152UL, 0x43e42dfdUL, 0x2e005fccUL, 0xffad917bUL, 0x1565beb1UL, 0x2edc3f89UL, 0x8364ea0cUL, 0x70333295UL, 0xc4ce0108UL, 0x9c6bd863UL)},
-        {SECP384K1_SCALAR_CONST(0x86b587d9UL, 0x32c682ffUL, 0x5ba5b1e6UL, 0x9f9feccaUL, 0xd44e5981UL, 0x3fd1dc7aUL, 0x30f0a129UL, 0x771413fdUL, 0xc05d13f2UL, 0x41251c2dUL, 0x517abdfbUL, 0x10145e56UL, 0x2259f4d5UL, 0x8cb7e5d9UL, 0x6e10e0b2UL, 0x8e25f3b8UL),
-         SECP384K1_SCALAR_CONST(0x51f831a2UL, 0xa2863a5eUL, 0x48f64142UL, 0x486499cfUL, 0x80a02359UL, 0x00fd0920UL, 0xf701ad6fUL, 0xf3b95de1UL, 0xfeb1eb5fUL, 0xdc5f2292UL, 0x89e4861cUL, 0xb29d120aUL, 0x9b4e5c6eUL, 0xc2b97a47UL, 0xbe8b666eUL, 0x4d2da749UL)},
-        {SECP384K1_SCALAR_CONST(0x516ac17fUL, 0x8641f096UL, 0x128d70eeUL, 0x8a61980bUL, 0xe27d09f8UL, 0x2825646cUL, 0x04e74553UL, 0xf2ec055fUL, 0x0f1cfa26UL, 0x690e94a2UL, 0xd11b6a69UL, 0xc8f43e5aUL, 0x52e4eeeeUL, 0x6910dd6dUL, 0x18ead1f0UL, 0x6c1553fcUL),
-         SECP384K1_SCALAR_CONST(0xbe683b41UL, 0xab315f04UL, 0x4fe70e0bUL, 0x0b2c59b8UL, 0xcf7185aeUL, 0xaa01dd92UL, 0xbd4a5389UL, 0x28c6a063UL, 0x67d1a6bbUL, 0x8ce9db5dUL, 0x21e50b20UL, 0xfad3ce49UL, 0xbee6d223UL, 0x0c22151eUL, 0xa2a28a6bUL, 0x41d3a139UL)},
-        {SECP384K1_SCALAR_CONST(0x0281f693UL, 0xd135042aUL, 0x3737eaf9UL, 0x8ee849c1UL, 0xe87469c5UL, 0x63177614UL, 0xb442cfcaUL, 0x788b1896UL, 0x12cf5ebdUL, 0xabddf036UL, 0x3f689192UL, 0x4449bc47UL, 0xbf4c30e3UL, 0xad9d7c21UL, 0xae066c0aUL, 0x2b48f54cUL),
-         SECP384K1_SCALAR_CONST(0x158b5cefUL, 0x96c56127UL, 0x5c8ba975UL, 0xc39fec2bUL, 0x90d0a946UL, 0xd1cd3bd6UL, 0x168674abUL, 0x4554ba01UL, 0xdc9091d8UL, 0xf87fdab0UL, 0x51e15a49UL, 0xf7f36788UL, 0x994b858bUL, 0x881fddc7UL, 0xe0396156UL, 0x2b3b7b45UL)},
-        {SECP384K1_SCALAR_CONST(0x5863230fUL, 0x801788c3UL, 0xb6995253UL, 0x6f5027bbUL, 0x684a1df7UL, 0xc630fdd3UL, 0xa198842eUL, 0xd3eb5be2UL, 0xea087cf8UL, 0x857c358eUL, 0x454a8a9aUL, 0x8d2419f1UL, 0xbaa4e6cdUL, 0x0b854261UL, 0xcfd9eb61UL, 0x49fa6e55UL),
-         SECP384K1_SCALAR_CONST(0xa5f84037UL, 0xb53100d6UL, 0x42ac95faUL, 0x43a530d3UL, 0x1a08b6d3UL, 0x76dd2534UL, 0xf4ff4328UL, 0x42e86d31UL, 0x47f68893UL, 0x170460c9UL, 0xb8286e4fUL, 0x31fcc9ceUL, 0x639a7a52UL, 0x962849b3UL, 0x5e8933ebUL, 0x991814b8UL)},
-        {SECP384K1_SCALAR_CONST(0x48c470abUL, 0xa9e4bb21UL, 0x9cfb8e5fUL, 0x22fd9f77UL, 0x085ef3d2UL, 0xd9850c4bUL, 0x64581aa8UL, 0x131ae4ebUL, 0x8211e1eaUL, 0xa200f132UL, 0x809bdef8UL, 0x78db4ecfUL, 0x45757710UL, 0x749a57a6UL, 0x0ae4fef5UL, 0xb987c606UL),
-         SECP384K1_SCALAR_CONST(0x8daa14e7UL, 0x125dc231UL, 0x38d3b639UL, 0xc93b728cUL, 0xf306bc5aUL, 0x9c68a621UL, 0x4a8adb8bUL, 0x024eb43bUL, 0x6d62c16bUL, 0x33572a1fUL, 0x206df11cUL, 0x45c7f0c0UL, 0xb3e2d760UL, 0x7c462635UL, 0x057e7f65UL, 0x111aba4cUL)},
-        {SECP384K1_SCALAR_CONST(0x67ca9a3fUL, 0x7457e2a5UL, 0xde6abb3fUL, 0xf1a3fee3UL, 0x0045d83cUL, 0x85e4188dUL, 0xee0a02e9UL, 0x02e57d9fUL, 0x054703edUL, 0x6c78fe7eUL, 0x8f717e21UL, 0xb4b0f5dcUL, 0xcfe9d108UL, 0xb83adc1dUL, 0x7bbb8a0cUL, 0x285e9062UL),
-         SECP384K1_SCALAR_CONST(0x64f87bbeUL, 0x8c23a52fUL, 0xb2a024e7UL, 0x821b7228UL, 0xdebb78a4UL, 0x22e258ceUL, 0x8207a612UL, 0x683fe6d2UL, 0x65c8ba34UL, 0xbaef79b9UL, 0x64292f74UL, 0x21726838UL, 0x346c0f77UL, 0x313da2abUL, 0x2f989d19UL, 0x76d0b943UL)},
-        {SECP384K1_SCALAR_CONST(0xa2d0aa37UL, 0x73bf6fc6UL, 0x2db5f491UL, 0x6a617c52UL, 0x82a7901eUL, 0x3e47de86UL, 0xa1c2afc0UL, 0x14f64b46UL, 0x2ac6a733UL, 0xba4ddd43UL, 0x449900c4UL, 0x4de07048UL, 0xa8d00a95UL, 0x03557794UL, 0x6c31ee9fUL, 0xda5cb45dUL),
-         SECP384K1_SCALAR_CONST(0xb3cb2d8eUL, 0xfb15e95dUL, 0x512ce4b0UL, 0x646360e2UL, 0xe55b2b06UL, 0x15a3c20bUL, 0x06b5ef00UL, 0xebfee2faUL, 0xef2e83fbUL, 0x178c86d0UL, 0x25010d83UL, 0xafe08cd6UL, 0x1fd974e8UL, 0xbc9fd565UL, 0xff5dd1abUL, 0x79896f13UL)},
-        {SECP384K1_SCALAR_CONST(0x4974eb7fUL, 0xa0579ca6UL, 0xf18b8816UL, 0xfc016eb5UL, 0xcf31ba9cUL, 0x2d30fbbbUL, 0x36dcc306UL, 0xe485dd19UL, 0xce3cbb4dUL, 0x2fc5fc34UL, 0x5cd5805fUL, 0x132ac36aUL, 0x132c0a35UL, 0x52829383UL, 0x9761c6c7UL, 0x84947c7dUL),
-         SECP384K1_SCALAR_CONST(0xbf1f9d3bUL, 0x8ef2df34UL, 0x4b49b56aUL, 0xab667149UL, 0xe6471520UL, 0xd8cd16dcUL, 0xfadebeaaUL, 0x84d7cb78UL, 0x3a857c93UL, 0xdccdbb2aUL, 0x67306939UL, 0xc64fecf6UL, 0x2f70c711UL, 0xa58e999eUL, 0x0c936069UL, 0x1c9b539aUL)},
-        {SECP384K1_SCALAR_CONST(0x691648a6UL, 0x6301d1bbUL, 0x8472b6ceUL, 0x2b79127dUL, 0x5c123453UL, 0x08abc315UL, 0x37e2ff60UL, 0xbcefafd8UL, 0x3db66dd9UL, 0xfd33bc62UL, 0xc16218e5UL, 0x11c22c24UL, 0x275fb48dUL, 0xe283422fUL, 0xe527917dUL, 0x9d72c9f7UL),
-         SECP384K1_SCALAR_CONST(0xebf0c1dfUL, 0x52d6a014UL, 0x5a2c16f3UL, 0xa3150988UL, 0x0183d8a8UL, 0x190052deUL, 0x5cf1cd15UL, 0x4ce3b24bUL, 0x132bb73fUL, 0x0b97862dUL, 0xf09c1cd3UL, 0xa408a0b2UL, 0x46375ab9UL, 0xbacb9d6cUL, 0xc8961e89UL, 0x3b1304bbUL)},
-        {SECP384K1_SCALAR_CONST(0xd1a0181fUL, 0x24021f0bUL, 0xea079849UL, 0x5ba1475fUL, 0x16bcc2d1UL, 0x8d7c0a8aUL, 0x6c0e34efUL, 0x6a2b2bd9UL, 0x6bcdc117UL, 0xb2a8b811UL, 0x924f2e73UL, 0xe27e01f3UL, 0xe752d7ceUL, 0xe49b7089UL, 0x73aa5a0dUL, 0xab590040UL),
-         SECP384K1_SCALAR_CONST(0x8b496f36UL, 0x9a67ea20UL, 0x5b0013a1UL, 0x6ef37228UL, 0xbe8062d7UL, 0x0b53b0eeUL, 0xff8818b2UL, 0x70a92544UL, 0x51f83d75UL, 0x78f93201UL, 0xcbf49e31UL, 0x80c2e851UL, 0x3dc4434fUL, 0x1d02180bUL, 0x9603cb46UL, 0xc11eda4bUL)},
-        {SECP384K1_SCALAR_CONST(0xe31ca780UL, 0x544c76f7UL, 0x0ea6de06UL, 0x07880209UL, 0x877b1204UL, 0x1cc2dce1UL, 0x7691cbb8UL, 0xfe0ed034UL, 0x96961db8UL, 0xc9d7decdUL, 0xf5d9e32aUL, 0xe7135cdcUL, 0xa514cc75UL, 0x8a977863UL, 0x55c4769bUL, 0x411dc0f4UL),
-         SECP384K1_SCALAR_CONST(0xa5fefd5bUL, 0x43ea35c6UL, 0xc37b38abUL, 0xf62613f8UL, 0x8e926cf8UL, 0x3f44328eUL, 0xa68cbfebUL, 0x82fa9bf4UL, 0x74a6bf64UL, 0x5603e2ffUL, 0x4b5f146aUL, 0x5bf74b9eUL, 0xbdff6098UL, 0x1db46421UL, 0xd23e03cfUL, 0xec187236UL)}
+    static const secp512k1_scalar scalar_cases[][2] = {
+        {SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+         SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL)},
+        {SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL),
+         SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL)},
+        {SECP512K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL),
+         SECP512K1_SCALAR_CONST(0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL, 0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL, 0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL)},
+        {SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000002UL),
+         SECP512K1_SCALAR_CONST(0x7fffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0x0d8af36aUL, 0x0a9a4ec5UL, 0x908ea213UL, 0x089ea688UL, 0x1a8b3a7bUL, 0xceb424d9UL, 0xfff0a3edUL, 0x7931bc85UL)},
+        {SECP512K1_SCALAR_CONST(0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000001UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL, 0x00000000UL),
+         SECP512K1_SCALAR_CONST(0xd3b0b309UL, 0x3c0c3d4eUL, 0xa62b330cUL, 0xeed67137UL, 0xe3f982b7UL, 0x787ca2bfUL, 0xd4eb1a45UL, 0xe9d21ac5UL, 0x6f04592eUL, 0x51b64d4eUL, 0x49c8460eUL, 0x01e4df4aUL, 0x12615927UL, 0xd8fb41dcUL, 0x96ba46bdUL, 0xc9b77e78UL)},
+        {SECP512K1_SCALAR_CONST(0x79622b69UL, 0x5adb0658UL, 0x1b127b8aUL, 0xb67b036fUL, 0xb8a7b2d9UL, 0xafc10453UL, 0x6436339eUL, 0x0da2e8a1UL, 0xd36ff583UL, 0x345d3450UL, 0x613cb3f5UL, 0xeb399553UL, 0x4835bc23UL, 0xd14d2692UL, 0xe16b0ceaUL, 0x29a221b5UL),
+         SECP512K1_SCALAR_CONST(0x7d34317bUL, 0x9647efbaUL, 0x99fd7d0bUL, 0xc02ac97bUL, 0x81335246UL, 0xe25bed8aUL, 0x46aa80f2UL, 0x9d90661eUL, 0x210f70a9UL, 0x6c9becf9UL, 0x7b3397b8UL, 0x4f1b03d9UL, 0x66aa70c0UL, 0x74e5e457UL, 0x2817a378UL, 0x33cbbb9cUL)},
+        {SECP512K1_SCALAR_CONST(0x1820d417UL, 0xe9d0631fUL, 0x644f19c7UL, 0xa551524fUL, 0x5edee62bUL, 0x613eec5bUL, 0xbeb62c7fUL, 0x3bfffc21UL, 0xc02d3ec5UL, 0x6d9c7f55UL, 0xf856a07cUL, 0x486b5ac5UL, 0xc162f715UL, 0x1d200de1UL, 0xb8efa385UL, 0x07086c18UL),
+         SECP512K1_SCALAR_CONST(0x1d8b4ddaUL, 0xd87b52ceUL, 0x5b35e959UL, 0xb9f1ec59UL, 0x85acaaeaUL, 0xa7732944UL, 0xbae9bb46UL, 0xec7104c7UL, 0x1c3c5e75UL, 0xe7e4b1b0UL, 0xe6e1e90cUL, 0x63885826UL, 0x667159daUL, 0x353ee0a9UL, 0x7568512fUL, 0x0a4c4ef3UL)},
+        {SECP512K1_SCALAR_CONST(0x9b7691e2UL, 0xf98fba70UL, 0x3412e11aUL, 0x4a417b5eUL, 0x8bc60540UL, 0x220dc12bUL, 0x6c42cf28UL, 0xcd6fbbc6UL, 0xfa0a9e7dUL, 0xbb82f75aUL, 0xc4e53838UL, 0xd0c17f8eUL, 0x9f3a5696UL, 0xd401bf07UL, 0x6c1c9164UL, 0x37954b96UL),
+         SECP512K1_SCALAR_CONST(0x5590383eUL, 0x46845eb3UL, 0xf313a545UL, 0x1f45b068UL, 0xba7f4561UL, 0x35841f25UL, 0xc9eb26beUL, 0x27002a0fUL, 0x775f16f2UL, 0x3f65e266UL, 0x9ad63325UL, 0xfb42972fUL, 0x90d75549UL, 0xa988a4c8UL, 0xcc82f590UL, 0x77d4c9d8UL)},
+        {SECP512K1_SCALAR_CONST(0x8be58530UL, 0x2a81e1f2UL, 0xe76f7e7eUL, 0x7139a989UL, 0x8a065a80UL, 0x89da1dc4UL, 0x70cac8beUL, 0x4c16c41eUL, 0x35ce1e2aUL, 0xb61758b0UL, 0x0313ee48UL, 0x050d875dUL, 0x9cdc6183UL, 0xa50de4bdUL, 0x9514bea8UL, 0x9e466be2UL),
+         SECP512K1_SCALAR_CONST(0x49e2df3fUL, 0x2d993571UL, 0x2fd76f6bUL, 0xa69d336bUL, 0xdd25e2c3UL, 0x0bb86faaUL, 0xf17b0887UL, 0xac94094cUL, 0xc8f856b4UL, 0xe2d335feUL, 0x212492acUL, 0xf9f59e5aUL, 0x3152a71bUL, 0x768fea53UL, 0x03255b27UL, 0x2fdaaf25UL)},
+        {SECP512K1_SCALAR_CONST(0xaa6a0606UL, 0x715de323UL, 0x7f8449c7UL, 0x0ac5ddc8UL, 0xf088fc33UL, 0xfe0fb49fUL, 0xaafbfcdcUL, 0x2286f26dUL, 0xd405a180UL, 0xbfc1f3c4UL, 0x5870d27fUL, 0x2fe69604UL, 0xfb9536dfUL, 0x8a1fda8fUL, 0xa8d88f15UL, 0xdaa7158cUL),
+         SECP512K1_SCALAR_CONST(0x2a5848f1UL, 0x565846faUL, 0x25f5420dUL, 0x01a0dc14UL, 0x15b7e892UL, 0x26e690b2UL, 0x384d0ee9UL, 0x5911da2fUL, 0x0d368575UL, 0x0f42e7ceUL, 0x56dbe466UL, 0xb58f8512UL, 0xb2a63859UL, 0xfd5ac7f8UL, 0xd699acefUL, 0x30786391UL)},
+        {SECP512K1_SCALAR_CONST(0x305437a2UL, 0xe29ce1f6UL, 0xaaa9d6b7UL, 0xa7422a95UL, 0x8f7f0ab8UL, 0x2743d261UL, 0x10bc4d58UL, 0x091ddeb2UL, 0x358e7678UL, 0xabd748bfUL, 0x01397a51UL, 0xbf8de949UL, 0x89c8ed94UL, 0xba20260cUL, 0xd6004111UL, 0x4c82c60cUL),
+         SECP512K1_SCALAR_CONST(0x81010841UL, 0xc631729eUL, 0x0bfa9156UL, 0x71b5ad58UL, 0xa18dd1d5UL, 0x1b0bca3cUL, 0x81523da1UL, 0xb628d945UL, 0x549a8548UL, 0xf37c619eUL, 0x5d34327fUL, 0x02ebd021UL, 0x5826bf47UL, 0xf5a9c6bbUL, 0x0b390e40UL, 0x867aba85UL)},
+        {SECP512K1_SCALAR_CONST(0x5ab33af0UL, 0xd772a87eUL, 0xe76d8b83UL, 0x82891497UL, 0x26fddc3bUL, 0xb3919bdeUL, 0x04693fdaUL, 0x41ed12b2UL, 0x8082166dUL, 0x2520646aUL, 0x390092f9UL, 0xb876fb2cUL, 0xd0ab426fUL, 0xf30a0702UL, 0x751113beUL, 0xd501847fUL),
+         SECP512K1_SCALAR_CONST(0x922fcdd8UL, 0x2bb507a0UL, 0xcc2f2a86UL, 0x35d6592fUL, 0xcb187433UL, 0xbca22c4cUL, 0x17adc2b4UL, 0x353e4198UL, 0xb67b3875UL, 0x0247fbd9UL, 0xd2da306eUL, 0xa9d9cdb9UL, 0xf945b567UL, 0x757ce8f1UL, 0x4c53178dUL, 0x4bcbc776UL)},
+        {SECP512K1_SCALAR_CONST(0xa952c4c6UL, 0x06a469f1UL, 0x3cf48222UL, 0x2b707589UL, 0xaf8b096aUL, 0x6d19139eUL, 0x0ee0487cUL, 0xc62ec0c8UL, 0x001aab2bUL, 0x754281f2UL, 0x7039b4abUL, 0xa833d88fUL, 0xd14ff180UL, 0x7b30d619UL, 0xecb0d11fUL, 0x2121ebdcUL),
+         SECP512K1_SCALAR_CONST(0xdc6e65c6UL, 0x0ed40d09UL, 0xe1cde9e3UL, 0x7dd3baddUL, 0x575e766eUL, 0x87708224UL, 0x77d84674UL, 0xca78a6c8UL, 0x6c3d8e04UL, 0x7925d69cUL, 0x5c26d157UL, 0xb1eea682UL, 0xb7fe05eeUL, 0x41487136UL, 0xac97d73bUL, 0x704cf722UL)},
+        {SECP512K1_SCALAR_CONST(0x71ad6222UL, 0x1d51ad3cUL, 0x51e55274UL, 0x24df3629UL, 0x446365c9UL, 0xe4fc582fUL, 0x521f90c3UL, 0xcd0e9711UL, 0x129bf717UL, 0x24239962UL, 0x763175edUL, 0x3926ecceUL, 0x0710e6a7UL, 0xb06dca73UL, 0x8e9586caUL, 0x05fa405cUL),
+         SECP512K1_SCALAR_CONST(0xe4e0aa11UL, 0x17d22299UL, 0x1ff5a367UL, 0x654d10ccUL, 0xf0674857UL, 0x136fcfceUL, 0xb46adbe5UL, 0xda1973c3UL, 0x9a98a529UL, 0x4e7d0cf6UL, 0xc6b18623UL, 0x464d18a5UL, 0xc5a108deUL, 0x7e370c7eUL, 0xe5bb305dUL, 0x255e02f3UL)},
+        {SECP512K1_SCALAR_CONST(0x4dae1b6bUL, 0x07bb594dUL, 0x0425e06eUL, 0xe2ba1c81UL, 0xc9f8b530UL, 0x190f8ac8UL, 0x7d22a0ccUL, 0x522cdf48UL, 0x5ca39372UL, 0x5234e265UL, 0xede769f7UL, 0x520a324bUL, 0x7efbbf0cUL, 0x4fb30238UL, 0xae497f9dUL, 0x9829d143UL),
+         SECP512K1_SCALAR_CONST(0xa821dfb6UL, 0x4c861c90UL, 0x7c986a13UL, 0x9e9d5f58UL, 0xf3150c53UL, 0xda7d42eeUL, 0xdf46f152UL, 0x43e42dfdUL, 0x2e005fccUL, 0xffad917bUL, 0x1565beb1UL, 0x2edc3f89UL, 0x8364ea0cUL, 0x70333295UL, 0xc4ce0108UL, 0x9c6bd863UL)},
+        {SECP512K1_SCALAR_CONST(0x86b587d9UL, 0x32c682ffUL, 0x5ba5b1e6UL, 0x9f9feccaUL, 0xd44e5981UL, 0x3fd1dc7aUL, 0x30f0a129UL, 0x771413fdUL, 0xc05d13f2UL, 0x41251c2dUL, 0x517abdfbUL, 0x10145e56UL, 0x2259f4d5UL, 0x8cb7e5d9UL, 0x6e10e0b2UL, 0x8e25f3b8UL),
+         SECP512K1_SCALAR_CONST(0x51f831a2UL, 0xa2863a5eUL, 0x48f64142UL, 0x486499cfUL, 0x80a02359UL, 0x00fd0920UL, 0xf701ad6fUL, 0xf3b95de1UL, 0xfeb1eb5fUL, 0xdc5f2292UL, 0x89e4861cUL, 0xb29d120aUL, 0x9b4e5c6eUL, 0xc2b97a47UL, 0xbe8b666eUL, 0x4d2da749UL)},
+        {SECP512K1_SCALAR_CONST(0x516ac17fUL, 0x8641f096UL, 0x128d70eeUL, 0x8a61980bUL, 0xe27d09f8UL, 0x2825646cUL, 0x04e74553UL, 0xf2ec055fUL, 0x0f1cfa26UL, 0x690e94a2UL, 0xd11b6a69UL, 0xc8f43e5aUL, 0x52e4eeeeUL, 0x6910dd6dUL, 0x18ead1f0UL, 0x6c1553fcUL),
+         SECP512K1_SCALAR_CONST(0xbe683b41UL, 0xab315f04UL, 0x4fe70e0bUL, 0x0b2c59b8UL, 0xcf7185aeUL, 0xaa01dd92UL, 0xbd4a5389UL, 0x28c6a063UL, 0x67d1a6bbUL, 0x8ce9db5dUL, 0x21e50b20UL, 0xfad3ce49UL, 0xbee6d223UL, 0x0c22151eUL, 0xa2a28a6bUL, 0x41d3a139UL)},
+        {SECP512K1_SCALAR_CONST(0x0281f693UL, 0xd135042aUL, 0x3737eaf9UL, 0x8ee849c1UL, 0xe87469c5UL, 0x63177614UL, 0xb442cfcaUL, 0x788b1896UL, 0x12cf5ebdUL, 0xabddf036UL, 0x3f689192UL, 0x4449bc47UL, 0xbf4c30e3UL, 0xad9d7c21UL, 0xae066c0aUL, 0x2b48f54cUL),
+         SECP512K1_SCALAR_CONST(0x158b5cefUL, 0x96c56127UL, 0x5c8ba975UL, 0xc39fec2bUL, 0x90d0a946UL, 0xd1cd3bd6UL, 0x168674abUL, 0x4554ba01UL, 0xdc9091d8UL, 0xf87fdab0UL, 0x51e15a49UL, 0xf7f36788UL, 0x994b858bUL, 0x881fddc7UL, 0xe0396156UL, 0x2b3b7b45UL)},
+        {SECP512K1_SCALAR_CONST(0x5863230fUL, 0x801788c3UL, 0xb6995253UL, 0x6f5027bbUL, 0x684a1df7UL, 0xc630fdd3UL, 0xa198842eUL, 0xd3eb5be2UL, 0xea087cf8UL, 0x857c358eUL, 0x454a8a9aUL, 0x8d2419f1UL, 0xbaa4e6cdUL, 0x0b854261UL, 0xcfd9eb61UL, 0x49fa6e55UL),
+         SECP512K1_SCALAR_CONST(0xa5f84037UL, 0xb53100d6UL, 0x42ac95faUL, 0x43a530d3UL, 0x1a08b6d3UL, 0x76dd2534UL, 0xf4ff4328UL, 0x42e86d31UL, 0x47f68893UL, 0x170460c9UL, 0xb8286e4fUL, 0x31fcc9ceUL, 0x639a7a52UL, 0x962849b3UL, 0x5e8933ebUL, 0x991814b8UL)},
+        {SECP512K1_SCALAR_CONST(0x48c470abUL, 0xa9e4bb21UL, 0x9cfb8e5fUL, 0x22fd9f77UL, 0x085ef3d2UL, 0xd9850c4bUL, 0x64581aa8UL, 0x131ae4ebUL, 0x8211e1eaUL, 0xa200f132UL, 0x809bdef8UL, 0x78db4ecfUL, 0x45757710UL, 0x749a57a6UL, 0x0ae4fef5UL, 0xb987c606UL),
+         SECP512K1_SCALAR_CONST(0x8daa14e7UL, 0x125dc231UL, 0x38d3b639UL, 0xc93b728cUL, 0xf306bc5aUL, 0x9c68a621UL, 0x4a8adb8bUL, 0x024eb43bUL, 0x6d62c16bUL, 0x33572a1fUL, 0x206df11cUL, 0x45c7f0c0UL, 0xb3e2d760UL, 0x7c462635UL, 0x057e7f65UL, 0x111aba4cUL)},
+        {SECP512K1_SCALAR_CONST(0x67ca9a3fUL, 0x7457e2a5UL, 0xde6abb3fUL, 0xf1a3fee3UL, 0x0045d83cUL, 0x85e4188dUL, 0xee0a02e9UL, 0x02e57d9fUL, 0x054703edUL, 0x6c78fe7eUL, 0x8f717e21UL, 0xb4b0f5dcUL, 0xcfe9d108UL, 0xb83adc1dUL, 0x7bbb8a0cUL, 0x285e9062UL),
+         SECP512K1_SCALAR_CONST(0x64f87bbeUL, 0x8c23a52fUL, 0xb2a024e7UL, 0x821b7228UL, 0xdebb78a4UL, 0x22e258ceUL, 0x8207a612UL, 0x683fe6d2UL, 0x65c8ba34UL, 0xbaef79b9UL, 0x64292f74UL, 0x21726838UL, 0x346c0f77UL, 0x313da2abUL, 0x2f989d19UL, 0x76d0b943UL)},
+        {SECP512K1_SCALAR_CONST(0xa2d0aa37UL, 0x73bf6fc6UL, 0x2db5f491UL, 0x6a617c52UL, 0x82a7901eUL, 0x3e47de86UL, 0xa1c2afc0UL, 0x14f64b46UL, 0x2ac6a733UL, 0xba4ddd43UL, 0x449900c4UL, 0x4de07048UL, 0xa8d00a95UL, 0x03557794UL, 0x6c31ee9fUL, 0xda5cb45dUL),
+         SECP512K1_SCALAR_CONST(0xb3cb2d8eUL, 0xfb15e95dUL, 0x512ce4b0UL, 0x646360e2UL, 0xe55b2b06UL, 0x15a3c20bUL, 0x06b5ef00UL, 0xebfee2faUL, 0xef2e83fbUL, 0x178c86d0UL, 0x25010d83UL, 0xafe08cd6UL, 0x1fd974e8UL, 0xbc9fd565UL, 0xff5dd1abUL, 0x79896f13UL)},
+        {SECP512K1_SCALAR_CONST(0x4974eb7fUL, 0xa0579ca6UL, 0xf18b8816UL, 0xfc016eb5UL, 0xcf31ba9cUL, 0x2d30fbbbUL, 0x36dcc306UL, 0xe485dd19UL, 0xce3cbb4dUL, 0x2fc5fc34UL, 0x5cd5805fUL, 0x132ac36aUL, 0x132c0a35UL, 0x52829383UL, 0x9761c6c7UL, 0x84947c7dUL),
+         SECP512K1_SCALAR_CONST(0xbf1f9d3bUL, 0x8ef2df34UL, 0x4b49b56aUL, 0xab667149UL, 0xe6471520UL, 0xd8cd16dcUL, 0xfadebeaaUL, 0x84d7cb78UL, 0x3a857c93UL, 0xdccdbb2aUL, 0x67306939UL, 0xc64fecf6UL, 0x2f70c711UL, 0xa58e999eUL, 0x0c936069UL, 0x1c9b539aUL)},
+        {SECP512K1_SCALAR_CONST(0x691648a6UL, 0x6301d1bbUL, 0x8472b6ceUL, 0x2b79127dUL, 0x5c123453UL, 0x08abc315UL, 0x37e2ff60UL, 0xbcefafd8UL, 0x3db66dd9UL, 0xfd33bc62UL, 0xc16218e5UL, 0x11c22c24UL, 0x275fb48dUL, 0xe283422fUL, 0xe527917dUL, 0x9d72c9f7UL),
+         SECP512K1_SCALAR_CONST(0xebf0c1dfUL, 0x52d6a014UL, 0x5a2c16f3UL, 0xa3150988UL, 0x0183d8a8UL, 0x190052deUL, 0x5cf1cd15UL, 0x4ce3b24bUL, 0x132bb73fUL, 0x0b97862dUL, 0xf09c1cd3UL, 0xa408a0b2UL, 0x46375ab9UL, 0xbacb9d6cUL, 0xc8961e89UL, 0x3b1304bbUL)},
+        {SECP512K1_SCALAR_CONST(0xd1a0181fUL, 0x24021f0bUL, 0xea079849UL, 0x5ba1475fUL, 0x16bcc2d1UL, 0x8d7c0a8aUL, 0x6c0e34efUL, 0x6a2b2bd9UL, 0x6bcdc117UL, 0xb2a8b811UL, 0x924f2e73UL, 0xe27e01f3UL, 0xe752d7ceUL, 0xe49b7089UL, 0x73aa5a0dUL, 0xab590040UL),
+         SECP512K1_SCALAR_CONST(0x8b496f36UL, 0x9a67ea20UL, 0x5b0013a1UL, 0x6ef37228UL, 0xbe8062d7UL, 0x0b53b0eeUL, 0xff8818b2UL, 0x70a92544UL, 0x51f83d75UL, 0x78f93201UL, 0xcbf49e31UL, 0x80c2e851UL, 0x3dc4434fUL, 0x1d02180bUL, 0x9603cb46UL, 0xc11eda4bUL)},
+        {SECP512K1_SCALAR_CONST(0xe31ca780UL, 0x544c76f7UL, 0x0ea6de06UL, 0x07880209UL, 0x877b1204UL, 0x1cc2dce1UL, 0x7691cbb8UL, 0xfe0ed034UL, 0x96961db8UL, 0xc9d7decdUL, 0xf5d9e32aUL, 0xe7135cdcUL, 0xa514cc75UL, 0x8a977863UL, 0x55c4769bUL, 0x411dc0f4UL),
+         SECP512K1_SCALAR_CONST(0xa5fefd5bUL, 0x43ea35c6UL, 0xc37b38abUL, 0xf62613f8UL, 0x8e926cf8UL, 0x3f44328eUL, 0xa68cbfebUL, 0x82fa9bf4UL, 0x74a6bf64UL, 0x5603e2ffUL, 0x4b5f146aUL, 0x5bf74b9eUL, 0xbdff6098UL, 0x1db46421UL, 0xd23e03cfUL, 0xec187236UL)}
     };
     int i, var, testrand;
     unsigned char b64[64];
-    secp384k1_fe x_fe;
-    secp384k1_scalar x_scalar;
+    secp512k1_fe x_fe;
+    secp512k1_scalar x_scalar;
     memset(b64, 0, sizeof(b64));
     for (i = 0; (size_t)i < ARRAY_SIZE(fe_cases); ++i) {
         for (var = 0; var <= 1; ++var) {
@@ -4531,22 +4531,22 @@ static void run_inverse_tests(void)
     for (i = 0; (size_t)i < ARRAY_SIZE(scalar_cases); ++i) {
         for (var = 0; var <= 1; ++var) {
             test_inverse_scalar(&x_scalar, &scalar_cases[i][0], var);
-            CHECK(secp384k1_scalar_eq(&x_scalar, &scalar_cases[i][1]));
+            CHECK(secp512k1_scalar_eq(&x_scalar, &scalar_cases[i][1]));
             test_inverse_scalar(&x_scalar, &scalar_cases[i][1], var);
-            CHECK(secp384k1_scalar_eq(&x_scalar, &scalar_cases[i][0]));
+            CHECK(secp512k1_scalar_eq(&x_scalar, &scalar_cases[i][0]));
         }
     }
     for (i = 0; i < 1000; ++i) {
         b64[63] = i & 0xff;
         b64[62] = (i >> 8) & 0xff;
-        secp384k1_scalar_set_b64(&x_scalar, b64, NULL);
-        secp384k1_fe_set_b64_mod(&x_fe, b64);
+        secp512k1_scalar_set_b64(&x_scalar, b64, NULL);
+        secp512k1_fe_set_b64_mod(&x_fe, b64);
         for (var = 0; var <= 1; ++var) {
             test_inverse_scalar(NULL, &x_scalar, var);
             test_inverse_field(NULL, &x_fe, var);
         }
-        secp384k1_scalar_negate(&x_scalar, &x_scalar);
-        secp384k1_fe_negate(&x_fe, &x_fe, 1);
+        secp512k1_scalar_negate(&x_scalar, &x_scalar);
+        secp512k1_fe_negate(&x_fe, &x_fe, 1);
         for (var = 0; var <= 1; ++var) {
             test_inverse_scalar(NULL, &x_scalar, var);
             test_inverse_field(NULL, &x_fe, var);
@@ -4555,8 +4555,8 @@ static void run_inverse_tests(void)
     for (testrand = 0; testrand <= 1; ++testrand) {
         for (i = 0; i < 64 * COUNT; ++i) {
             (testrand ? testrand512_test : testrand512)(b64);
-            secp384k1_scalar_set_b64(&x_scalar, b64, NULL);
-            secp384k1_fe_set_b64_mod(&x_fe, b64);
+            secp512k1_scalar_set_b64(&x_scalar, b64, NULL);
+            secp512k1_fe_set_b64_mod(&x_fe, b64);
             for (var = 0; var <= 1; ++var) {
                 test_inverse_scalar(NULL, &x_scalar, var);
                 test_inverse_field(NULL, &x_fe, var);
@@ -4576,7 +4576,7 @@ static void test_heap_swap(void) {
     memset(e,       42, 200);
     memset(e + 200, 99, 200);
     memset(e + 400, 21, 200);
-    secp384k1_heap_swap(a, 0, 2, 200);
+    secp512k1_heap_swap(a, 0, 2, 200);
     CHECK(memcmp(a, e, sizeof(a)) == 0);
 }
 
@@ -4610,11 +4610,11 @@ static void test_hsort(size_t element_len) {
     data.counter = 0;
     data.element_len = element_len;
 
-    secp384k1_hsort(elements, 0, element_len, test_hsort_cmp, &data);
+    secp512k1_hsort(elements, 0, element_len, test_hsort_cmp, &data);
     CHECK(data.counter == 0);
-    secp384k1_hsort(elements, 1, element_len, test_hsort_cmp, &data);
+    secp512k1_hsort(elements, 1, element_len, test_hsort_cmp, &data);
     CHECK(data.counter == 0);
-    secp384k1_hsort(elements, NUM, element_len, test_hsort_cmp, &data);
+    secp512k1_hsort(elements, NUM, element_len, test_hsort_cmp, &data);
     CHECK(data.counter >= NUM - 1);
     test_hsort_is_sorted(elements, NUM, element_len);
 
@@ -4622,7 +4622,7 @@ static void test_hsort(size_t element_len) {
     for (i = 0; i < COUNT; i++) {
         int n = testrand_int(NUM);
         testrand_bytes_test(elements, n*element_len);
-        secp384k1_hsort(elements, n, element_len, test_hsort_cmp, &data);
+        secp512k1_hsort(elements, n, element_len, test_hsort_cmp, &data);
         test_hsort_is_sorted(elements, n, element_len);
     }
 }
@@ -4640,23 +4640,23 @@ static void run_hsort_tests(void) {
 /***** GROUP TESTS *****/
 
 /* This compares jacobian points including their Z, not just their geometric meaning. */
-static int gej_xyz_equals_gej(const secp384k1_gej *a, const secp384k1_gej *b) {
-    secp384k1_gej a2;
-    secp384k1_gej b2;
+static int gej_xyz_equals_gej(const secp512k1_gej *a, const secp512k1_gej *b) {
+    secp512k1_gej a2;
+    secp512k1_gej b2;
     int ret = 1;
     ret &= a->infinity == b->infinity;
     if (ret && !a->infinity) {
         a2 = *a;
         b2 = *b;
-        secp384k1_fe_normalize(&a2.x);
-        secp384k1_fe_normalize(&a2.y);
-        secp384k1_fe_normalize(&a2.z);
-        secp384k1_fe_normalize(&b2.x);
-        secp384k1_fe_normalize(&b2.y);
-        secp384k1_fe_normalize(&b2.z);
-        ret &= secp384k1_fe_cmp_var(&a2.x, &b2.x) == 0;
-        ret &= secp384k1_fe_cmp_var(&a2.y, &b2.y) == 0;
-        ret &= secp384k1_fe_cmp_var(&a2.z, &b2.z) == 0;
+        secp512k1_fe_normalize(&a2.x);
+        secp512k1_fe_normalize(&a2.y);
+        secp512k1_fe_normalize(&a2.z);
+        secp512k1_fe_normalize(&b2.x);
+        secp512k1_fe_normalize(&b2.y);
+        secp512k1_fe_normalize(&b2.z);
+        ret &= secp512k1_fe_cmp_var(&a2.x, &b2.x) == 0;
+        ret &= secp512k1_fe_cmp_var(&a2.y, &b2.y) == 0;
+        ret &= secp512k1_fe_cmp_var(&a2.z, &b2.z) == 0;
     }
     return ret;
 }
@@ -4670,31 +4670,31 @@ static void test_ge(void) {
      *   negation, and then those two again but with randomized Z coordinate.
      * - The same is then done for lambda*p1 and lambda^2*p1.
      */
-    secp384k1_ge *ge = checked_malloc(&CTX->error_callback, sizeof(secp384k1_ge) * (1 + 4 * runs));
-    secp384k1_gej *gej = checked_malloc(&CTX->error_callback, sizeof(secp384k1_gej) * (1 + 4 * runs));
-    secp384k1_fe zf, r;
-    secp384k1_fe zfi2, zfi3;
+    secp512k1_ge *ge = checked_malloc(&CTX->error_callback, sizeof(secp512k1_ge) * (1 + 4 * runs));
+    secp512k1_gej *gej = checked_malloc(&CTX->error_callback, sizeof(secp512k1_gej) * (1 + 4 * runs));
+    secp512k1_fe zf, r;
+    secp512k1_fe zfi2, zfi3;
 
-    secp384k1_gej_set_infinity(&gej[0]);
-    secp384k1_ge_set_infinity(&ge[0]);
+    secp512k1_gej_set_infinity(&gej[0]);
+    secp512k1_ge_set_infinity(&ge[0]);
     for (i = 0; i < runs; i++) {
         int j, k;
-        secp384k1_ge g;
+        secp512k1_ge g;
         testutil_random_ge_test(&g);
         if (i >= runs - 2) {
-            secp384k1_ge_mul_lambda(&g, &ge[1]);
-            CHECK(!secp384k1_ge_eq_var(&g, &ge[1]));
+            secp512k1_ge_mul_lambda(&g, &ge[1]);
+            CHECK(!secp512k1_ge_eq_var(&g, &ge[1]));
         }
         if (i >= runs - 1) {
-            secp384k1_ge_mul_lambda(&g, &g);
+            secp512k1_ge_mul_lambda(&g, &g);
         }
         ge[1 + 4 * i] = g;
         ge[2 + 4 * i] = g;
-        secp384k1_ge_neg(&ge[3 + 4 * i], &g);
-        secp384k1_ge_neg(&ge[4 + 4 * i], &g);
-        secp384k1_gej_set_ge(&gej[1 + 4 * i], &ge[1 + 4 * i]);
+        secp512k1_ge_neg(&ge[3 + 4 * i], &g);
+        secp512k1_ge_neg(&ge[4 + 4 * i], &g);
+        secp512k1_gej_set_ge(&gej[1 + 4 * i], &ge[1 + 4 * i]);
         testutil_random_ge_jacobian_test(&gej[2 + 4 * i], &ge[2 + 4 * i]);
-        secp384k1_gej_set_ge(&gej[3 + 4 * i], &ge[3 + 4 * i]);
+        secp512k1_gej_set_ge(&gej[3 + 4 * i], &ge[3 + 4 * i]);
         testutil_random_ge_jacobian_test(&gej[4 + 4 * i], &ge[4 + 4 * i]);
         for (j = 0; j < 4; j++) {
             testutil_random_ge_x_magnitude(&ge[1 + j + 4 * i]);
@@ -4707,10 +4707,10 @@ static void test_ge(void) {
         for (j = 0; j < 4; ++j) {
             for (k = 0; k < 4; ++k) {
                 int expect_equal = (j >> 1) == (k >> 1);
-                CHECK(secp384k1_ge_eq_var(&ge[1 + j + 4 * i], &ge[1 + k + 4 * i]) == expect_equal);
-                CHECK(secp384k1_gej_eq_var(&gej[1 + j + 4 * i], &gej[1 + k + 4 * i]) == expect_equal);
-                CHECK(secp384k1_gej_eq_ge_var(&gej[1 + j + 4 * i], &ge[1 + k + 4 * i]) == expect_equal);
-                CHECK(secp384k1_gej_eq_ge_var(&gej[1 + k + 4 * i], &ge[1 + j + 4 * i]) == expect_equal);
+                CHECK(secp512k1_ge_eq_var(&ge[1 + j + 4 * i], &ge[1 + k + 4 * i]) == expect_equal);
+                CHECK(secp512k1_gej_eq_var(&gej[1 + j + 4 * i], &gej[1 + k + 4 * i]) == expect_equal);
+                CHECK(secp512k1_gej_eq_ge_var(&gej[1 + j + 4 * i], &ge[1 + k + 4 * i]) == expect_equal);
+                CHECK(secp512k1_gej_eq_ge_var(&gej[1 + k + 4 * i], &ge[1 + j + 4 * i]) == expect_equal);
             }
         }
     }
@@ -4718,9 +4718,9 @@ static void test_ge(void) {
     /* Generate random zf, and zfi2 = 1/zf^2, zfi3 = 1/zf^3 */
     testutil_random_fe_non_zero_test(&zf);
     testutil_random_fe_magnitude(&zf, 8);
-    secp384k1_fe_inv_var(&zfi3, &zf);
-    secp384k1_fe_sqr(&zfi2, &zfi3);
-    secp384k1_fe_mul(&zfi3, &zfi3, &zfi2);
+    secp512k1_fe_inv_var(&zfi3, &zf);
+    secp512k1_fe_sqr(&zfi2, &zfi3);
+    secp512k1_fe_mul(&zfi3, &zfi3, &zfi2);
 
     /* Generate random r */
     testutil_random_fe_non_zero_test(&r);
@@ -4729,133 +4729,133 @@ static void test_ge(void) {
         int i2;
         for (i2 = 0; i2 < 1 + 4 * runs; i2++) {
             /* Compute reference result using gej + gej (var). */
-            secp384k1_gej refj, resj;
-            secp384k1_ge ref;
-            secp384k1_fe zr;
-            secp384k1_gej_add_var(&refj, &gej[i1], &gej[i2], secp384k1_gej_is_infinity(&gej[i1]) ? NULL : &zr);
+            secp512k1_gej refj, resj;
+            secp512k1_ge ref;
+            secp512k1_fe zr;
+            secp512k1_gej_add_var(&refj, &gej[i1], &gej[i2], secp512k1_gej_is_infinity(&gej[i1]) ? NULL : &zr);
             /* Check Z ratio. */
-            if (!secp384k1_gej_is_infinity(&gej[i1]) && !secp384k1_gej_is_infinity(&refj)) {
-                secp384k1_fe zrz; secp384k1_fe_mul(&zrz, &zr, &gej[i1].z);
-                CHECK(secp384k1_fe_equal(&zrz, &refj.z));
+            if (!secp512k1_gej_is_infinity(&gej[i1]) && !secp512k1_gej_is_infinity(&refj)) {
+                secp512k1_fe zrz; secp512k1_fe_mul(&zrz, &zr, &gej[i1].z);
+                CHECK(secp512k1_fe_equal(&zrz, &refj.z));
             }
-            secp384k1_ge_set_gej_var(&ref, &refj);
+            secp512k1_ge_set_gej_var(&ref, &refj);
 
             /* Test gej + ge with Z ratio result (var). */
-            secp384k1_gej_add_ge_var(&resj, &gej[i1], &ge[i2], secp384k1_gej_is_infinity(&gej[i1]) ? NULL : &zr);
-            CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
-            if (!secp384k1_gej_is_infinity(&gej[i1]) && !secp384k1_gej_is_infinity(&resj)) {
-                secp384k1_fe zrz; secp384k1_fe_mul(&zrz, &zr, &gej[i1].z);
-                CHECK(secp384k1_fe_equal(&zrz, &resj.z));
+            secp512k1_gej_add_ge_var(&resj, &gej[i1], &ge[i2], secp512k1_gej_is_infinity(&gej[i1]) ? NULL : &zr);
+            CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
+            if (!secp512k1_gej_is_infinity(&gej[i1]) && !secp512k1_gej_is_infinity(&resj)) {
+                secp512k1_fe zrz; secp512k1_fe_mul(&zrz, &zr, &gej[i1].z);
+                CHECK(secp512k1_fe_equal(&zrz, &resj.z));
             }
 
             /* Test gej + ge (var, with additional Z factor). */
             {
-                secp384k1_ge ge2_zfi = ge[i2]; /* the second term with x and y rescaled for z = 1/zf */
-                secp384k1_fe_mul(&ge2_zfi.x, &ge2_zfi.x, &zfi2);
-                secp384k1_fe_mul(&ge2_zfi.y, &ge2_zfi.y, &zfi3);
+                secp512k1_ge ge2_zfi = ge[i2]; /* the second term with x and y rescaled for z = 1/zf */
+                secp512k1_fe_mul(&ge2_zfi.x, &ge2_zfi.x, &zfi2);
+                secp512k1_fe_mul(&ge2_zfi.y, &ge2_zfi.y, &zfi3);
                 testutil_random_ge_x_magnitude(&ge2_zfi);
                 testutil_random_ge_y_magnitude(&ge2_zfi);
-                secp384k1_gej_add_zinv_var(&resj, &gej[i1], &ge2_zfi, &zf);
-                CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
+                secp512k1_gej_add_zinv_var(&resj, &gej[i1], &ge2_zfi, &zf);
+                CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
             }
 
             /* Test gej + ge (const). */
             if (i2 != 0) {
-                /* secp384k1_gej_add_ge does not support its second argument being infinity. */
-                secp384k1_gej_add_ge(&resj, &gej[i1], &ge[i2]);
-                CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
+                /* secp512k1_gej_add_ge does not support its second argument being infinity. */
+                secp512k1_gej_add_ge(&resj, &gej[i1], &ge[i2]);
+                CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
             }
 
             /* Test doubling (var). */
             if ((i1 == 0 && i2 == 0) || ((i1 + 3)/4 == (i2 + 3)/4 && ((i1 + 3)%4)/2 == ((i2 + 3)%4)/2)) {
-                secp384k1_fe zr2;
+                secp512k1_fe zr2;
                 /* Normal doubling with Z ratio result. */
-                secp384k1_gej_double_var(&resj, &gej[i1], &zr2);
-                CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
+                secp512k1_gej_double_var(&resj, &gej[i1], &zr2);
+                CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
                 /* Check Z ratio. */
-                secp384k1_fe_mul(&zr2, &zr2, &gej[i1].z);
-                CHECK(secp384k1_fe_equal(&zr2, &resj.z));
+                secp512k1_fe_mul(&zr2, &zr2, &gej[i1].z);
+                CHECK(secp512k1_fe_equal(&zr2, &resj.z));
                 /* Normal doubling. */
-                secp384k1_gej_double_var(&resj, &gej[i2], NULL);
-                CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
+                secp512k1_gej_double_var(&resj, &gej[i2], NULL);
+                CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
                 /* Constant-time doubling. */
-                secp384k1_gej_double(&resj, &gej[i2]);
-                CHECK(secp384k1_gej_eq_ge_var(&resj, &ref));
+                secp512k1_gej_double(&resj, &gej[i2]);
+                CHECK(secp512k1_gej_eq_ge_var(&resj, &ref));
             }
 
             /* Test adding opposites. */
             if ((i1 == 0 && i2 == 0) || ((i1 + 3)/4 == (i2 + 3)/4 && ((i1 + 3)%4)/2 != ((i2 + 3)%4)/2)) {
-                CHECK(secp384k1_ge_is_infinity(&ref));
+                CHECK(secp512k1_ge_is_infinity(&ref));
             }
 
             /* Test adding infinity. */
             if (i1 == 0) {
-                CHECK(secp384k1_ge_is_infinity(&ge[i1]));
-                CHECK(secp384k1_gej_is_infinity(&gej[i1]));
-                CHECK(secp384k1_gej_eq_ge_var(&gej[i2], &ref));
+                CHECK(secp512k1_ge_is_infinity(&ge[i1]));
+                CHECK(secp512k1_gej_is_infinity(&gej[i1]));
+                CHECK(secp512k1_gej_eq_ge_var(&gej[i2], &ref));
             }
             if (i2 == 0) {
-                CHECK(secp384k1_ge_is_infinity(&ge[i2]));
-                CHECK(secp384k1_gej_is_infinity(&gej[i2]));
-                CHECK(secp384k1_gej_eq_ge_var(&gej[i1], &ref));
+                CHECK(secp512k1_ge_is_infinity(&ge[i2]));
+                CHECK(secp512k1_gej_is_infinity(&gej[i2]));
+                CHECK(secp512k1_gej_eq_ge_var(&gej[i1], &ref));
             }
         }
     }
 
     /* Test adding all points together in random order equals infinity. */
     {
-        secp384k1_gej sum = SECP384K1_GEJ_CONST_INFINITY;
-        secp384k1_gej *gej_shuffled = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp384k1_gej));
+        secp512k1_gej sum = SECP512K1_GEJ_CONST_INFINITY;
+        secp512k1_gej *gej_shuffled = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp512k1_gej));
         for (i = 0; i < 4 * runs + 1; i++) {
             gej_shuffled[i] = gej[i];
         }
         for (i = 0; i < 4 * runs + 1; i++) {
             int swap = i + testrand_int(4 * runs + 1 - i);
             if (swap != i) {
-                secp384k1_gej t = gej_shuffled[i];
+                secp512k1_gej t = gej_shuffled[i];
                 gej_shuffled[i] = gej_shuffled[swap];
                 gej_shuffled[swap] = t;
             }
         }
         for (i = 0; i < 4 * runs + 1; i++) {
-            secp384k1_gej_add_var(&sum, &sum, &gej_shuffled[i], NULL);
+            secp512k1_gej_add_var(&sum, &sum, &gej_shuffled[i], NULL);
         }
-        CHECK(secp384k1_gej_is_infinity(&sum));
+        CHECK(secp512k1_gej_is_infinity(&sum));
         free(gej_shuffled);
     }
 
     /* Test batch gej -> ge conversion without known z ratios. */
     {
-        secp384k1_ge *ge_set_all_var = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp384k1_ge));
-        secp384k1_ge *ge_set_all = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp384k1_ge));
-        secp384k1_ge_set_all_gej_var(&ge_set_all_var[0], &gej[0], 4 * runs + 1);
+        secp512k1_ge *ge_set_all_var = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp512k1_ge));
+        secp512k1_ge *ge_set_all = checked_malloc(&CTX->error_callback, (4 * runs + 1) * sizeof(secp512k1_ge));
+        secp512k1_ge_set_all_gej_var(&ge_set_all_var[0], &gej[0], 4 * runs + 1);
         for (i = 0; i < 4 * runs + 1; i++) {
-            secp384k1_fe s;
+            secp512k1_fe s;
             testutil_random_fe_non_zero(&s);
-            secp384k1_gej_rescale(&gej[i], &s);
-            CHECK(secp384k1_gej_eq_ge_var(&gej[i], &ge_set_all_var[i]));
+            secp512k1_gej_rescale(&gej[i], &s);
+            CHECK(secp512k1_gej_eq_ge_var(&gej[i], &ge_set_all_var[i]));
         }
 
         /* Skip infinity at &gej[0]. */
-        secp384k1_ge_set_all_gej(&ge_set_all[1], &gej[1], 4 * runs);
+        secp512k1_ge_set_all_gej(&ge_set_all[1], &gej[1], 4 * runs);
         for (i = 1; i < 4 * runs + 1; i++) {
-            secp384k1_fe s;
+            secp512k1_fe s;
             testutil_random_fe_non_zero(&s);
-            secp384k1_gej_rescale(&gej[i], &s);
-            CHECK(secp384k1_gej_eq_ge_var(&gej[i], &ge_set_all[i]));
-            CHECK(secp384k1_ge_eq_var(&ge_set_all_var[i], &ge_set_all[i]));
+            secp512k1_gej_rescale(&gej[i], &s);
+            CHECK(secp512k1_gej_eq_ge_var(&gej[i], &ge_set_all[i]));
+            CHECK(secp512k1_ge_eq_var(&ge_set_all_var[i], &ge_set_all[i]));
         }
 
         /* Test with an array of length 1. */
-        secp384k1_ge_set_all_gej_var(ge_set_all_var, &gej[1], 1);
-        secp384k1_ge_set_all_gej(ge_set_all, &gej[1], 1);
-        CHECK(secp384k1_gej_eq_ge_var(&gej[1], &ge_set_all_var[1]));
-        CHECK(secp384k1_gej_eq_ge_var(&gej[1], &ge_set_all[1]));
-        CHECK(secp384k1_ge_eq_var(&ge_set_all_var[1], &ge_set_all[1]));
+        secp512k1_ge_set_all_gej_var(ge_set_all_var, &gej[1], 1);
+        secp512k1_ge_set_all_gej(ge_set_all, &gej[1], 1);
+        CHECK(secp512k1_gej_eq_ge_var(&gej[1], &ge_set_all_var[1]));
+        CHECK(secp512k1_gej_eq_ge_var(&gej[1], &ge_set_all[1]));
+        CHECK(secp512k1_ge_eq_var(&ge_set_all_var[1], &ge_set_all[1]));
 
         /* Test with an array of length 0. */
-        secp384k1_ge_set_all_gej_var(NULL, NULL, 0);
-        secp384k1_ge_set_all_gej(NULL, NULL, 0);
+        secp512k1_ge_set_all_gej_var(NULL, NULL, 0);
+        secp512k1_ge_set_all_gej(NULL, NULL, 0);
 
         free(ge_set_all_var);
         free(ge_set_all);
@@ -4863,55 +4863,55 @@ static void test_ge(void) {
 
     /* Test that all elements have X coordinates on the curve. */
     for (i = 1; i < 4 * runs + 1; i++) {
-        secp384k1_fe n;
-        CHECK(secp384k1_ge_x_on_curve_var(&ge[i].x));
+        secp512k1_fe n;
+        CHECK(secp512k1_ge_x_on_curve_var(&ge[i].x));
         /* And the same holds after random rescaling. */
-        secp384k1_fe_mul(&n, &zf, &ge[i].x);
-        CHECK(secp384k1_ge_x_frac_on_curve_var(&n, &zf));
+        secp512k1_fe_mul(&n, &zf, &ge[i].x);
+        CHECK(secp512k1_ge_x_frac_on_curve_var(&n, &zf));
     }
 
-    /* Test correspondence of secp384k1_ge_x{,_frac}_on_curve_var with ge_set_xo. */
+    /* Test correspondence of secp512k1_ge_x{,_frac}_on_curve_var with ge_set_xo. */
     {
-        secp384k1_fe n;
-        secp384k1_ge q;
+        secp512k1_fe n;
+        secp512k1_ge q;
         int ret_on_curve, ret_frac_on_curve, ret_set_xo;
-        secp384k1_fe_mul(&n, &zf, &r);
-        ret_on_curve = secp384k1_ge_x_on_curve_var(&r);
-        ret_frac_on_curve = secp384k1_ge_x_frac_on_curve_var(&n, &zf);
-        ret_set_xo = secp384k1_ge_set_xo_var(&q, &r, 0);
+        secp512k1_fe_mul(&n, &zf, &r);
+        ret_on_curve = secp512k1_ge_x_on_curve_var(&r);
+        ret_frac_on_curve = secp512k1_ge_x_frac_on_curve_var(&n, &zf);
+        ret_set_xo = secp512k1_ge_set_xo_var(&q, &r, 0);
         CHECK(ret_on_curve == ret_frac_on_curve);
         CHECK(ret_on_curve == ret_set_xo);
-        if (ret_set_xo) CHECK(secp384k1_fe_equal(&r, &q.x));
+        if (ret_set_xo) CHECK(secp512k1_fe_equal(&r, &q.x));
     }
 
     /* Test batch gej -> ge conversion with many infinities. */
     for (i = 0; i < 4 * runs + 1; i++) {
         int odd;
         testutil_random_ge_test(&ge[i]);
-        odd = secp384k1_fe_is_odd(&ge[i].x);
+        odd = secp512k1_fe_is_odd(&ge[i].x);
         CHECK(odd == 0 || odd == 1);
         /* randomly set half the points to infinity */
         if (odd == i % 2) {
-            secp384k1_ge_set_infinity(&ge[i]);
+            secp512k1_ge_set_infinity(&ge[i]);
         }
-        secp384k1_gej_set_ge(&gej[i], &ge[i]);
+        secp512k1_gej_set_ge(&gej[i], &ge[i]);
     }
     /* batch convert */
-    secp384k1_ge_set_all_gej_var(ge, gej, 4 * runs + 1);
+    secp512k1_ge_set_all_gej_var(ge, gej, 4 * runs + 1);
     /* check result */
     for (i = 0; i < 4 * runs + 1; i++) {
-        CHECK(secp384k1_gej_eq_ge_var(&gej[i], &ge[i]));
+        CHECK(secp512k1_gej_eq_ge_var(&gej[i], &ge[i]));
     }
 
     /* Test batch gej -> ge conversion with all infinities. */
     for (i = 0; i < 4 * runs + 1; i++) {
-        secp384k1_gej_set_infinity(&gej[i]);
+        secp512k1_gej_set_infinity(&gej[i]);
     }
     /* batch convert */
-    secp384k1_ge_set_all_gej_var(ge, gej, 4 * runs + 1);
+    secp512k1_ge_set_all_gej_var(ge, gej, 4 * runs + 1);
     /* check result */
     for (i = 0; i < 4 * runs + 1; i++) {
-        CHECK(secp384k1_ge_is_infinity(&ge[i]));
+        CHECK(secp512k1_ge_is_infinity(&ge[i]));
     }
 
     free(ge);
@@ -4919,33 +4919,33 @@ static void test_ge(void) {
 }
 
 static void test_initialized_inf(void) {
-    secp384k1_ge p;
-    secp384k1_gej pj, npj, infj1, infj2, infj3;
-    secp384k1_fe zinv;
+    secp512k1_ge p;
+    secp512k1_gej pj, npj, infj1, infj2, infj3;
+    secp512k1_fe zinv;
 
     /* Test that adding P+(-P) results in a fully initialized infinity*/
     testutil_random_ge_test(&p);
-    secp384k1_gej_set_ge(&pj, &p);
-    secp384k1_gej_neg(&npj, &pj);
+    secp512k1_gej_set_ge(&pj, &p);
+    secp512k1_gej_neg(&npj, &pj);
 
-    secp384k1_gej_add_var(&infj1, &pj, &npj, NULL);
-    CHECK(secp384k1_gej_is_infinity(&infj1));
-    CHECK(secp384k1_fe_is_zero(&infj1.x));
-    CHECK(secp384k1_fe_is_zero(&infj1.y));
-    CHECK(secp384k1_fe_is_zero(&infj1.z));
+    secp512k1_gej_add_var(&infj1, &pj, &npj, NULL);
+    CHECK(secp512k1_gej_is_infinity(&infj1));
+    CHECK(secp512k1_fe_is_zero(&infj1.x));
+    CHECK(secp512k1_fe_is_zero(&infj1.y));
+    CHECK(secp512k1_fe_is_zero(&infj1.z));
 
-    secp384k1_gej_add_ge_var(&infj2, &npj, &p, NULL);
-    CHECK(secp384k1_gej_is_infinity(&infj2));
-    CHECK(secp384k1_fe_is_zero(&infj2.x));
-    CHECK(secp384k1_fe_is_zero(&infj2.y));
-    CHECK(secp384k1_fe_is_zero(&infj2.z));
+    secp512k1_gej_add_ge_var(&infj2, &npj, &p, NULL);
+    CHECK(secp512k1_gej_is_infinity(&infj2));
+    CHECK(secp512k1_fe_is_zero(&infj2.x));
+    CHECK(secp512k1_fe_is_zero(&infj2.y));
+    CHECK(secp512k1_fe_is_zero(&infj2.z));
 
-    secp384k1_fe_set_int(&zinv, 1);
-    secp384k1_gej_add_zinv_var(&infj3, &npj, &p, &zinv);
-    CHECK(secp384k1_gej_is_infinity(&infj3));
-    CHECK(secp384k1_fe_is_zero(&infj3.x));
-    CHECK(secp384k1_fe_is_zero(&infj3.y));
-    CHECK(secp384k1_fe_is_zero(&infj3.z));
+    secp512k1_fe_set_int(&zinv, 1);
+    secp512k1_gej_add_zinv_var(&infj3, &npj, &p, &zinv);
+    CHECK(secp512k1_gej_is_infinity(&infj3));
+    CHECK(secp512k1_fe_is_zero(&infj3.x));
+    CHECK(secp512k1_fe_is_zero(&infj3.y));
+    CHECK(secp512k1_fe_is_zero(&infj3.z));
 
 
 }
@@ -4953,7 +4953,7 @@ static void test_initialized_inf(void) {
 static void test_add_neg_y_diff_x(void) {
     /* Regression test for adding two points with equal-magnitude opposite Y coordinates
      * and distinct X coordinates: Q = -lambda * P has x(Q) = beta * x(P) != x(P) and y(Q) = -y(P). */
-    secp384k1_gej aj = SECP384K1_GEJ_CONST(
+    secp512k1_gej aj = SECP512K1_GEJ_CONST(
         0xb57fc345UL, 0x449e8228UL, 0x490a45e2UL, 0xd223fa0aUL,
         0x8e9841d5UL, 0x1f631ef1UL, 0x1bfaaaedUL, 0x31884e6bUL,
         0x6c3d124aUL, 0x80bc1230UL, 0x5685ea6bUL, 0xf19c9f5aUL,
@@ -4963,7 +4963,7 @@ static void test_add_neg_y_diff_x(void) {
         0x1348c082UL, 0x684448a5UL, 0x5f182138UL, 0x7ba71a11UL,
         0x66c2ffa1UL, 0x6df7ad7aUL, 0xd8c1e7c3UL, 0x654d3a34UL
     );
-    secp384k1_gej bj = SECP384K1_GEJ_CONST(
+    secp512k1_gej bj = SECP512K1_GEJ_CONST(
         0xfc7c5081UL, 0x81ddc427UL, 0xce448df3UL, 0x05badf95UL,
         0xe4beeca4UL, 0x746d8632UL, 0xb52051d4UL, 0xfb00f8d5UL,
         0x0b9ce364UL, 0x56273254UL, 0x8493dbfbUL, 0xcd87bf35UL,
@@ -4973,7 +4973,7 @@ static void test_add_neg_y_diff_x(void) {
         0xecb73f7dUL, 0x97bbb75aUL, 0xa0e7dec7UL, 0x8458e5eeUL,
         0x993d005eUL, 0x92085285UL, 0x273e183cUL, 0x93d1e1a7UL
     );
-    secp384k1_gej sumj = SECP384K1_GEJ_CONST(
+    secp512k1_gej sumj = SECP512K1_GEJ_CONST(
         0xb11b526fUL, 0xa4c6c45bUL, 0x89058eb6UL, 0xc2f4342eUL,
         0xc3f0adc4UL, 0xe190f677UL, 0xf4d50a27UL, 0x406ba57cUL,
         0x81a79ca9UL, 0x8d146f51UL, 0x993a8d9aUL, 0x9fc756e8UL,
@@ -4983,22 +4983,22 @@ static void test_add_neg_y_diff_x(void) {
         0xb6d2c7feUL, 0xf50b7f2aUL, 0x32f19dd4UL, 0x52100738UL,
         0xaa2f14aeUL, 0x1d23d435UL, 0xa2cf7536UL, 0xa7d8a52eUL
     );
-    secp384k1_ge b;
-    secp384k1_gej resj;
-    secp384k1_ge res;
-    secp384k1_ge_set_gej(&b, &bj);
+    secp512k1_ge b;
+    secp512k1_gej resj;
+    secp512k1_ge res;
+    secp512k1_ge_set_gej(&b, &bj);
 
-    secp384k1_gej_add_var(&resj, &aj, &bj, NULL);
-    secp384k1_ge_set_gej(&res, &resj);
-    CHECK(secp384k1_gej_eq_ge_var(&sumj, &res));
+    secp512k1_gej_add_var(&resj, &aj, &bj, NULL);
+    secp512k1_ge_set_gej(&res, &resj);
+    CHECK(secp512k1_gej_eq_ge_var(&sumj, &res));
 
-    secp384k1_gej_add_ge(&resj, &aj, &b);
-    secp384k1_ge_set_gej(&res, &resj);
-    CHECK(secp384k1_gej_eq_ge_var(&sumj, &res));
+    secp512k1_gej_add_ge(&resj, &aj, &b);
+    secp512k1_ge_set_gej(&res, &resj);
+    CHECK(secp512k1_gej_eq_ge_var(&sumj, &res));
 
-    secp384k1_gej_add_ge_var(&resj, &aj, &b, NULL);
-    secp384k1_ge_set_gej(&res, &resj);
-    CHECK(secp384k1_gej_eq_ge_var(&sumj, &res));
+    secp512k1_gej_add_ge_var(&resj, &aj, &b, NULL);
+    secp512k1_ge_set_gej(&res, &resj);
+    CHECK(secp512k1_gej_eq_ge_var(&sumj, &res));
 }
 
 static void test_ge_bytes(void) {
@@ -5006,26 +5006,26 @@ static void test_ge_bytes(void) {
 
     for (i = 0; i < COUNT + 1; i++) {
         unsigned char buf[128];
-        secp384k1_ge p, q;
+        secp512k1_ge p, q;
 
         if (i == 0) {
-            secp384k1_ge_set_infinity(&p);
+            secp512k1_ge_set_infinity(&p);
         } else {
             testutil_random_ge_test(&p);
         }
 
-        if (!secp384k1_ge_is_infinity(&p)) {
-            secp384k1_ge_to_bytes(buf, &p);
+        if (!secp512k1_ge_is_infinity(&p)) {
+            secp512k1_ge_to_bytes(buf, &p);
 
-            secp384k1_ge_from_bytes(&q, buf);
-            CHECK(secp384k1_ge_eq_var(&p, &q));
+            secp512k1_ge_from_bytes(&q, buf);
+            CHECK(secp512k1_ge_eq_var(&p, &q));
 
-            secp384k1_ge_from_bytes_ext(&q, buf);
-            CHECK(secp384k1_ge_eq_var(&p, &q));
+            secp512k1_ge_from_bytes_ext(&q, buf);
+            CHECK(secp512k1_ge_eq_var(&p, &q));
         }
-        secp384k1_ge_to_bytes_ext(buf, &p);
-        secp384k1_ge_from_bytes_ext(&q, buf);
-        CHECK(secp384k1_ge_eq_var(&p, &q));
+        secp512k1_ge_to_bytes_ext(buf, &p);
+        secp512k1_ge_from_bytes_ext(&q, buf);
+        CHECK(secp512k1_ge_eq_var(&p, &q));
     }
 }
 
@@ -5039,22 +5039,22 @@ static void run_ge(void) {
     test_ge_bytes();
 }
 
-static void test_gej_cmov(const secp384k1_gej *a, const secp384k1_gej *b) {
-    secp384k1_gej t = *a;
-    secp384k1_gej_cmov(&t, b, 0);
+static void test_gej_cmov(const secp512k1_gej *a, const secp512k1_gej *b) {
+    secp512k1_gej t = *a;
+    secp512k1_gej_cmov(&t, b, 0);
     CHECK(gej_xyz_equals_gej(&t, a));
-    secp384k1_gej_cmov(&t, b, 1);
+    secp512k1_gej_cmov(&t, b, 1);
     CHECK(gej_xyz_equals_gej(&t, b));
 }
 
 static void run_gej(void) {
     int i;
-    secp384k1_gej a, b;
+    secp512k1_gej a, b;
 
-    /* Tests for secp384k1_gej_cmov */
+    /* Tests for secp512k1_gej_cmov */
     for (i = 0; i < COUNT; i++) {
-        secp384k1_gej_set_infinity(&a);
-        secp384k1_gej_set_infinity(&b);
+        secp512k1_gej_set_infinity(&a);
+        secp512k1_gej_set_infinity(&b);
         test_gej_cmov(&a, &b);
 
         testutil_random_gej_test(&a);
@@ -5069,38 +5069,38 @@ static void run_gej(void) {
         test_gej_cmov(&b, &a);
     }
 
-    /* Tests for secp384k1_gej_eq_var */
+    /* Tests for secp512k1_gej_eq_var */
     for (i = 0; i < COUNT; i++) {
-        secp384k1_fe fe;
+        secp512k1_fe fe;
         testutil_random_gej_test(&a);
         testutil_random_gej_test(&b);
-        CHECK(!secp384k1_gej_eq_var(&a, &b));
+        CHECK(!secp512k1_gej_eq_var(&a, &b));
 
         b = a;
         testutil_random_fe_non_zero_test(&fe);
-        secp384k1_gej_rescale(&a, &fe);
-        CHECK(secp384k1_gej_eq_var(&a, &b));
+        secp512k1_gej_rescale(&a, &fe);
+        CHECK(secp512k1_gej_eq_var(&a, &b));
     }
 }
 
 static void test_ec_combine(void) {
-    secp384k1_scalar sum = secp384k1_scalar_zero;
-    secp384k1_pubkey data[6];
-    const secp384k1_pubkey* d[6];
-    secp384k1_pubkey sd;
-    secp384k1_pubkey sd2;
-    secp384k1_ge Q;
+    secp512k1_scalar sum = secp512k1_scalar_zero;
+    secp512k1_pubkey data[6];
+    const secp512k1_pubkey* d[6];
+    secp512k1_pubkey sd;
+    secp512k1_pubkey sd2;
+    secp512k1_ge Q;
     int i;
     for (i = 1; i <= 6; i++) {
-        secp384k1_scalar s;
+        secp512k1_scalar s;
         testutil_random_scalar_order_test(&s);
-        secp384k1_scalar_add(&sum, &sum, &s);
-        secp384k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &Q, &s);
-        secp384k1_pubkey_save(&data[i - 1], &Q);
+        secp512k1_scalar_add(&sum, &sum, &s);
+        secp512k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &Q, &s);
+        secp512k1_pubkey_save(&data[i - 1], &Q);
         d[i - 1] = &data[i - 1];
-        secp384k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &Q, &sum);
-        secp384k1_pubkey_save(&sd, &Q);
-        CHECK(secp384k1_ec_pubkey_combine(CTX, &sd2, d, i) == 1);
+        secp512k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &Q, &sum);
+        secp512k1_pubkey_save(&sd, &Q);
+        CHECK(secp512k1_ec_pubkey_combine(CTX, &sd2, d, i) == 1);
         CHECK(memcmp(&sd, &sd2, sizeof(sd)) == 0);
     }
 }
@@ -5112,45 +5112,45 @@ static void run_ec_combine(void) {
     }
 }
 
-static void test_group_decompress(const secp384k1_fe* x) {
+static void test_group_decompress(const secp512k1_fe* x) {
     /* The input itself, normalized. */
-    secp384k1_fe fex = *x;
+    secp512k1_fe fex = *x;
     /* Results of set_xo_var(..., 0), set_xo_var(..., 1). */
-    secp384k1_ge ge_even, ge_odd;
+    secp512k1_ge ge_even, ge_odd;
     /* Return values of the above calls. */
     int res_even, res_odd;
 
-    secp384k1_fe_normalize_var(&fex);
+    secp512k1_fe_normalize_var(&fex);
 
-    res_even = secp384k1_ge_set_xo_var(&ge_even, &fex, 0);
-    res_odd = secp384k1_ge_set_xo_var(&ge_odd, &fex, 1);
+    res_even = secp512k1_ge_set_xo_var(&ge_even, &fex, 0);
+    res_odd = secp512k1_ge_set_xo_var(&ge_odd, &fex, 1);
 
     CHECK(res_even == res_odd);
 
     if (res_even) {
-        secp384k1_fe_normalize_var(&ge_odd.x);
-        secp384k1_fe_normalize_var(&ge_even.x);
-        secp384k1_fe_normalize_var(&ge_odd.y);
-        secp384k1_fe_normalize_var(&ge_even.y);
+        secp512k1_fe_normalize_var(&ge_odd.x);
+        secp512k1_fe_normalize_var(&ge_even.x);
+        secp512k1_fe_normalize_var(&ge_odd.y);
+        secp512k1_fe_normalize_var(&ge_even.y);
 
         /* No infinity allowed. */
-        CHECK(!secp384k1_ge_is_infinity(&ge_even));
-        CHECK(!secp384k1_ge_is_infinity(&ge_odd));
+        CHECK(!secp512k1_ge_is_infinity(&ge_even));
+        CHECK(!secp512k1_ge_is_infinity(&ge_odd));
 
         /* Check that the x coordinates check out. */
-        CHECK(secp384k1_fe_equal(&ge_even.x, x));
-        CHECK(secp384k1_fe_equal(&ge_odd.x, x));
+        CHECK(secp512k1_fe_equal(&ge_even.x, x));
+        CHECK(secp512k1_fe_equal(&ge_odd.x, x));
 
         /* Check odd/even Y in ge_odd, ge_even. */
-        CHECK(secp384k1_fe_is_odd(&ge_odd.y));
-        CHECK(!secp384k1_fe_is_odd(&ge_even.y));
+        CHECK(secp512k1_fe_is_odd(&ge_odd.y));
+        CHECK(!secp512k1_fe_is_odd(&ge_even.y));
     }
 }
 
 static void run_group_decompress(void) {
     int i;
     for (i = 0; i < COUNT * 4; i++) {
-        secp384k1_fe fe;
+        secp512k1_fe fe;
         testutil_random_fe_test(&fe);
         test_group_decompress(&fe);
     }
@@ -5158,7 +5158,7 @@ static void run_group_decompress(void) {
 
 /***** ECMULT TESTS *****/
 
-static void test_pre_g_table(const secp384k1_ge_storage * pre_g, size_t n) {
+static void test_pre_g_table(const secp512k1_ge_storage * pre_g, size_t n) {
     /* Tests the pre_g / pre_g_128 tables for consistency.
      * For independent verification we take a "geometric" approach to verification.
      * We check that every entry is on-curve.
@@ -5169,68 +5169,68 @@ static void test_pre_g_table(const secp384k1_ge_storage * pre_g, size_t n) {
      *
      * Checking the table's generators are correct is done in run_ecmult_pre_g.
      */
-    secp384k1_gej g2;
-    secp384k1_ge p, q, gg;
-    secp384k1_fe dpx, dpy, dqx, dqy;
+    secp512k1_gej g2;
+    secp512k1_ge p, q, gg;
+    secp512k1_fe dpx, dpy, dqx, dqy;
     size_t i;
 
     CHECK(0 < n);
 
-    secp384k1_ge_from_storage(&p, &pre_g[0]);
-    CHECK(secp384k1_ge_is_valid_var(&p));
+    secp512k1_ge_from_storage(&p, &pre_g[0]);
+    CHECK(secp512k1_ge_is_valid_var(&p));
 
-    secp384k1_gej_set_ge(&g2, &p);
-    secp384k1_gej_double_var(&g2, &g2, NULL);
-    secp384k1_ge_set_gej_var(&gg, &g2);
+    secp512k1_gej_set_ge(&g2, &p);
+    secp512k1_gej_double_var(&g2, &g2, NULL);
+    secp512k1_ge_set_gej_var(&gg, &g2);
     for (i = 1; i < n; ++i) {
-        secp384k1_fe_negate(&dpx, &p.x, 1); secp384k1_fe_add(&dpx, &gg.x); secp384k1_fe_normalize_weak(&dpx);
-        secp384k1_fe_negate(&dpy, &p.y, 1); secp384k1_fe_add(&dpy, &gg.y); secp384k1_fe_normalize_weak(&dpy);
+        secp512k1_fe_negate(&dpx, &p.x, 1); secp512k1_fe_add(&dpx, &gg.x); secp512k1_fe_normalize_weak(&dpx);
+        secp512k1_fe_negate(&dpy, &p.y, 1); secp512k1_fe_add(&dpy, &gg.y); secp512k1_fe_normalize_weak(&dpy);
         /* Check that p is not equal to gg */
-        CHECK(!secp384k1_fe_normalizes_to_zero_var(&dpx) || !secp384k1_fe_normalizes_to_zero_var(&dpy));
+        CHECK(!secp512k1_fe_normalizes_to_zero_var(&dpx) || !secp512k1_fe_normalizes_to_zero_var(&dpy));
 
-        secp384k1_ge_from_storage(&q, &pre_g[i]);
-        CHECK(secp384k1_ge_is_valid_var(&q));
+        secp512k1_ge_from_storage(&q, &pre_g[i]);
+        CHECK(secp512k1_ge_is_valid_var(&q));
 
-        secp384k1_fe_negate(&dqx, &q.x, 1); secp384k1_fe_add(&dqx, &gg.x);
-        dqy = q.y; secp384k1_fe_add(&dqy, &gg.y);
+        secp512k1_fe_negate(&dqx, &q.x, 1); secp512k1_fe_add(&dqx, &gg.x);
+        dqy = q.y; secp512k1_fe_add(&dqy, &gg.y);
         /* Check that -q is not equal to gg */
-        CHECK(!secp384k1_fe_normalizes_to_zero_var(&dqx) || !secp384k1_fe_normalizes_to_zero_var(&dqy));
+        CHECK(!secp512k1_fe_normalizes_to_zero_var(&dqx) || !secp512k1_fe_normalizes_to_zero_var(&dqy));
 
         /* Check that -q is not equal to p */
-        CHECK(!secp384k1_fe_equal(&dpx, &dqx) || !secp384k1_fe_equal(&dpy, &dqy));
+        CHECK(!secp512k1_fe_equal(&dpx, &dqx) || !secp512k1_fe_equal(&dpy, &dqy));
 
         /* Check that p, -q and gg are colinear */
-        secp384k1_fe_mul(&dpx, &dpx, &dqy);
-        secp384k1_fe_mul(&dpy, &dpy, &dqx);
-        CHECK(secp384k1_fe_equal(&dpx, &dpy));
+        secp512k1_fe_mul(&dpx, &dpx, &dqy);
+        secp512k1_fe_mul(&dpy, &dpy, &dqx);
+        CHECK(secp512k1_fe_equal(&dpx, &dpy));
 
         p = q;
     }
 }
 
 static void run_ecmult_pre_g(void) {
-    secp384k1_ge_storage gs;
-    secp384k1_gej gj;
-    secp384k1_ge g;
+    secp512k1_ge_storage gs;
+    secp512k1_gej gj;
+    secp512k1_ge g;
     size_t i;
 
-    test_pre_g_table(secp384k1_pre_g, ECMULT_TABLE_SIZE(WINDOW_G));
-    test_pre_g_table(secp384k1_pre_g_256, ECMULT_TABLE_SIZE(WINDOW_G));
+    test_pre_g_table(secp512k1_pre_g, ECMULT_TABLE_SIZE(WINDOW_G));
+    test_pre_g_table(secp512k1_pre_g_256, ECMULT_TABLE_SIZE(WINDOW_G));
 
-    secp384k1_ge_to_storage(&gs, &secp384k1_ge_const_g);
-    CHECK(memcmp(&gs, &secp384k1_pre_g[0], sizeof(gs)) == 0);
+    secp512k1_ge_to_storage(&gs, &secp512k1_ge_const_g);
+    CHECK(memcmp(&gs, &secp512k1_pre_g[0], sizeof(gs)) == 0);
 
-    secp384k1_gej_set_ge(&gj, &secp384k1_ge_const_g);
+    secp512k1_gej_set_ge(&gj, &secp512k1_ge_const_g);
     for (i = 0; i < 256; ++i) {
-      secp384k1_gej_double_var(&gj, &gj, NULL);
+      secp512k1_gej_double_var(&gj, &gj, NULL);
     }
-    secp384k1_ge_set_gej(&g, &gj);
-    secp384k1_ge_to_storage(&gs, &g);
-    CHECK(memcmp(&gs, &secp384k1_pre_g_256[0], sizeof(gs)) == 0);
+    secp512k1_ge_set_gej(&g, &gj);
+    secp512k1_ge_to_storage(&gs, &g);
+    CHECK(memcmp(&gs, &secp512k1_pre_g_256[0], sizeof(gs)) == 0);
 }
 
 static void run_ecmult_chain(void) {
-    secp384k1_gej a = SECP384K1_GEJ_CONST(
+    secp512k1_gej a = SECP512K1_GEJ_CONST(
         0x24098c85UL, 0x60c8410cUL, 0x2c0ba11cUL, 0x29477a67UL,
         0x239e9ed9UL, 0x0f37fbc6UL, 0xd0e681ffUL, 0x0528ab13UL,
         0xd432895fUL, 0xe57078c3UL, 0x02f5ca89UL, 0xff6f3bb9UL,
@@ -5240,37 +5240,37 @@ static void run_ecmult_chain(void) {
         0xecb46c3fUL, 0x03c2f514UL, 0x6a0067ddUL, 0x8e6eeaf4UL,
         0x8bc7f395UL, 0x4360a908UL, 0xfecafaaaUL, 0x40af46b2UL
     );
-    secp384k1_scalar xn = SECP384K1_SCALAR_CONST(
+    secp512k1_scalar xn = SECP512K1_SCALAR_CONST(
         0x7a198e96UL, 0x8fbf916cUL, 0xfdc0e90eUL, 0xddf947e3UL,
         0x68cb3514UL, 0x1650bf69UL, 0x60f5f1a8UL, 0x8e9bf975UL,
         0x575a726fUL, 0x394ab7f3UL, 0x1aea4911UL, 0xd320a45fUL,
         0x36fd9296UL, 0x0b71cdd8UL, 0xe05c6326UL, 0x94f2b962UL
     );
-    secp384k1_scalar gn = SECP384K1_SCALAR_CONST(
+    secp512k1_scalar gn = SECP512K1_SCALAR_CONST(
         0xc7dc23b1UL, 0xeb218db8UL, 0x04fec454UL, 0x955c820bUL,
         0x676c0f0bUL, 0x1b3a002aUL, 0xfb71fefdUL, 0x63390fd6UL,
         0x547b653bUL, 0x13490921UL, 0x746d0e9fUL, 0xbcff7ac5UL,
         0x4fcac686UL, 0xbe1c90fbUL, 0x8eda7114UL, 0x4b627251UL
     );
-    static const secp384k1_scalar xf = SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1337);
-    static const secp384k1_scalar gf = SECP384K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x7113);
-    secp384k1_scalar ae = secp384k1_scalar_one;
-    secp384k1_scalar ge = secp384k1_scalar_zero;
-    secp384k1_gej x;
-    secp384k1_gej x2;
+    static const secp512k1_scalar xf = SECP512K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1337);
+    static const secp512k1_scalar gf = SECP512K1_SCALAR_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x7113);
+    secp512k1_scalar ae = secp512k1_scalar_one;
+    secp512k1_scalar ge = secp512k1_scalar_zero;
+    secp512k1_gej x;
+    secp512k1_gej x2;
     int i;
 
     x = a;
     for (i = 0; i < 200*COUNT; i++) {
-        secp384k1_ecmult(&x, &x, &xn, &gn);
-        secp384k1_scalar_mul(&ae, &ae, &xn);
-        secp384k1_scalar_mul(&ge, &ge, &xn);
-        secp384k1_scalar_add(&ge, &ge, &gn);
-        secp384k1_scalar_mul(&xn, &xn, &xf);
-        secp384k1_scalar_mul(&gn, &gn, &gf);
+        secp512k1_ecmult(&x, &x, &xn, &gn);
+        secp512k1_scalar_mul(&ae, &ae, &xn);
+        secp512k1_scalar_mul(&ge, &ge, &xn);
+        secp512k1_scalar_add(&ge, &ge, &gn);
+        secp512k1_scalar_mul(&xn, &xn, &xf);
+        secp512k1_scalar_mul(&gn, &gn, &gf);
 
         if (i == 19999) {
-            secp384k1_gej rp = SECP384K1_GEJ_CONST(
+            secp512k1_gej rp = SECP512K1_GEJ_CONST(
                 0xc7fd6da5UL, 0x655d4655UL, 0x8edd21f4UL, 0xae5dc50bUL,
                 0x0f43ab6cUL, 0xd857803fUL, 0xad02a0c8UL, 0x2a1d6169UL,
                 0x4ef438baUL, 0x8d52fe1bUL, 0xc5fdab85UL, 0x0b9af84fUL,
@@ -5280,119 +5280,119 @@ static void run_ecmult_chain(void) {
                 0x0c9a5c86UL, 0xe52e2474UL, 0x7fa3ced0UL, 0xe291f038UL,
                 0x5a446acfUL, 0x0ff44976UL, 0x8bcedaeaUL, 0xfb7f21cbUL
             );
-            CHECK(secp384k1_gej_eq_var(&rp, &x));
+            CHECK(secp512k1_gej_eq_var(&rp, &x));
         }
     }
-    secp384k1_ecmult(&x2, &a, &ae, &ge);
-    CHECK(secp384k1_gej_eq_var(&x, &x2));
+    secp512k1_ecmult(&x2, &a, &ae, &ge);
+    CHECK(secp512k1_gej_eq_var(&x, &x2));
 }
 
-static void test_point_times_order(const secp384k1_gej *point) {
+static void test_point_times_order(const secp512k1_gej *point) {
     /* X * (point + G) + (order-X) * (pointer + G) = 0 */
-    secp384k1_scalar x;
-    secp384k1_scalar nx;
-    secp384k1_gej res1, res2;
-    secp384k1_ge res3;
+    secp512k1_scalar x;
+    secp512k1_scalar nx;
+    secp512k1_gej res1, res2;
+    secp512k1_ge res3;
     testutil_random_scalar_order_test(&x);
-    secp384k1_scalar_negate(&nx, &x);
-    secp384k1_ecmult(&res1, point, &x, &x); /* calc res1 = x * point + x * G; */
-    secp384k1_ecmult(&res2, point, &nx, &nx); /* calc res2 = (order - x) * point + (order - x) * G; */
-    secp384k1_gej_add_var(&res1, &res1, &res2, NULL);
-    CHECK(secp384k1_gej_is_infinity(&res1));
-    secp384k1_ge_set_gej(&res3, &res1);
-    CHECK(secp384k1_ge_is_infinity(&res3));
-    CHECK(secp384k1_ge_is_valid_var(&res3) == 0);
+    secp512k1_scalar_negate(&nx, &x);
+    secp512k1_ecmult(&res1, point, &x, &x); /* calc res1 = x * point + x * G; */
+    secp512k1_ecmult(&res2, point, &nx, &nx); /* calc res2 = (order - x) * point + (order - x) * G; */
+    secp512k1_gej_add_var(&res1, &res1, &res2, NULL);
+    CHECK(secp512k1_gej_is_infinity(&res1));
+    secp512k1_ge_set_gej(&res3, &res1);
+    CHECK(secp512k1_ge_is_infinity(&res3));
+    CHECK(secp512k1_ge_is_valid_var(&res3) == 0);
     /* check zero/one edge cases */
-    secp384k1_ecmult(&res1, point, &secp384k1_scalar_zero, &secp384k1_scalar_zero);
-    secp384k1_ecmult(&res2, point, &secp384k1_scalar_zero, NULL);
-    secp384k1_ge_set_gej(&res3, &res1);
-    CHECK(secp384k1_gej_is_infinity(&res1));
-    CHECK(secp384k1_gej_is_infinity(&res2));
-    CHECK(secp384k1_ge_is_infinity(&res3));
+    secp512k1_ecmult(&res1, point, &secp512k1_scalar_zero, &secp512k1_scalar_zero);
+    secp512k1_ecmult(&res2, point, &secp512k1_scalar_zero, NULL);
+    secp512k1_ge_set_gej(&res3, &res1);
+    CHECK(secp512k1_gej_is_infinity(&res1));
+    CHECK(secp512k1_gej_is_infinity(&res2));
+    CHECK(secp512k1_ge_is_infinity(&res3));
 
-    secp384k1_ecmult(&res1, point, &secp384k1_scalar_one, &secp384k1_scalar_zero);
-    secp384k1_ecmult(&res2, point, &secp384k1_scalar_one, NULL);
-    secp384k1_ge_set_gej(&res3, &res1);
-    CHECK(secp384k1_gej_eq_ge_var(point, &res3));
-    secp384k1_ge_set_gej(&res3, &res2);
-    CHECK(secp384k1_gej_eq_ge_var(point, &res3));
+    secp512k1_ecmult(&res1, point, &secp512k1_scalar_one, &secp512k1_scalar_zero);
+    secp512k1_ecmult(&res2, point, &secp512k1_scalar_one, NULL);
+    secp512k1_ge_set_gej(&res3, &res1);
+    CHECK(secp512k1_gej_eq_ge_var(point, &res3));
+    secp512k1_ge_set_gej(&res3, &res2);
+    CHECK(secp512k1_gej_eq_ge_var(point, &res3));
 
-    secp384k1_ecmult(&res1, point, &secp384k1_scalar_zero, &secp384k1_scalar_one);
-    secp384k1_ge_set_gej(&res3, &res1);
-    CHECK(secp384k1_ge_eq_var(&secp384k1_ge_const_g, &res3));
+    secp512k1_ecmult(&res1, point, &secp512k1_scalar_zero, &secp512k1_scalar_one);
+    secp512k1_ge_set_gej(&res3, &res1);
+    CHECK(secp512k1_ge_eq_var(&secp512k1_ge_const_g, &res3));
 }
 
-/* These scalars reach large (in absolute value) outputs when fed to secp384k1_scalar_split_lambda.
+/* These scalars reach large (in absolute value) outputs when fed to secp512k1_scalar_split_lambda.
  *
  * They are computed as:
  * - For a in [-2, -1, 0, 1, 2]:
  *   - For b in [-3, -1, 1, 3]:
  *     - Output (a*LAMBDA + (ORDER+b)/2) % ORDER
  */
-static void fill_scalars_near_split_bounds(secp384k1_scalar scalars20[20]) {
+static void fill_scalars_near_split_bounds(secp512k1_scalar scalars20[20]) {
     static const int a_values[] = {-2, -1, 0, 1, 2};
     static const int b_values[] = {-3, -1, 1, 3};
     size_t i, j;
     for (i = 0; i < ARRAY_SIZE(a_values); ++i) {
         for (j = 0; j < ARRAY_SIZE(b_values); ++j) {
-            secp384k1_scalar a, b;
-            secp384k1_scalar_set_int(&a, a_values[i] < 0 ? -a_values[i] : a_values[i]);
+            secp512k1_scalar a, b;
+            secp512k1_scalar_set_int(&a, a_values[i] < 0 ? -a_values[i] : a_values[i]);
             if (a_values[i] < 0) {
-                secp384k1_scalar_negate(&a, &a);
+                secp512k1_scalar_negate(&a, &a);
             }
-            secp384k1_scalar_mul(&a, &a, &secp384k1_const_lambda);
-            secp384k1_scalar_set_int(&b, b_values[j] < 0 ? -b_values[j] : b_values[j]);
+            secp512k1_scalar_mul(&a, &a, &secp512k1_const_lambda);
+            secp512k1_scalar_set_int(&b, b_values[j] < 0 ? -b_values[j] : b_values[j]);
             if (b_values[j] < 0) {
-                secp384k1_scalar_negate(&b, &b);
+                secp512k1_scalar_negate(&b, &b);
             }
-            secp384k1_scalar_half(&b, &b);
-            secp384k1_scalar_add(&scalars20[i * ARRAY_SIZE(b_values) + j], &a, &b);
+            secp512k1_scalar_half(&b, &b);
+            secp512k1_scalar_add(&scalars20[i * ARRAY_SIZE(b_values) + j], &a, &b);
         }
     }
 }
 
-static void test_ecmult_target(const secp384k1_scalar* target, int mode) {
+static void test_ecmult_target(const secp512k1_scalar* target, int mode) {
     /* Mode: 0=ecmult_gen, 1=ecmult, 2=ecmult_const */
-    secp384k1_scalar n1, n2;
-    secp384k1_ge p;
-    secp384k1_gej pj, p1j, p2j, ptj;
+    secp512k1_scalar n1, n2;
+    secp512k1_ge p;
+    secp512k1_gej pj, p1j, p2j, ptj;
 
     /* Generate random n1,n2 such that n1+n2 = -target. */
     testutil_random_scalar_order_test(&n1);
-    secp384k1_scalar_add(&n2, &n1, target);
-    secp384k1_scalar_negate(&n2, &n2);
+    secp512k1_scalar_add(&n2, &n1, target);
+    secp512k1_scalar_negate(&n2, &n2);
 
     /* Generate a random input point. */
     if (mode != 0) {
         testutil_random_ge_test(&p);
-        secp384k1_gej_set_ge(&pj, &p);
+        secp512k1_gej_set_ge(&pj, &p);
     }
 
     /* EC multiplications */
     if (mode == 0) {
-        secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &p1j, &n1);
-        secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &p2j, &n2);
-        secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &ptj, target);
+        secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &p1j, &n1);
+        secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &p2j, &n2);
+        secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &ptj, target);
     } else if (mode == 1) {
-        secp384k1_ecmult(&p1j, &pj, &n1, &secp384k1_scalar_zero);
-        secp384k1_ecmult(&p2j, &pj, &n2, &secp384k1_scalar_zero);
-        secp384k1_ecmult(&ptj, &pj, target, &secp384k1_scalar_zero);
+        secp512k1_ecmult(&p1j, &pj, &n1, &secp512k1_scalar_zero);
+        secp512k1_ecmult(&p2j, &pj, &n2, &secp512k1_scalar_zero);
+        secp512k1_ecmult(&ptj, &pj, target, &secp512k1_scalar_zero);
     } else {
-        secp384k1_ecmult_const_gej(&p1j, &p, &n1);
-        secp384k1_ecmult_const_gej(&p2j, &p, &n2);
-        secp384k1_ecmult_const_gej(&ptj, &p, target);
+        secp512k1_ecmult_const_gej(&p1j, &p, &n1);
+        secp512k1_ecmult_const_gej(&p2j, &p, &n2);
+        secp512k1_ecmult_const_gej(&ptj, &p, target);
     }
 
     /* Add them all up: n1*P + n2*P + target*P = (n1+n2+target)*P = (n1+n1-n1-n2)*P = 0. */
-    secp384k1_gej_add_var(&ptj, &ptj, &p1j, NULL);
-    secp384k1_gej_add_var(&ptj, &ptj, &p2j, NULL);
-    CHECK(secp384k1_gej_is_infinity(&ptj));
+    secp512k1_gej_add_var(&ptj, &ptj, &p1j, NULL);
+    secp512k1_gej_add_var(&ptj, &ptj, &p2j, NULL);
+    CHECK(secp512k1_gej_is_infinity(&ptj));
 }
 
 static void run_ecmult_near_split_bound(void) {
     int i;
     unsigned j;
-    secp384k1_scalar scalars_near_split_bounds[20];
+    secp512k1_scalar scalars_near_split_bounds[20];
     fill_scalars_near_split_bounds(scalars_near_split_bounds);
     for (i = 0; i < 4*COUNT; ++i) {
         for (j = 0; j < ARRAY_SIZE(scalars_near_split_bounds); ++j) {
@@ -5405,29 +5405,29 @@ static void run_ecmult_near_split_bound(void) {
 
 static void run_point_times_order(void) {
     int i;
-    secp384k1_fe x = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
-    static const secp384k1_fe xr = SECP384K1_FE_CONST(
+    secp512k1_fe x = SECP512K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
+    static const secp512k1_fe xr = SECP512K1_FE_CONST(
         0x5b10b346UL, 0x0624ecc5UL, 0xdb5500d9UL, 0x6e3ef9d0UL,
         0x03d354dfUL, 0xfc9f6ee2UL, 0x963fd256UL, 0x2ea705b2UL,
         0x29818767UL, 0x08be5ce6UL, 0xdbfb7cc3UL, 0x824f1e8cUL,
         0xb880f736UL, 0xc91aba1fUL, 0x9c09d808UL, 0x24b02546UL
     );
     for (i = 0; i < 500; i++) {
-        secp384k1_ge p;
-        if (secp384k1_ge_set_xo_var(&p, &x, 1)) {
-            secp384k1_gej j;
-            CHECK(secp384k1_ge_is_valid_var(&p));
-            secp384k1_gej_set_ge(&j, &p);
+        secp512k1_ge p;
+        if (secp512k1_ge_set_xo_var(&p, &x, 1)) {
+            secp512k1_gej j;
+            CHECK(secp512k1_ge_is_valid_var(&p));
+            secp512k1_gej_set_ge(&j, &p);
             test_point_times_order(&j);
         }
-        secp384k1_fe_sqr(&x, &x);
+        secp512k1_fe_sqr(&x, &x);
     }
-    secp384k1_fe_normalize_var(&x);
-    CHECK(secp384k1_fe_equal(&x, &xr));
+    secp512k1_fe_normalize_var(&x);
+    CHECK(secp512k1_fe_equal(&x, &xr));
 }
 
 static void ecmult_const_random_mult(void) {
-    secp384k1_ge a = SECP384K1_GE_CONST(
+    secp512k1_ge a = SECP512K1_GE_CONST(
         0x2a6f7676UL, 0xdcacf958UL, 0x1000593bUL, 0x28d0f487UL,
         0x25449d2eUL, 0x3dc16383UL, 0x82993471UL, 0xd16a8888UL,
         0x8a4ee486UL, 0x0adce40eUL, 0xd5bd3dc4UL, 0x2460569aUL,
@@ -5437,13 +5437,13 @@ static void ecmult_const_random_mult(void) {
         0x78c28892UL, 0xb337a45cUL, 0xcc9b7d7eUL, 0xb13f0d12UL,
         0xd3ee7f4bUL, 0x9914d3a6UL, 0xe16cb1f4UL, 0xa71397b8UL
     );
-    secp384k1_scalar xn = SECP384K1_SCALAR_CONST(
+    secp512k1_scalar xn = SECP512K1_SCALAR_CONST(
         0x31ccd0e0UL, 0x37a57a9aUL, 0x4771ecdfUL, 0x8ea96e82UL,
         0x981e1ca7UL, 0x7e406192UL, 0xe30d33acUL, 0x29900e22UL,
         0xa10a38ceUL, 0x09898bc3UL, 0x549019adUL, 0xeaa6baedUL,
         0x3aa755d8UL, 0x164d4312UL, 0xc5f461ebUL, 0xc7b2d60bUL
     );
-    secp384k1_ge expected_b = SECP384K1_GE_CONST(
+    secp512k1_ge expected_b = SECP512K1_GE_CONST(
         0x87aad2e2UL, 0x579fc466UL, 0x404c7195UL, 0x60649c33UL,
         0x2a0262a1UL, 0xb43bd777UL, 0x529fa478UL, 0x7c7c3d1cUL,
         0xb77829e3UL, 0xff78bde8UL, 0xc8a563e0UL, 0x9926e51cUL,
@@ -5453,77 +5453,77 @@ static void ecmult_const_random_mult(void) {
         0x3b795f1fUL, 0x79eb7953UL, 0x42109fdaUL, 0x20955cc1UL,
         0x16f8c39aUL, 0x30551e13UL, 0xa14b83c5UL, 0xfbd81fefUL
     );
-    secp384k1_gej b;
-    secp384k1_ecmult_const_gej(&b, &a, &xn);
+    secp512k1_gej b;
+    secp512k1_ecmult_const_gej(&b, &a, &xn);
 
-    CHECK(secp384k1_ge_is_valid_var(&a));
-    CHECK(secp384k1_gej_eq_ge_var(&b, &expected_b));
+    CHECK(secp512k1_ge_is_valid_var(&a));
+    CHECK(secp512k1_gej_eq_ge_var(&b, &expected_b));
 }
 
 static void ecmult_const_commutativity(void) {
-    secp384k1_scalar a;
-    secp384k1_scalar b;
-    secp384k1_ge mid1;
-    secp384k1_ge mid2;
+    secp512k1_scalar a;
+    secp512k1_scalar b;
+    secp512k1_ge mid1;
+    secp512k1_ge mid2;
     testutil_random_scalar_order_test(&a);
     testutil_random_scalar_order_test(&b);
 
-    secp384k1_ecmult_const_ge(&mid1, &secp384k1_ge_const_g, &a);
-    secp384k1_ecmult_const_ge(&mid2, &secp384k1_ge_const_g, &b);
-    secp384k1_ecmult_const_ge(&mid1, &mid1, &b);
-    secp384k1_ecmult_const_ge(&mid2, &mid2, &a);
-    CHECK(secp384k1_ge_eq_var(&mid1, &mid2));
+    secp512k1_ecmult_const_ge(&mid1, &secp512k1_ge_const_g, &a);
+    secp512k1_ecmult_const_ge(&mid2, &secp512k1_ge_const_g, &b);
+    secp512k1_ecmult_const_ge(&mid1, &mid1, &b);
+    secp512k1_ecmult_const_ge(&mid2, &mid2, &a);
+    CHECK(secp512k1_ge_eq_var(&mid1, &mid2));
 }
 
 static void ecmult_const_mult_zero_one(void) {
-    secp384k1_scalar s;
-    secp384k1_scalar negone;
-    secp384k1_gej res1;
-    secp384k1_ge res2;
-    secp384k1_ge point;
-    secp384k1_ge inf;
+    secp512k1_scalar s;
+    secp512k1_scalar negone;
+    secp512k1_gej res1;
+    secp512k1_ge res2;
+    secp512k1_ge point;
+    secp512k1_ge inf;
 
     testutil_random_scalar_order_test(&s);
-    secp384k1_scalar_negate(&negone, &secp384k1_scalar_one);
+    secp512k1_scalar_negate(&negone, &secp512k1_scalar_one);
     testutil_random_ge_test(&point);
-    secp384k1_ge_set_infinity(&inf);
+    secp512k1_ge_set_infinity(&inf);
 
     /* 0*point */
-    secp384k1_ecmult_const_gej(&res1, &point, &secp384k1_scalar_zero);
-    CHECK(secp384k1_gej_is_infinity(&res1));
+    secp512k1_ecmult_const_gej(&res1, &point, &secp512k1_scalar_zero);
+    CHECK(secp512k1_gej_is_infinity(&res1));
 
     /* s*inf */
-    secp384k1_ecmult_const_gej(&res1, &inf, &s);
-    CHECK(secp384k1_gej_is_infinity(&res1));
+    secp512k1_ecmult_const_gej(&res1, &inf, &s);
+    CHECK(secp512k1_gej_is_infinity(&res1));
 
     /* 1*point */
-    secp384k1_ecmult_const_gej(&res1, &point, &secp384k1_scalar_one);
-    secp384k1_ge_set_gej(&res2, &res1);
-    CHECK(secp384k1_ge_eq_var(&res2, &point));
+    secp512k1_ecmult_const_gej(&res1, &point, &secp512k1_scalar_one);
+    secp512k1_ge_set_gej(&res2, &res1);
+    CHECK(secp512k1_ge_eq_var(&res2, &point));
 
     /* -1*point */
-    secp384k1_ecmult_const_gej(&res1, &point, &negone);
-    secp384k1_gej_neg(&res1, &res1);
-    secp384k1_ge_set_gej(&res2, &res1);
-    CHECK(secp384k1_ge_eq_var(&res2, &point));
+    secp512k1_ecmult_const_gej(&res1, &point, &negone);
+    secp512k1_gej_neg(&res1, &res1);
+    secp512k1_ge_set_gej(&res2, &res1);
+    CHECK(secp512k1_ge_eq_var(&res2, &point));
 }
 
-static void ecmult_const_check_result(const secp384k1_ge *A, const secp384k1_scalar* q, const secp384k1_gej *res) {
-    secp384k1_gej pointj, res2j;
-    secp384k1_ge res2;
-    secp384k1_gej_set_ge(&pointj, A);
-    secp384k1_ecmult(&res2j, &pointj, q, &secp384k1_scalar_zero);
-    secp384k1_ge_set_gej(&res2, &res2j);
-    CHECK(secp384k1_gej_eq_ge_var(res, &res2));
+static void ecmult_const_check_result(const secp512k1_ge *A, const secp512k1_scalar* q, const secp512k1_gej *res) {
+    secp512k1_gej pointj, res2j;
+    secp512k1_ge res2;
+    secp512k1_gej_set_ge(&pointj, A);
+    secp512k1_ecmult(&res2j, &pointj, q, &secp512k1_scalar_zero);
+    secp512k1_ge_set_gej(&res2, &res2j);
+    CHECK(secp512k1_gej_eq_ge_var(res, &res2));
 }
 
 static void ecmult_const_edges(void) {
-    secp384k1_scalar q;
-    secp384k1_ge point;
-    secp384k1_gej res;
+    secp512k1_scalar q;
+    secp512k1_ge point;
+    secp512k1_gej res;
     size_t i;
     size_t cases;
-    secp384k1_scalar scalars_near_split_bounds[20];
+    secp512k1_scalar scalars_near_split_bounds[20];
     fill_scalars_near_split_bounds(scalars_near_split_bounds);
     cases = 1 + ARRAY_SIZE(scalars_near_split_bounds);
 
@@ -5536,13 +5536,13 @@ static void ecmult_const_edges(void) {
      *               <=> q = 2*scalars_near_split_bounds[i] - K
      */
     for (i = 0; i < cases; ++i) {
-        secp384k1_scalar_negate(&q, &secp384k1_ecmult_const_K);
+        secp512k1_scalar_negate(&q, &secp512k1_ecmult_const_K);
         if (i > 0) {
-            secp384k1_scalar_add(&q, &q, &scalars_near_split_bounds[i - 1]);
-            secp384k1_scalar_add(&q, &q, &scalars_near_split_bounds[i - 1]);
+            secp512k1_scalar_add(&q, &q, &scalars_near_split_bounds[i - 1]);
+            secp512k1_scalar_add(&q, &q, &scalars_near_split_bounds[i - 1]);
         }
         testutil_random_ge_test(&point);
-        secp384k1_ecmult_const_gej(&res, &point, &q);
+        secp512k1_ecmult_const_gej(&res, &point, &q);
         ecmult_const_check_result(&point, &q, &res);
     }
 }
@@ -5550,12 +5550,12 @@ static void ecmult_const_edges(void) {
 static void ecmult_const_mult_xonly(void) {
     int i;
 
-    /* Test correspondence between secp384k1_ecmult_const and secp384k1_ecmult_const_xonly. */
+    /* Test correspondence between secp512k1_ecmult_const and secp512k1_ecmult_const_xonly. */
     for (i = 0; i < 2*COUNT; ++i) {
-        secp384k1_ge base;
-        secp384k1_gej basej, resj;
-        secp384k1_fe n, d, resx, v;
-        secp384k1_scalar q;
+        secp512k1_ge base;
+        secp512k1_gej basej, resj;
+        secp512k1_fe n, d, resx, v;
+        secp512k1_scalar q;
         int res;
         /* Random base point. */
         testutil_random_ge_test(&base);
@@ -5564,52 +5564,52 @@ static void ecmult_const_mult_xonly(void) {
         /* If i is odd, n=d*base.x for random non-zero d */
         if (i & 1) {
             testutil_random_fe_non_zero_test(&d);
-            secp384k1_fe_mul(&n, &base.x, &d);
+            secp512k1_fe_mul(&n, &base.x, &d);
         } else {
             n = base.x;
         }
         /* Perform x-only multiplication. */
-        res = secp384k1_ecmult_const_xonly(&resx, &n, (i & 1) ? &d : NULL, &q, i & 2);
+        res = secp512k1_ecmult_const_xonly(&resx, &n, (i & 1) ? &d : NULL, &q, i & 2);
         CHECK(res);
         /* Perform normal multiplication. */
-        secp384k1_gej_set_ge(&basej, &base);
-        secp384k1_ecmult(&resj, &basej, &q, NULL);
+        secp512k1_gej_set_ge(&basej, &base);
+        secp512k1_ecmult(&resj, &basej, &q, NULL);
         /* Check that resj's X coordinate corresponds with resx. */
-        secp384k1_fe_sqr(&v, &resj.z);
-        secp384k1_fe_mul(&v, &v, &resx);
+        secp512k1_fe_sqr(&v, &resj.z);
+        secp512k1_fe_mul(&v, &v, &resx);
         CHECK(fe_equal(&v, &resj.x));
     }
 
-    /* Test that secp384k1_ecmult_const_xonly correctly rejects X coordinates not on curve. */
+    /* Test that secp512k1_ecmult_const_xonly correctly rejects X coordinates not on curve. */
     for (i = 0; i < 2*COUNT; ++i) {
-        secp384k1_fe x, n, d, r;
+        secp512k1_fe x, n, d, r;
         int res;
-        secp384k1_scalar q;
+        secp512k1_scalar q;
         testutil_random_scalar_order_test(&q);
         /* Generate random X coordinate not on the curve. */
         do {
             testutil_random_fe_test(&x);
-        } while (secp384k1_ge_x_on_curve_var(&x));
+        } while (secp512k1_ge_x_on_curve_var(&x));
         /* If i is odd, n=d*x for random non-zero d. */
         if (i & 1) {
             testutil_random_fe_non_zero_test(&d);
-            secp384k1_fe_mul(&n, &x, &d);
+            secp512k1_fe_mul(&n, &x, &d);
         } else {
             n = x;
         }
-        res = secp384k1_ecmult_const_xonly(&r, &n, (i & 1) ? &d : NULL, &q, 0);
+        res = secp512k1_ecmult_const_xonly(&r, &n, (i & 1) ? &d : NULL, &q, 0);
         CHECK(res == 0);
     }
 }
 
 static void ecmult_const_chain_multiply(void) {
-    const secp384k1_scalar scalar = SECP384K1_SCALAR_CONST(
+    const secp512k1_scalar scalar = SECP512K1_SCALAR_CONST(
         0xba2dc13fUL, 0x0ddf14e1UL, 0x574d5e92UL, 0x22490dacUL,
         0xbde63f98UL, 0xdd745c58UL, 0xc7945ce5UL, 0x6d46f44fUL,
         0xd918ec97UL, 0x400acb58UL, 0x14dc710fUL, 0xc73789b2UL,
         0x51f54116UL, 0x4836292bUL, 0x1fdb1932UL, 0x07040ebaUL
     );
-    const secp384k1_gej expected_point = SECP384K1_GEJ_CONST(
+    const secp512k1_gej expected_point = SECP512K1_GEJ_CONST(
         0xe0742668UL, 0x36239a80UL, 0x205de08aUL, 0xf0c8c58eUL,
         0x56ce7a39UL, 0x6641f32cUL, 0xa89e9602UL, 0x6271551bUL,
         0x15838edfUL, 0xf16b7dd7UL, 0xf81e1505UL, 0xdc69d0f1UL,
@@ -5619,13 +5619,13 @@ static void ecmult_const_chain_multiply(void) {
         0x8d634929UL, 0xf871689cUL, 0x9c8de5e8UL, 0xee7ab0f9UL,
         0xe18d584bUL, 0x03a8570cUL, 0x737b68adUL, 0xdf1b521aUL
     );
-    secp384k1_ge res = secp384k1_ge_const_g;
+    secp512k1_ge res = secp512k1_ge_const_g;
     int i;
 
     for (i = 0; i < 100; ++i) {
-        secp384k1_ecmult_const_ge(&res, &res, &scalar);
+        secp512k1_ecmult_const_ge(&res, &res, &scalar);
     }
-    CHECK(secp384k1_gej_eq_ge_var(&expected_point, &res));
+    CHECK(secp512k1_gej_eq_ge_var(&expected_point, &res));
 }
 
 static void run_ecmult_const_tests(void) {
@@ -5638,18 +5638,18 @@ static void run_ecmult_const_tests(void) {
 }
 
 typedef struct {
-    secp384k1_scalar *sc;
-    secp384k1_ge *pt;
+    secp512k1_scalar *sc;
+    secp512k1_ge *pt;
 } ecmult_multi_data;
 
-static int ecmult_multi_callback(secp384k1_scalar *sc, secp384k1_ge *pt, size_t idx, void *cbdata) {
+static int ecmult_multi_callback(secp512k1_scalar *sc, secp512k1_ge *pt, size_t idx, void *cbdata) {
     ecmult_multi_data *data = (ecmult_multi_data*) cbdata;
     *sc = data->sc[idx];
     *pt = data->pt[idx];
     return 1;
 }
 
-static int ecmult_multi_false_callback(secp384k1_scalar *sc, secp384k1_ge *pt, size_t idx, void *cbdata) {
+static int ecmult_multi_false_callback(secp512k1_scalar *sc, secp512k1_ge *pt, size_t idx, void *cbdata) {
     (void)sc;
     (void)pt;
     (void)idx;
@@ -5657,12 +5657,12 @@ static int ecmult_multi_false_callback(secp384k1_scalar *sc, secp384k1_ge *pt, s
     return 0;
 }
 
-static void test_ecmult_multi(secp384k1_scratch *scratch, secp384k1_ecmult_multi_func ecmult_multi) {
+static void test_ecmult_multi(secp512k1_scratch *scratch, secp512k1_ecmult_multi_func ecmult_multi) {
     int ncount;
-    secp384k1_scalar sc[32];
-    secp384k1_ge pt[32];
-    secp384k1_gej r;
-    secp384k1_gej r2;
+    secp512k1_scalar sc[32];
+    secp512k1_ge pt[32];
+    secp512k1_gej r;
+    secp512k1_gej r2;
     ecmult_multi_data data;
 
     data.sc = sc;
@@ -5673,76 +5673,76 @@ static void test_ecmult_multi(secp384k1_scratch *scratch, secp384k1_ecmult_multi
 
     /* Check 1- and 2-point multiplies against ecmult */
     for (ncount = 0; ncount < COUNT; ncount++) {
-        secp384k1_ge ptg;
-        secp384k1_gej ptgj;
+        secp512k1_ge ptg;
+        secp512k1_gej ptgj;
         testutil_random_scalar_order(&sc[0]);
         testutil_random_scalar_order(&sc[1]);
 
         testutil_random_ge_test(&ptg);
-        secp384k1_gej_set_ge(&ptgj, &ptg);
+        secp512k1_gej_set_ge(&ptgj, &ptg);
         pt[0] = ptg;
-        pt[1] = secp384k1_ge_const_g;
+        pt[1] = secp512k1_ge_const_g;
 
         /* only G scalar */
-        secp384k1_ecmult(&r2, &ptgj, &secp384k1_scalar_zero, &sc[0]);
+        secp512k1_ecmult(&r2, &ptgj, &secp512k1_scalar_zero, &sc[0]);
         CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &sc[0], ecmult_multi_callback, &data, 0));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
 
         /* 1-point */
-        secp384k1_ecmult(&r2, &ptgj, &sc[0], &secp384k1_scalar_zero);
-        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 1));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        secp512k1_ecmult(&r2, &ptgj, &sc[0], &secp512k1_scalar_zero);
+        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 1));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
 
         /* Try to multiply 1 point, but callback returns false */
-        CHECK(!ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_false_callback, &data, 1));
+        CHECK(!ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_false_callback, &data, 1));
 
         /* 2-point */
-        secp384k1_ecmult(&r2, &ptgj, &sc[0], &sc[1]);
-        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 2));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        secp512k1_ecmult(&r2, &ptgj, &sc[0], &sc[1]);
+        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 2));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
 
         /* 2-point with G scalar */
-        secp384k1_ecmult(&r2, &ptgj, &sc[0], &sc[1]);
+        secp512k1_ecmult(&r2, &ptgj, &sc[0], &sc[1]);
         CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &sc[1], ecmult_multi_callback, &data, 1));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
     }
 
     /* Check infinite outputs of various forms */
     for (ncount = 0; ncount < COUNT; ncount++) {
-        secp384k1_ge ptg;
+        secp512k1_ge ptg;
         size_t i, j;
         size_t sizes[] = { 2, 10, 32 };
 
         for (j = 0; j < 3; j++) {
             for (i = 0; i < 32; i++) {
                 testutil_random_scalar_order(&sc[i]);
-                secp384k1_ge_set_infinity(&pt[i]);
+                secp512k1_ge_set_infinity(&pt[i]);
             }
-            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
-            CHECK(secp384k1_gej_is_infinity(&r));
+            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
+            CHECK(secp512k1_gej_is_infinity(&r));
         }
 
         for (j = 0; j < 3; j++) {
             for (i = 0; i < 32; i++) {
                 testutil_random_ge_test(&ptg);
                 pt[i] = ptg;
-                secp384k1_scalar_set_int(&sc[i], 0);
+                secp512k1_scalar_set_int(&sc[i], 0);
             }
-            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
-            CHECK(secp384k1_gej_is_infinity(&r));
+            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
+            CHECK(secp512k1_gej_is_infinity(&r));
         }
 
         for (j = 0; j < 3; j++) {
             testutil_random_ge_test(&ptg);
             for (i = 0; i < 16; i++) {
                 testutil_random_scalar_order(&sc[2*i]);
-                secp384k1_scalar_negate(&sc[2*i + 1], &sc[2*i]);
+                secp512k1_scalar_negate(&sc[2*i + 1], &sc[2*i]);
                 pt[2 * i] = ptg;
                 pt[2 * i + 1] = ptg;
             }
 
-            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
-            CHECK(secp384k1_gej_is_infinity(&r));
+            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
+            CHECK(secp512k1_gej_is_infinity(&r));
 
             testutil_random_scalar_order(&sc[0]);
             for (i = 0; i < 16; i++) {
@@ -5751,66 +5751,66 @@ static void test_ecmult_multi(secp384k1_scratch *scratch, secp384k1_ecmult_multi
                 sc[2*i] = sc[0];
                 sc[2*i+1] = sc[0];
                 pt[2 * i] = ptg;
-                secp384k1_ge_neg(&pt[2*i+1], &pt[2*i]);
+                secp512k1_ge_neg(&pt[2*i+1], &pt[2*i]);
             }
 
-            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
-            CHECK(secp384k1_gej_is_infinity(&r));
+            CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, sizes[j]));
+            CHECK(secp512k1_gej_is_infinity(&r));
         }
 
         testutil_random_ge_test(&ptg);
-        secp384k1_scalar_set_int(&sc[0], 0);
+        secp512k1_scalar_set_int(&sc[0], 0);
         pt[0] = ptg;
         for (i = 1; i < 32; i++) {
             pt[i] = ptg;
 
             testutil_random_scalar_order(&sc[i]);
-            secp384k1_scalar_add(&sc[0], &sc[0], &sc[i]);
-            secp384k1_scalar_negate(&sc[i], &sc[i]);
+            secp512k1_scalar_add(&sc[0], &sc[0], &sc[i]);
+            secp512k1_scalar_negate(&sc[i], &sc[i]);
         }
 
-        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 32));
-        CHECK(secp384k1_gej_is_infinity(&r));
+        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 32));
+        CHECK(secp512k1_gej_is_infinity(&r));
     }
 
     /* Check random points, constant scalar */
     for (ncount = 0; ncount < COUNT; ncount++) {
         size_t i;
-        secp384k1_gej_set_infinity(&r);
+        secp512k1_gej_set_infinity(&r);
 
         testutil_random_scalar_order(&sc[0]);
         for (i = 0; i < 20; i++) {
-            secp384k1_ge ptg;
+            secp512k1_ge ptg;
             sc[i] = sc[0];
             testutil_random_ge_test(&ptg);
             pt[i] = ptg;
-            secp384k1_gej_add_ge_var(&r, &r, &pt[i], NULL);
+            secp512k1_gej_add_ge_var(&r, &r, &pt[i], NULL);
         }
 
-        secp384k1_ecmult(&r2, &r, &sc[0], &secp384k1_scalar_zero);
-        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 20));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        secp512k1_ecmult(&r2, &r, &sc[0], &secp512k1_scalar_zero);
+        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 20));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
     }
 
     /* Check random scalars, constant point */
     for (ncount = 0; ncount < COUNT; ncount++) {
         size_t i;
-        secp384k1_ge ptg;
-        secp384k1_gej p0j;
-        secp384k1_scalar rs;
-        secp384k1_scalar_set_int(&rs, 0);
+        secp512k1_ge ptg;
+        secp512k1_gej p0j;
+        secp512k1_scalar rs;
+        secp512k1_scalar_set_int(&rs, 0);
 
         testutil_random_ge_test(&ptg);
         for (i = 0; i < 20; i++) {
             testutil_random_scalar_order(&sc[i]);
             pt[i] = ptg;
-            secp384k1_scalar_add(&rs, &rs, &sc[i]);
+            secp512k1_scalar_add(&rs, &rs, &sc[i]);
         }
 
-        secp384k1_gej_set_ge(&p0j, &pt[0]);
-        secp384k1_ecmult(&r2, &p0j, &rs, &secp384k1_scalar_zero);
-        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 20));
-        CHECK(secp384k1_gej_eq_var(&r, &r2));
+        secp512k1_gej_set_ge(&p0j, &pt[0]);
+        secp512k1_ecmult(&r2, &p0j, &rs, &secp512k1_scalar_zero);
+        CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 20));
+        CHECK(secp512k1_gej_eq_var(&r, &r2));
     }
 
     /* Sanity check that zero scalars don't cause problems */
@@ -5819,60 +5819,60 @@ static void test_ecmult_multi(secp384k1_scratch *scratch, secp384k1_ecmult_multi
         testutil_random_ge_test(&pt[ncount]);
     }
 
-    secp384k1_scalar_set_int(&sc[0], 0);
-    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 20));
-    secp384k1_scalar_set_int(&sc[1], 0);
-    secp384k1_scalar_set_int(&sc[2], 0);
-    secp384k1_scalar_set_int(&sc[3], 0);
-    secp384k1_scalar_set_int(&sc[4], 0);
-    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 6));
-    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 5));
-    CHECK(secp384k1_gej_is_infinity(&r));
+    secp512k1_scalar_set_int(&sc[0], 0);
+    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 20));
+    secp512k1_scalar_set_int(&sc[1], 0);
+    secp512k1_scalar_set_int(&sc[2], 0);
+    secp512k1_scalar_set_int(&sc[3], 0);
+    secp512k1_scalar_set_int(&sc[4], 0);
+    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 6));
+    CHECK(ecmult_multi(&CTX->error_callback, scratch, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 5));
+    CHECK(secp512k1_gej_is_infinity(&r));
 
     /* Run through s0*(t0*P) + s1*(t1*P) exhaustively for many small values of s0, s1, t0, t1 */
     {
         const size_t TOP = 8;
         size_t s0i, s1i;
         size_t t0i, t1i;
-        secp384k1_ge ptg;
-        secp384k1_gej ptgj;
+        secp512k1_ge ptg;
+        secp512k1_gej ptgj;
 
         testutil_random_ge_test(&ptg);
-        secp384k1_gej_set_ge(&ptgj, &ptg);
+        secp512k1_gej_set_ge(&ptgj, &ptg);
 
         for(t0i = 0; t0i < TOP; t0i++) {
             for(t1i = 0; t1i < TOP; t1i++) {
-                secp384k1_gej t0p, t1p;
-                secp384k1_scalar t0, t1;
+                secp512k1_gej t0p, t1p;
+                secp512k1_scalar t0, t1;
 
-                secp384k1_scalar_set_int(&t0, (t0i + 1) / 2);
-                secp384k1_scalar_cond_negate(&t0, t0i & 1);
-                secp384k1_scalar_set_int(&t1, (t1i + 1) / 2);
-                secp384k1_scalar_cond_negate(&t1, t1i & 1);
+                secp512k1_scalar_set_int(&t0, (t0i + 1) / 2);
+                secp512k1_scalar_cond_negate(&t0, t0i & 1);
+                secp512k1_scalar_set_int(&t1, (t1i + 1) / 2);
+                secp512k1_scalar_cond_negate(&t1, t1i & 1);
 
-                secp384k1_ecmult(&t0p, &ptgj, &t0, &secp384k1_scalar_zero);
-                secp384k1_ecmult(&t1p, &ptgj, &t1, &secp384k1_scalar_zero);
+                secp512k1_ecmult(&t0p, &ptgj, &t0, &secp512k1_scalar_zero);
+                secp512k1_ecmult(&t1p, &ptgj, &t1, &secp512k1_scalar_zero);
 
                 for(s0i = 0; s0i < TOP; s0i++) {
                     for(s1i = 0; s1i < TOP; s1i++) {
-                        secp384k1_scalar tmp1, tmp2;
-                        secp384k1_gej expected, actual;
+                        secp512k1_scalar tmp1, tmp2;
+                        secp512k1_gej expected, actual;
 
-                        secp384k1_ge_set_gej(&pt[0], &t0p);
-                        secp384k1_ge_set_gej(&pt[1], &t1p);
+                        secp512k1_ge_set_gej(&pt[0], &t0p);
+                        secp512k1_ge_set_gej(&pt[1], &t1p);
 
-                        secp384k1_scalar_set_int(&sc[0], (s0i + 1) / 2);
-                        secp384k1_scalar_cond_negate(&sc[0], s0i & 1);
-                        secp384k1_scalar_set_int(&sc[1], (s1i + 1) / 2);
-                        secp384k1_scalar_cond_negate(&sc[1], s1i & 1);
+                        secp512k1_scalar_set_int(&sc[0], (s0i + 1) / 2);
+                        secp512k1_scalar_cond_negate(&sc[0], s0i & 1);
+                        secp512k1_scalar_set_int(&sc[1], (s1i + 1) / 2);
+                        secp512k1_scalar_cond_negate(&sc[1], s1i & 1);
 
-                        secp384k1_scalar_mul(&tmp1, &t0, &sc[0]);
-                        secp384k1_scalar_mul(&tmp2, &t1, &sc[1]);
-                        secp384k1_scalar_add(&tmp1, &tmp1, &tmp2);
+                        secp512k1_scalar_mul(&tmp1, &t0, &sc[0]);
+                        secp512k1_scalar_mul(&tmp2, &t1, &sc[1]);
+                        secp512k1_scalar_add(&tmp1, &tmp1, &tmp2);
 
-                        secp384k1_ecmult(&expected, &ptgj, &tmp1, &secp384k1_scalar_zero);
-                        CHECK(ecmult_multi(&CTX->error_callback, scratch, &actual, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 2));
-                        CHECK(secp384k1_gej_eq_var(&actual, &expected));
+                        secp512k1_ecmult(&expected, &ptgj, &tmp1, &secp512k1_scalar_zero);
+                        CHECK(ecmult_multi(&CTX->error_callback, scratch, &actual, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 2));
+                        CHECK(secp512k1_gej_eq_var(&actual, &expected));
                     }
                 }
             }
@@ -5880,7 +5880,7 @@ static void test_ecmult_multi(secp384k1_scratch *scratch, secp384k1_ecmult_multi
     }
 }
 
-static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
+static int test_ecmult_multi_random(secp512k1_scratch *scratch) {
     /* Large random test for ecmult_multi_* functions which exercises:
      * - Few or many inputs (0 up to 128, roughly exponentially distributed).
      * - Few or many 0*P or a*INF inputs (roughly uniformly distributed).
@@ -5894,24 +5894,24 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
      * scalars[0..filled-1] and gejs[0..filled-1] are the scalars and points
      * which form its normal inputs. */
     int filled = 0;
-    secp384k1_scalar g_scalar = secp384k1_scalar_zero;
-    secp384k1_scalar scalars[128];
-    secp384k1_gej gejs[128];
+    secp512k1_scalar g_scalar = secp512k1_scalar_zero;
+    secp512k1_scalar scalars[128];
+    secp512k1_gej gejs[128];
     /* The expected result, and the computed result. */
-    secp384k1_gej expected, computed;
+    secp512k1_gej expected, computed;
     /* Temporaries. */
-    secp384k1_scalar sc_tmp;
-    secp384k1_ge ge_tmp;
+    secp512k1_scalar sc_tmp;
+    secp512k1_ge ge_tmp;
     /* Variables needed for the actual input to ecmult_multi. */
-    secp384k1_ge ges[128];
+    secp512k1_ge ges[128];
     ecmult_multi_data data;
 
     int i;
     /* Which multiplication function to use */
     int fn = testrand_int(3);
-    secp384k1_ecmult_multi_func ecmult_multi = fn == 0 ? secp384k1_ecmult_multi_var :
-                                               fn == 1 ? secp384k1_ecmult_strauss_batch_single :
-                                               secp384k1_ecmult_pippenger_batch_single;
+    secp512k1_ecmult_multi_func ecmult_multi = fn == 0 ? secp512k1_ecmult_multi_var :
+                                               fn == 1 ? secp512k1_ecmult_strauss_batch_single :
+                                               secp512k1_ecmult_pippenger_batch_single;
     /* Simulate exponentially distributed num. */
     int num_bits = 2 + testrand_int(6);
     /* Number of (scalar, point) inputs (excluding g). */
@@ -5926,16 +5926,16 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
                     num_nonzero == 1 && !nonzero_result ? 1 :
                     (int)testrand_bits(1);
     /* Which g_scalar pointer to pass into ecmult_multi(). */
-    const secp384k1_scalar* g_scalar_ptr = (g_nonzero || testrand_bits(1)) ? &g_scalar : NULL;
+    const secp512k1_scalar* g_scalar_ptr = (g_nonzero || testrand_bits(1)) ? &g_scalar : NULL;
     /* How many EC multiplications were performed in this function. */
     int mults = 0;
     /* How many randomization steps to apply to the input list. */
     int rands = (int)testrand_bits(3);
     if (rands > num_nonzero) rands = num_nonzero;
 
-    secp384k1_gej_set_infinity(&expected);
-    secp384k1_gej_set_infinity(&gejs[0]);
-    secp384k1_scalar_set_int(&scalars[0], 0);
+    secp512k1_gej_set_infinity(&expected);
+    secp512k1_gej_set_infinity(&gejs[0]);
+    secp512k1_scalar_set_int(&scalars[0], 0);
 
     if (g_nonzero) {
         /* If g_nonzero, set g_scalar to nonzero value r. */
@@ -5944,10 +5944,10 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
             /* If expected=0 is desired, add a (a*r, -(1/a)*g) term to compensate. */
             CHECK(num_nonzero > filled);
             testutil_random_scalar_order_test(&sc_tmp);
-            secp384k1_scalar_mul(&scalars[filled], &sc_tmp, &g_scalar);
-            secp384k1_scalar_inverse_var(&sc_tmp, &sc_tmp);
-            secp384k1_scalar_negate(&sc_tmp, &sc_tmp);
-            secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &gejs[filled], &sc_tmp);
+            secp512k1_scalar_mul(&scalars[filled], &sc_tmp, &g_scalar);
+            secp512k1_scalar_inverse_var(&sc_tmp, &sc_tmp);
+            secp512k1_scalar_negate(&sc_tmp, &sc_tmp);
+            secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &gejs[filled], &sc_tmp);
             ++filled;
             ++mults;
         }
@@ -5957,14 +5957,14 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
         /* If a nonzero result is desired, and there is space, add a random nonzero term. */
         testutil_random_scalar_order_test(&scalars[filled]);
         testutil_random_ge_test(&ge_tmp);
-        secp384k1_gej_set_ge(&gejs[filled], &ge_tmp);
+        secp512k1_gej_set_ge(&gejs[filled], &ge_tmp);
         ++filled;
     }
 
     if (nonzero_result) {
         /* Compute the expected result using normal ecmult. */
         CHECK(filled <= 1);
-        secp384k1_ecmult(&expected, &gejs[0], &scalars[0], &g_scalar);
+        secp512k1_ecmult(&expected, &gejs[0], &scalars[0], &g_scalar);
         mults += filled + g_nonzero;
     }
 
@@ -5976,12 +5976,12 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
      * either have scalar=0 or point=infinity, so these do not change the expected result. */
     while (filled < num) {
         if (testrand_bits(1)) {
-            secp384k1_gej_set_infinity(&gejs[filled]);
+            secp512k1_gej_set_infinity(&gejs[filled]);
             testutil_random_scalar_order_test(&scalars[filled]);
         } else {
-            secp384k1_scalar_set_int(&scalars[filled], 0);
+            secp512k1_scalar_set_int(&scalars[filled], 0);
             testutil_random_ge_test(&ge_tmp);
-            secp384k1_gej_set_ge(&gejs[filled], &ge_tmp);
+            secp512k1_gej_set_ge(&gejs[filled], &ge_tmp);
         }
         ++filled;
     }
@@ -5991,13 +5991,13 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
      * convert some of them to be both non-0-scalar and non-infinity-point. */
     for (i = 0; i < rands; ++i) {
         int j;
-        secp384k1_scalar v, iv;
+        secp512k1_scalar v, iv;
         /* Shuffle the entries. */
         for (j = 0; j < num_nonzero; ++j) {
             int k = testrand_int(num_nonzero - j);
             if (k != 0) {
-                secp384k1_gej gej = gejs[j];
-                secp384k1_scalar sc = scalars[j];
+                secp512k1_gej gej = gejs[j];
+                secp512k1_scalar sc = scalars[j];
                 gejs[j] = gejs[j + k];
                 scalars[j] = scalars[j + k];
                 gejs[j + k] = gej;
@@ -6007,17 +6007,17 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
         /* Perturb all consecutive pairs of inputs:
          * a*P + b*Q -> (a+b)*P + b*(Q-P). */
         for (j = 0; j + 1 < num_nonzero; j += 2) {
-            secp384k1_gej gej;
-            secp384k1_scalar_add(&scalars[j], &scalars[j], &scalars[j+1]);
-            secp384k1_gej_neg(&gej, &gejs[j]);
-            secp384k1_gej_add_var(&gejs[j+1], &gejs[j+1], &gej, NULL);
+            secp512k1_gej gej;
+            secp512k1_scalar_add(&scalars[j], &scalars[j], &scalars[j+1]);
+            secp512k1_gej_neg(&gej, &gejs[j]);
+            secp512k1_gej_add_var(&gejs[j+1], &gejs[j+1], &gej, NULL);
         }
         /* Transform the last input: a*P -> (v*a) * ((1/v)*P). */
         CHECK(num_nonzero >= 1);
         testutil_random_scalar_order_test(&v);
-        secp384k1_scalar_inverse(&iv, &v);
-        secp384k1_scalar_mul(&scalars[num_nonzero - 1], &scalars[num_nonzero - 1], &v);
-        secp384k1_ecmult(&gejs[num_nonzero - 1], &gejs[num_nonzero - 1], &iv, NULL);
+        secp512k1_scalar_inverse(&iv, &v);
+        secp512k1_scalar_mul(&scalars[num_nonzero - 1], &scalars[num_nonzero - 1], &v);
+        secp512k1_ecmult(&gejs[num_nonzero - 1], &gejs[num_nonzero - 1], &iv, NULL);
         ++mults;
     }
 
@@ -6025,8 +6025,8 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
     for (i = 0; i < num; ++i) {
         int j = testrand_int(num - i);
         if (j != 0) {
-            secp384k1_gej gej = gejs[i];
-            secp384k1_scalar sc = scalars[i];
+            secp512k1_gej gej = gejs[i];
+            secp512k1_scalar sc = scalars[i];
             gejs[i] = gejs[i + j];
             scalars[i] = scalars[i + j];
             gejs[i + j] = gej;
@@ -6035,23 +6035,23 @@ static int test_ecmult_multi_random(secp384k1_scratch *scratch) {
     }
 
     /* Compute affine versions of all inputs. */
-    secp384k1_ge_set_all_gej_var(ges, gejs, filled);
+    secp512k1_ge_set_all_gej_var(ges, gejs, filled);
     /* Invoke ecmult_multi code. */
     data.sc = scalars;
     data.pt = ges;
     CHECK(ecmult_multi(&CTX->error_callback, scratch, &computed, g_scalar_ptr, ecmult_multi_callback, &data, filled));
     mults += num_nonzero + g_nonzero;
     /* Compare with expected result. */
-    CHECK(secp384k1_gej_eq_var(&computed, &expected));
+    CHECK(secp512k1_gej_eq_var(&computed, &expected));
     return mults;
 }
 
-static void test_ecmult_multi_batch_single(secp384k1_ecmult_multi_func ecmult_multi) {
-    secp384k1_scalar sc;
-    secp384k1_ge pt;
-    secp384k1_gej r;
+static void test_ecmult_multi_batch_single(secp512k1_ecmult_multi_func ecmult_multi) {
+    secp512k1_scalar sc;
+    secp512k1_ge pt;
+    secp512k1_gej r;
     ecmult_multi_data data;
-    secp384k1_scratch *scratch_empty;
+    secp512k1_scratch *scratch_empty;
 
     testutil_random_ge_test(&pt);
     testutil_random_scalar_order(&sc);
@@ -6059,23 +6059,23 @@ static void test_ecmult_multi_batch_single(secp384k1_ecmult_multi_func ecmult_mu
     data.pt = &pt;
 
     /* Try to multiply 1 point, but scratch space is empty.*/
-    scratch_empty = secp384k1_scratch_create(&CTX->error_callback, 0);
-    CHECK(!ecmult_multi(&CTX->error_callback, scratch_empty, &r, &secp384k1_scalar_zero, ecmult_multi_callback, &data, 1));
-    secp384k1_scratch_destroy(&CTX->error_callback, scratch_empty);
+    scratch_empty = secp512k1_scratch_create(&CTX->error_callback, 0);
+    CHECK(!ecmult_multi(&CTX->error_callback, scratch_empty, &r, &secp512k1_scalar_zero, ecmult_multi_callback, &data, 1));
+    secp512k1_scratch_destroy(&CTX->error_callback, scratch_empty);
 }
 
-static void test_secp384k1_pippenger_bucket_window_inv(void) {
+static void test_secp512k1_pippenger_bucket_window_inv(void) {
     int i;
 
-    CHECK(secp384k1_pippenger_bucket_window_inv(0) == 0);
+    CHECK(secp512k1_pippenger_bucket_window_inv(0) == 0);
     for(i = 1; i <= PIPPENGER_MAX_BUCKET_WINDOW; i++) {
         /* Bucket_window of 8 is not used with endo */
         if (i == 8) {
             continue;
         }
-        CHECK(secp384k1_pippenger_bucket_window(secp384k1_pippenger_bucket_window_inv(i)) == i);
+        CHECK(secp512k1_pippenger_bucket_window(secp512k1_pippenger_bucket_window_inv(i)) == i);
         if (i != PIPPENGER_MAX_BUCKET_WINDOW) {
-            CHECK(secp384k1_pippenger_bucket_window(secp384k1_pippenger_bucket_window_inv(i)+1) > i);
+            CHECK(secp512k1_pippenger_bucket_window(secp512k1_pippenger_bucket_window_inv(i)+1) > i);
         }
     }
 }
@@ -6086,8 +6086,8 @@ static void test_secp384k1_pippenger_bucket_window_inv(void) {
  */
 static void test_ecmult_multi_pippenger_max_points(void) {
     size_t scratch_size = testrand_bits(8);
-    size_t max_size = secp384k1_pippenger_scratch_size(secp384k1_pippenger_bucket_window_inv(PIPPENGER_MAX_BUCKET_WINDOW-1)+512, 12);
-    secp384k1_scratch *scratch;
+    size_t max_size = secp512k1_pippenger_scratch_size(secp512k1_pippenger_bucket_window_inv(PIPPENGER_MAX_BUCKET_WINDOW-1)+512, 12);
+    secp512k1_scratch *scratch;
     size_t n_points_supported;
     int bucket_window = 0;
 
@@ -6095,24 +6095,24 @@ static void test_ecmult_multi_pippenger_max_points(void) {
         size_t i;
         size_t total_alloc;
         size_t checkpoint;
-        scratch = secp384k1_scratch_create(&CTX->error_callback, scratch_size);
+        scratch = secp512k1_scratch_create(&CTX->error_callback, scratch_size);
         CHECK(scratch != NULL);
-        checkpoint = secp384k1_scratch_checkpoint(&CTX->error_callback, scratch);
-        n_points_supported = secp384k1_pippenger_max_points(&CTX->error_callback, scratch);
+        checkpoint = secp512k1_scratch_checkpoint(&CTX->error_callback, scratch);
+        n_points_supported = secp512k1_pippenger_max_points(&CTX->error_callback, scratch);
         if (n_points_supported == 0) {
-            secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+            secp512k1_scratch_destroy(&CTX->error_callback, scratch);
             continue;
         }
-        bucket_window = secp384k1_pippenger_bucket_window(n_points_supported);
+        bucket_window = secp512k1_pippenger_bucket_window(n_points_supported);
         /* allocate `total_alloc` bytes over `PIPPENGER_SCRATCH_OBJECTS` many allocations */
-        total_alloc = secp384k1_pippenger_scratch_size(n_points_supported, bucket_window);
+        total_alloc = secp512k1_pippenger_scratch_size(n_points_supported, bucket_window);
         for (i = 0; i < PIPPENGER_SCRATCH_OBJECTS - 1; i++) {
-            CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, 1));
+            CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, 1));
             total_alloc--;
         }
-        CHECK(secp384k1_scratch_alloc(&CTX->error_callback, scratch, total_alloc));
-        secp384k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
-        secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+        CHECK(secp512k1_scratch_alloc(&CTX->error_callback, scratch, total_alloc));
+        secp512k1_scratch_apply_checkpoint(&CTX->error_callback, scratch, checkpoint);
+        secp512k1_scratch_destroy(&CTX->error_callback, scratch);
     }
     CHECK(bucket_window == PIPPENGER_MAX_BUCKET_WINDOW);
 }
@@ -6122,154 +6122,154 @@ static void test_ecmult_multi_batch_size_helper(void) {
 
     max_n_batch_points = 0;
     n = 1;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 0);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 0);
 
     max_n_batch_points = 1;
     n = 0;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == 0);
     CHECK(n_batch_points == 0);
 
     max_n_batch_points = 2;
     n = 5;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == 3);
     CHECK(n_batch_points == 2);
 
     max_n_batch_points = ECMULT_MAX_POINTS_PER_BATCH;
     n = ECMULT_MAX_POINTS_PER_BATCH;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == 1);
     CHECK(n_batch_points == ECMULT_MAX_POINTS_PER_BATCH);
 
     max_n_batch_points = ECMULT_MAX_POINTS_PER_BATCH + 1;
     n = ECMULT_MAX_POINTS_PER_BATCH + 1;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == 2);
     CHECK(n_batch_points == ECMULT_MAX_POINTS_PER_BATCH/2 + 1);
 
     max_n_batch_points = 1;
     n = SIZE_MAX;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == SIZE_MAX);
     CHECK(n_batch_points == 1);
 
     max_n_batch_points = 2;
     n = SIZE_MAX;
-    CHECK(secp384k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
+    CHECK(secp512k1_ecmult_multi_batch_size_helper(&n_batches, &n_batch_points, max_n_batch_points, n) == 1);
     CHECK(n_batches == SIZE_MAX/2 + 1);
     CHECK(n_batch_points == 2);
 }
 
 /**
- * Run secp384k1_ecmult_multi_var with num points and a scratch space restricted to
+ * Run secp512k1_ecmult_multi_var with num points and a scratch space restricted to
  * 1 <= i <= num points.
  */
 static void test_ecmult_multi_batching(void) {
     static const int n_points = 2*ECMULT_PIPPENGER_THRESHOLD;
-    secp384k1_scalar scG;
-    secp384k1_scalar *sc = checked_malloc(&CTX->error_callback, sizeof(secp384k1_scalar) * n_points);
-    secp384k1_ge *pt = checked_malloc(&CTX->error_callback, sizeof(secp384k1_ge) * n_points);
-    secp384k1_gej r;
-    secp384k1_gej r2;
+    secp512k1_scalar scG;
+    secp512k1_scalar *sc = checked_malloc(&CTX->error_callback, sizeof(secp512k1_scalar) * n_points);
+    secp512k1_ge *pt = checked_malloc(&CTX->error_callback, sizeof(secp512k1_ge) * n_points);
+    secp512k1_gej r;
+    secp512k1_gej r2;
     ecmult_multi_data data;
     int i;
-    secp384k1_scratch *scratch;
+    secp512k1_scratch *scratch;
 
-    secp384k1_gej_set_infinity(&r2);
+    secp512k1_gej_set_infinity(&r2);
 
     /* Get random scalars and group elements and compute result */
     testutil_random_scalar_order(&scG);
-    secp384k1_ecmult(&r2, &r2, &secp384k1_scalar_zero, &scG);
+    secp512k1_ecmult(&r2, &r2, &secp512k1_scalar_zero, &scG);
     for(i = 0; i < n_points; i++) {
-        secp384k1_ge ptg;
-        secp384k1_gej ptgj;
+        secp512k1_ge ptg;
+        secp512k1_gej ptgj;
         testutil_random_ge_test(&ptg);
-        secp384k1_gej_set_ge(&ptgj, &ptg);
+        secp512k1_gej_set_ge(&ptgj, &ptg);
         pt[i] = ptg;
         testutil_random_scalar_order(&sc[i]);
-        secp384k1_ecmult(&ptgj, &ptgj, &sc[i], NULL);
-        secp384k1_gej_add_var(&r2, &r2, &ptgj, NULL);
+        secp512k1_ecmult(&ptgj, &ptgj, &sc[i], NULL);
+        secp512k1_gej_add_var(&r2, &r2, &ptgj, NULL);
     }
     data.sc = sc;
     data.pt = pt;
-    secp384k1_gej_neg(&r2, &r2);
+    secp512k1_gej_neg(&r2, &r2);
 
     /* Test with empty scratch space. It should compute the correct result using
      * ecmult_mult_simple algorithm which doesn't require a scratch space. */
-    scratch = secp384k1_scratch_create(&CTX->error_callback, 0);
-    CHECK(secp384k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
-    secp384k1_gej_add_var(&r, &r, &r2, NULL);
-    CHECK(secp384k1_gej_is_infinity(&r));
-    secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+    scratch = secp512k1_scratch_create(&CTX->error_callback, 0);
+    CHECK(secp512k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
+    secp512k1_gej_add_var(&r, &r, &r2, NULL);
+    CHECK(secp512k1_gej_is_infinity(&r));
+    secp512k1_scratch_destroy(&CTX->error_callback, scratch);
 
     /* Test with space for 1 point in pippenger. That's not enough because
      * ecmult_multi selects strauss which requires more memory. It should
      * therefore select the simple algorithm. */
-    scratch = secp384k1_scratch_create(&CTX->error_callback, secp384k1_pippenger_scratch_size(1, 1) + PIPPENGER_SCRATCH_OBJECTS*ALIGNMENT);
-    CHECK(secp384k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
-    secp384k1_gej_add_var(&r, &r, &r2, NULL);
-    CHECK(secp384k1_gej_is_infinity(&r));
-    secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+    scratch = secp512k1_scratch_create(&CTX->error_callback, secp512k1_pippenger_scratch_size(1, 1) + PIPPENGER_SCRATCH_OBJECTS*ALIGNMENT);
+    CHECK(secp512k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
+    secp512k1_gej_add_var(&r, &r, &r2, NULL);
+    CHECK(secp512k1_gej_is_infinity(&r));
+    secp512k1_scratch_destroy(&CTX->error_callback, scratch);
 
     for(i = 1; i <= n_points; i++) {
         if (i > ECMULT_PIPPENGER_THRESHOLD) {
-            int bucket_window = secp384k1_pippenger_bucket_window(i);
-            size_t scratch_size = secp384k1_pippenger_scratch_size(i, bucket_window);
-            scratch = secp384k1_scratch_create(&CTX->error_callback, scratch_size + PIPPENGER_SCRATCH_OBJECTS*ALIGNMENT);
+            int bucket_window = secp512k1_pippenger_bucket_window(i);
+            size_t scratch_size = secp512k1_pippenger_scratch_size(i, bucket_window);
+            scratch = secp512k1_scratch_create(&CTX->error_callback, scratch_size + PIPPENGER_SCRATCH_OBJECTS*ALIGNMENT);
         } else {
-            size_t scratch_size = secp384k1_strauss_scratch_size(i);
-            scratch = secp384k1_scratch_create(&CTX->error_callback, scratch_size + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT);
+            size_t scratch_size = secp512k1_strauss_scratch_size(i);
+            scratch = secp512k1_scratch_create(&CTX->error_callback, scratch_size + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT);
         }
-        CHECK(secp384k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
-        secp384k1_gej_add_var(&r, &r, &r2, NULL);
-        CHECK(secp384k1_gej_is_infinity(&r));
-        secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+        CHECK(secp512k1_ecmult_multi_var(&CTX->error_callback, scratch, &r, &scG, ecmult_multi_callback, &data, n_points));
+        secp512k1_gej_add_var(&r, &r, &r2, NULL);
+        CHECK(secp512k1_gej_is_infinity(&r));
+        secp512k1_scratch_destroy(&CTX->error_callback, scratch);
     }
     free(sc);
     free(pt);
 }
 
 static void run_ecmult_multi_tests(void) {
-    secp384k1_scratch *scratch;
+    secp512k1_scratch *scratch;
     int64_t todo = (int64_t)320 * COUNT;
 
-    test_secp384k1_pippenger_bucket_window_inv();
+    test_secp512k1_pippenger_bucket_window_inv();
     test_ecmult_multi_pippenger_max_points();
-    scratch = secp384k1_scratch_create(&CTX->error_callback, 819200);
-    test_ecmult_multi(scratch, secp384k1_ecmult_multi_var);
-    test_ecmult_multi(NULL, secp384k1_ecmult_multi_var);
-    test_ecmult_multi(scratch, secp384k1_ecmult_pippenger_batch_single);
-    test_ecmult_multi_batch_single(secp384k1_ecmult_pippenger_batch_single);
-    test_ecmult_multi(scratch, secp384k1_ecmult_strauss_batch_single);
-    test_ecmult_multi_batch_single(secp384k1_ecmult_strauss_batch_single);
+    scratch = secp512k1_scratch_create(&CTX->error_callback, 819200);
+    test_ecmult_multi(scratch, secp512k1_ecmult_multi_var);
+    test_ecmult_multi(NULL, secp512k1_ecmult_multi_var);
+    test_ecmult_multi(scratch, secp512k1_ecmult_pippenger_batch_single);
+    test_ecmult_multi_batch_single(secp512k1_ecmult_pippenger_batch_single);
+    test_ecmult_multi(scratch, secp512k1_ecmult_strauss_batch_single);
+    test_ecmult_multi_batch_single(secp512k1_ecmult_strauss_batch_single);
     while (todo > 0) {
         todo -= test_ecmult_multi_random(scratch);
     }
-    secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+    secp512k1_scratch_destroy(&CTX->error_callback, scratch);
 
     /* Run test_ecmult_multi with space for exactly one point */
-    scratch = secp384k1_scratch_create(&CTX->error_callback, secp384k1_strauss_scratch_size(1) + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT);
-    test_ecmult_multi(scratch, secp384k1_ecmult_multi_var);
-    secp384k1_scratch_destroy(&CTX->error_callback, scratch);
+    scratch = secp512k1_scratch_create(&CTX->error_callback, secp512k1_strauss_scratch_size(1) + STRAUSS_SCRATCH_OBJECTS*ALIGNMENT);
+    test_ecmult_multi(scratch, secp512k1_ecmult_multi_var);
+    secp512k1_scratch_destroy(&CTX->error_callback, scratch);
 
     test_ecmult_multi_batch_size_helper();
     test_ecmult_multi_batching();
 }
 
-static void test_wnaf(const secp384k1_scalar *number, int w) {
-    secp384k1_scalar x, two, t;
+static void test_wnaf(const secp512k1_scalar *number, int w) {
+    secp512k1_scalar x, two, t;
     int wnaf[512];
     int zeroes = -1;
     int i;
     int bits;
-    secp384k1_scalar_set_int(&x, 0);
-    secp384k1_scalar_set_int(&two, 2);
-    bits = secp384k1_ecmult_wnaf(wnaf, 512, number, w);
+    secp512k1_scalar_set_int(&x, 0);
+    secp512k1_scalar_set_int(&two, 2);
+    bits = secp512k1_ecmult_wnaf(wnaf, 512, number, w);
     CHECK(bits <= 512);
     for (i = bits-1; i >= 0; i--) {
         int v = wnaf[i];
-        secp384k1_scalar_mul(&x, &x, &two);
+        secp512k1_scalar_mul(&x, &x, &two);
         if (v) {
             CHECK(zeroes == -1 || zeroes >= w-1); /* check that distance between non-zero elements is at least w-1 */
             zeroes=0;
@@ -6281,48 +6281,48 @@ static void test_wnaf(const secp384k1_scalar *number, int w) {
             zeroes++;
         }
         if (v >= 0) {
-            secp384k1_scalar_set_int(&t, v);
+            secp512k1_scalar_set_int(&t, v);
         } else {
-            secp384k1_scalar_set_int(&t, -v);
-            secp384k1_scalar_negate(&t, &t);
+            secp512k1_scalar_set_int(&t, -v);
+            secp512k1_scalar_negate(&t, &t);
         }
-        secp384k1_scalar_add(&x, &x, &t);
+        secp512k1_scalar_add(&x, &x, &t);
     }
-    CHECK(secp384k1_scalar_eq(&x, number)); /* check that wnaf represents number */
+    CHECK(secp512k1_scalar_eq(&x, number)); /* check that wnaf represents number */
 }
 
-static void test_fixed_wnaf(const secp384k1_scalar *number, int w) {
-    secp384k1_scalar x, shift;
+static void test_fixed_wnaf(const secp512k1_scalar *number, int w) {
+    secp512k1_scalar x, shift;
     int wnaf[512] = {0};
     int i;
     int skew;
-    secp384k1_scalar num, unused;
+    secp512k1_scalar num, unused;
 
-    secp384k1_scalar_set_int(&x, 0);
-    secp384k1_scalar_set_int(&shift, 1 << w);
+    secp512k1_scalar_set_int(&x, 0);
+    secp512k1_scalar_set_int(&shift, 1 << w);
     /* Make num a 256-bit scalar. */
-    secp384k1_scalar_split_256(&num, &unused, number);
-    skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+    secp512k1_scalar_split_256(&num, &unused, number);
+    skew = secp512k1_wnaf_fixed(wnaf, &num, w);
 
     for (i = WNAF_SIZE(w)-1; i >= 0; --i) {
-        secp384k1_scalar t;
+        secp512k1_scalar t;
         int v = wnaf[i];
         CHECK(v == 0 || v & 1);  /* check parity */
         CHECK(v > -(1 << w)); /* check range above */
         CHECK(v < (1 << w));  /* check range below */
 
-        secp384k1_scalar_mul(&x, &x, &shift);
+        secp512k1_scalar_mul(&x, &x, &shift);
         if (v >= 0) {
-            secp384k1_scalar_set_int(&t, v);
+            secp512k1_scalar_set_int(&t, v);
         } else {
-            secp384k1_scalar_set_int(&t, -v);
-            secp384k1_scalar_negate(&t, &t);
+            secp512k1_scalar_set_int(&t, -v);
+            secp512k1_scalar_negate(&t, &t);
         }
-        secp384k1_scalar_add(&x, &x, &t);
+        secp512k1_scalar_add(&x, &x, &t);
     }
     /* If skew is 1 then add 1 to num */
-    secp384k1_scalar_cadd_bit(&num, 0, skew == 1);
-    CHECK(secp384k1_scalar_eq(&x, &num));
+    secp512k1_scalar_cadd_bit(&num, 0, skew == 1);
+    CHECK(secp512k1_scalar_eq(&x, &num));
 }
 
 /* Checks that the first 8 elements of wnaf are equal to wnaf_expected and the
@@ -6342,18 +6342,18 @@ static void test_fixed_wnaf_small(void) {
     int wnaf[512] = {0};
     int i;
     int skew;
-    secp384k1_scalar num;
+    secp512k1_scalar num;
 
-    secp384k1_scalar_set_int(&num, 0);
-    skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+    secp512k1_scalar_set_int(&num, 0);
+    skew = secp512k1_wnaf_fixed(wnaf, &num, w);
     for (i = WNAF_SIZE(w)-1; i >= 0; --i) {
         int v = wnaf[i];
         CHECK(v == 0);
     }
     CHECK(skew == 0);
 
-    secp384k1_scalar_set_int(&num, 1);
-    skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+    secp512k1_scalar_set_int(&num, 1);
+    skew = secp512k1_wnaf_fixed(wnaf, &num, w);
     for (i = WNAF_SIZE(w)-1; i >= 1; --i) {
         int v = wnaf[i];
         CHECK(v == 0);
@@ -6363,29 +6363,29 @@ static void test_fixed_wnaf_small(void) {
 
     {
         int wnaf_expected[8] = { 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf, 0xf };
-        secp384k1_scalar_set_int(&num, 0xffffffff);
-        skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+        secp512k1_scalar_set_int(&num, 0xffffffff);
+        skew = secp512k1_wnaf_fixed(wnaf, &num, w);
         test_fixed_wnaf_small_helper(wnaf, wnaf_expected, w);
         CHECK(skew == 0);
     }
     {
         int wnaf_expected[8] = { -1, -1, -1, -1, -1, -1, -1, 0xf };
-        secp384k1_scalar_set_int(&num, 0xeeeeeeee);
-        skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+        secp512k1_scalar_set_int(&num, 0xeeeeeeee);
+        skew = secp512k1_wnaf_fixed(wnaf, &num, w);
         test_fixed_wnaf_small_helper(wnaf, wnaf_expected, w);
         CHECK(skew == 1);
     }
     {
         int wnaf_expected[8] = { 1, 0, 1, 0, 1, 0, 1, 0 };
-        secp384k1_scalar_set_int(&num, 0x01010101);
-        skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+        secp512k1_scalar_set_int(&num, 0x01010101);
+        skew = secp512k1_wnaf_fixed(wnaf, &num, w);
         test_fixed_wnaf_small_helper(wnaf, wnaf_expected, w);
         CHECK(skew == 0);
     }
     {
         int wnaf_expected[8] = { -0xf, 0, 0xf, -0xf, 0, 0xf, 1, 0 };
-        secp384k1_scalar_set_int(&num, 0x01ef1ef1);
-        skew = secp384k1_wnaf_fixed(wnaf, &num, w);
+        secp512k1_scalar_set_int(&num, 0x01ef1ef1);
+        skew = secp512k1_wnaf_fixed(wnaf, &num, w);
         test_fixed_wnaf_small_helper(wnaf, wnaf_expected, w);
         CHECK(skew == 0);
     }
@@ -6393,7 +6393,7 @@ static void test_fixed_wnaf_small(void) {
 
 static void run_wnaf(void) {
     int i;
-    secp384k1_scalar n;
+    secp512k1_scalar n;
 
     /* Test 0 for fixed wnaf */
     test_fixed_wnaf_small();
@@ -6403,55 +6403,55 @@ static void run_wnaf(void) {
         test_wnaf(&n, 4+(i%10));
         test_fixed_wnaf(&n, 4 + (i % 10));
     }
-    secp384k1_scalar_set_int(&n, 0);
-    CHECK(secp384k1_scalar_cond_negate(&n, 1) == -1);
-    CHECK(secp384k1_scalar_is_zero(&n));
-    CHECK(secp384k1_scalar_cond_negate(&n, 0) == 1);
-    CHECK(secp384k1_scalar_is_zero(&n));
+    secp512k1_scalar_set_int(&n, 0);
+    CHECK(secp512k1_scalar_cond_negate(&n, 1) == -1);
+    CHECK(secp512k1_scalar_is_zero(&n));
+    CHECK(secp512k1_scalar_cond_negate(&n, 0) == 1);
+    CHECK(secp512k1_scalar_is_zero(&n));
 }
 
-static int test_ecmult_accumulate_cb(secp384k1_scalar* sc, secp384k1_ge* pt, size_t idx, void* data) {
-    const secp384k1_scalar* indata = (const secp384k1_scalar*)data;
+static int test_ecmult_accumulate_cb(secp512k1_scalar* sc, secp512k1_ge* pt, size_t idx, void* data) {
+    const secp512k1_scalar* indata = (const secp512k1_scalar*)data;
     *sc = *indata;
-    *pt = secp384k1_ge_const_g;
+    *pt = secp512k1_ge_const_g;
     CHECK(idx == 0);
     return 1;
 }
 
-static void test_ecmult_accumulate(secp384k1_sha512* acc, const secp384k1_scalar* x, secp384k1_scratch* scratch) {
-    secp384k1_gej gj, infj;
-    secp384k1_ge r;
-    secp384k1_gej rj[7];
+static void test_ecmult_accumulate(secp512k1_sha512* acc, const secp512k1_scalar* x, secp512k1_scratch* scratch) {
+    secp512k1_gej gj, infj;
+    secp512k1_ge r;
+    secp512k1_gej rj[7];
     unsigned char bytes[129];
     size_t i;
-    secp384k1_gej_set_ge(&gj, &secp384k1_ge_const_g);
-    secp384k1_gej_set_infinity(&infj);
-    secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &rj[0], x);
-    secp384k1_ecmult(&rj[1], &gj, x, NULL);
-    secp384k1_ecmult(&rj[2], &gj, x, &secp384k1_scalar_zero);
-    secp384k1_ecmult(&rj[3], &infj, &secp384k1_scalar_zero, x);
-    CHECK(secp384k1_ecmult_multi_var(&CTX->error_callback, scratch, &rj[4], x, NULL, NULL, 0));
-    CHECK(secp384k1_ecmult_multi_var(&CTX->error_callback, scratch, &rj[5], &secp384k1_scalar_zero, test_ecmult_accumulate_cb, (void*)x, 1));
-    secp384k1_ecmult_const_gej(&rj[6], &secp384k1_ge_const_g, x);
-    secp384k1_ge_set_gej_var(&r, &rj[0]);
+    secp512k1_gej_set_ge(&gj, &secp512k1_ge_const_g);
+    secp512k1_gej_set_infinity(&infj);
+    secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &rj[0], x);
+    secp512k1_ecmult(&rj[1], &gj, x, NULL);
+    secp512k1_ecmult(&rj[2], &gj, x, &secp512k1_scalar_zero);
+    secp512k1_ecmult(&rj[3], &infj, &secp512k1_scalar_zero, x);
+    CHECK(secp512k1_ecmult_multi_var(&CTX->error_callback, scratch, &rj[4], x, NULL, NULL, 0));
+    CHECK(secp512k1_ecmult_multi_var(&CTX->error_callback, scratch, &rj[5], &secp512k1_scalar_zero, test_ecmult_accumulate_cb, (void*)x, 1));
+    secp512k1_ecmult_const_gej(&rj[6], &secp512k1_ge_const_g, x);
+    secp512k1_ge_set_gej_var(&r, &rj[0]);
     for (i = 0; i < ARRAY_SIZE(rj); i++) {
-        CHECK(secp384k1_gej_eq_ge_var(&rj[i], &r));
+        CHECK(secp512k1_gej_eq_ge_var(&rj[i], &r));
     }
-    if (secp384k1_ge_is_infinity(&r)) {
+    if (secp512k1_ge_is_infinity(&r)) {
         const unsigned char zerobyte[1] = {0};
-        secp384k1_sha512_write(&CTX->hash_ctx, acc, zerobyte, 1);
+        secp512k1_sha512_write(&CTX->hash_ctx, acc, zerobyte, 1);
     } else {
-        secp384k1_ge_serialize129(&r, bytes);
-        secp384k1_sha512_write(&CTX->hash_ctx, acc, bytes, sizeof(bytes));
+        secp512k1_ge_serialize129(&r, bytes);
+        secp512k1_sha512_write(&CTX->hash_ctx, acc, bytes, sizeof(bytes));
     }
 }
 
 static void test_ecmult_constants_2bit(void) {
-    secp384k1_scalar x;
-    secp384k1_sha512 acc;
+    secp512k1_scalar x;
+    secp512k1_sha512 acc;
     unsigned char b64[64];
     int i, j;
-    secp384k1_scratch_space *scratch = secp384k1_scratch_space_create(CTX, 131072);
+    secp512k1_scratch_space *scratch = secp512k1_scratch_space_create(CTX, 131072);
 
     static const unsigned char expected64[64] = {
         0x27, 0xbe, 0x8d, 0x70, 0x2c, 0xc8, 0x98, 0xe6,
@@ -6463,62 +6463,62 @@ static void test_ecmult_constants_2bit(void) {
         0x67, 0xe4, 0x66, 0x39, 0x6f, 0xd5, 0xce, 0x47,
         0x4b, 0xd0, 0x89, 0x05, 0x86, 0xdd, 0x92, 0x14
     };
-    secp384k1_sha512_initialize(&acc);
+    secp512k1_sha512_initialize(&acc);
     for (i = 0; i <= 36; ++i) {
-        secp384k1_scalar_set_int(&x, i);
+        secp512k1_scalar_set_int(&x, i);
         test_ecmult_accumulate(&acc, &x, scratch);
-        secp384k1_scalar_negate(&x, &x);
+        secp512k1_scalar_negate(&x, &x);
         test_ecmult_accumulate(&acc, &x, scratch);
     }
     for (i = 0; i < 512; ++i) {
         for (j = 1; j < 256; j += 2) {
             int k;
-            secp384k1_scalar_set_int(&x, j);
-            for (k = 0; k < i; ++k) secp384k1_scalar_add(&x, &x, &x);
+            secp512k1_scalar_set_int(&x, j);
+            for (k = 0; k < i; ++k) secp512k1_scalar_add(&x, &x, &x);
             test_ecmult_accumulate(&acc, &x, scratch);
         }
     }
-    secp384k1_sha512_finalize(&CTX->hash_ctx, &acc, b64);
+    secp512k1_sha512_finalize(&CTX->hash_ctx, &acc, b64);
     CHECK(memcmp(b64, expected64, 64) == 0);
 
-    secp384k1_scratch_space_destroy(CTX, scratch);
+    secp512k1_scratch_space_destroy(CTX, scratch);
 }
 
 static void test_ecmult_constants_sha(uint32_t prefix, size_t iter, const unsigned char* expected64) {
-    secp384k1_scalar x;
-    secp384k1_sha512 acc;
+    secp512k1_scalar x;
+    secp512k1_sha512 acc;
     unsigned char b64[64];
     unsigned char inp[6];
     size_t i;
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
-    secp384k1_scratch_space *scratch = secp384k1_scratch_space_create(CTX, 131072);
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    secp512k1_scratch_space *scratch = secp512k1_scratch_space_create(CTX, 131072);
 
     inp[0] = prefix & 0xFF;
     inp[1] = (prefix >> 8) & 0xFF;
     inp[2] = (prefix >> 16) & 0xFF;
     inp[3] = (prefix >> 24) & 0xFF;
-    secp384k1_sha512_initialize(&acc);
-    secp384k1_scalar_set_int(&x, 0);
+    secp512k1_sha512_initialize(&acc);
+    secp512k1_scalar_set_int(&x, 0);
     test_ecmult_accumulate(&acc, &x, scratch);
-    secp384k1_scalar_set_int(&x, 1);
+    secp512k1_scalar_set_int(&x, 1);
     test_ecmult_accumulate(&acc, &x, scratch);
-    secp384k1_scalar_negate(&x, &x);
+    secp512k1_scalar_negate(&x, &x);
     test_ecmult_accumulate(&acc, &x, scratch);
 
     for (i = 0; i < iter; ++i) {
-        secp384k1_sha512 gen;
+        secp512k1_sha512 gen;
         inp[4] = i & 0xff;
         inp[5] = (i >> 8) & 0xff;
-        secp384k1_sha512_initialize(&gen);
-        secp384k1_sha512_write(hash_ctx, &gen, inp, sizeof(inp));
-        secp384k1_sha512_finalize(hash_ctx, &gen, b64);
-        secp384k1_scalar_set_b64(&x, b64, NULL);
+        secp512k1_sha512_initialize(&gen);
+        secp512k1_sha512_write(hash_ctx, &gen, inp, sizeof(inp));
+        secp512k1_sha512_finalize(hash_ctx, &gen, b64);
+        secp512k1_scalar_set_b64(&x, b64, NULL);
         test_ecmult_accumulate(&acc, &x, scratch);
     }
-    secp384k1_sha512_finalize(hash_ctx, &acc, b64);
+    secp512k1_sha512_finalize(hash_ctx, &acc, b64);
     CHECK(memcmp(b64, expected64, 64) == 0);
 
-    secp384k1_scratch_space_destroy(CTX, scratch);
+    secp512k1_scratch_space_destroy(CTX, scratch);
 }
 
 static void run_ecmult_constants(void) {
@@ -6556,76 +6556,76 @@ static void run_ecmult_constants(void) {
 }
 
 static void run_ecmult_gen_ge(void) {
-    /* Test that secp384k1_ecmult_gen_ge result matches secp384k1_ecmult_gen_gej with
-     * manual Jacobian-to-affine conversion (secp384k1_ge_set_gej) over random scalars */
+    /* Test that secp512k1_ecmult_gen_ge result matches secp512k1_ecmult_gen_gej with
+     * manual Jacobian-to-affine conversion (secp512k1_ge_set_gej) over random scalars */
     int i;
 
     for (i = 0; i < COUNT; i++) {
-        secp384k1_scalar scalar;
-        secp384k1_gej result_gej;
-        secp384k1_ge result_ge, expected_ge;
+        secp512k1_scalar scalar;
+        secp512k1_gej result_gej;
+        secp512k1_ge result_ge, expected_ge;
 
         testutil_random_scalar_order_test(&scalar);
-        secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &result_gej, &scalar);
-        secp384k1_ge_set_gej(&expected_ge, &result_gej);
-        secp384k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &result_ge, &scalar);
+        secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &result_gej, &scalar);
+        secp512k1_ge_set_gej(&expected_ge, &result_gej);
+        secp512k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &result_ge, &scalar);
 
-        CHECK(secp384k1_ge_eq_var(&result_ge, &expected_ge));
+        CHECK(secp512k1_ge_eq_var(&result_ge, &expected_ge));
     }
 }
 
 static void test_ecmult_gen_blind(void) {
     /* Test ecmult_gen() blinding and confirm that the blinding changes, the affine points match, and the z's don't match. */
-    secp384k1_scalar key;
-    secp384k1_scalar b;
+    secp512k1_scalar key;
+    secp512k1_scalar b;
     unsigned char seed64[64];
-    secp384k1_gej pgej;
-    secp384k1_gej pgej2;
-    secp384k1_ge p;
-    secp384k1_ge pge;
+    secp512k1_gej pgej;
+    secp512k1_gej pgej2;
+    secp512k1_ge p;
+    secp512k1_ge pge;
     testutil_random_scalar_order_test(&key);
-    secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &pgej, &key);
+    secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &pgej, &key);
     testrand512(seed64);
     b = CTX->ecmult_gen_ctx.scalar_offset;
     p = CTX->ecmult_gen_ctx.ge_offset;
-    secp384k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, seed64);
-    CHECK(!secp384k1_scalar_eq(&b, &CTX->ecmult_gen_ctx.scalar_offset));
-    secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &pgej2, &key);
+    secp512k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, seed64);
+    CHECK(!secp512k1_scalar_eq(&b, &CTX->ecmult_gen_ctx.scalar_offset));
+    secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &pgej2, &key);
     CHECK(!gej_xyz_equals_gej(&pgej, &pgej2));
-    CHECK(!secp384k1_ge_eq_var(&p, &CTX->ecmult_gen_ctx.ge_offset));
-    secp384k1_ge_set_gej(&pge, &pgej);
-    CHECK(secp384k1_gej_eq_ge_var(&pgej2, &pge));
+    CHECK(!secp512k1_ge_eq_var(&p, &CTX->ecmult_gen_ctx.ge_offset));
+    secp512k1_ge_set_gej(&pge, &pgej);
+    CHECK(secp512k1_gej_eq_ge_var(&pgej2, &pge));
 }
 
 static void test_ecmult_gen_blind_reset(void) {
     /* Test ecmult_gen() blinding reset and confirm that the blinding is consistent. */
-    secp384k1_scalar b;
-    secp384k1_ge p1, p2;
-    secp384k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, 0);
+    secp512k1_scalar b;
+    secp512k1_ge p1, p2;
+    secp512k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, 0);
     b = CTX->ecmult_gen_ctx.scalar_offset;
     p1 = CTX->ecmult_gen_ctx.ge_offset;
-    secp384k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, 0);
-    CHECK(secp384k1_scalar_eq(&b, &CTX->ecmult_gen_ctx.scalar_offset));
+    secp512k1_ecmult_gen_blind(&CTX->ecmult_gen_ctx, &CTX->hash_ctx, 0);
+    CHECK(secp512k1_scalar_eq(&b, &CTX->ecmult_gen_ctx.scalar_offset));
     p2 = CTX->ecmult_gen_ctx.ge_offset;
-    CHECK(secp384k1_ge_eq_var(&p1, &p2));
+    CHECK(secp512k1_ge_eq_var(&p1, &p2));
 }
 
 /* Verify that ecmult_gen for scalars gn for which gn + scalar_offset = {-1,0,1}. */
 static void test_ecmult_gen_edge_cases(void) {
     int i;
-    secp384k1_gej res1, res2, res3;
-    secp384k1_scalar gn = secp384k1_scalar_one; /* gn = 1 */
-    secp384k1_scalar_add(&gn, &gn, &CTX->ecmult_gen_ctx.scalar_offset); /* gn = 1 + scalar_offset */
-    secp384k1_scalar_negate(&gn, &gn); /* gn = -1 - scalar_offset */
+    secp512k1_gej res1, res2, res3;
+    secp512k1_scalar gn = secp512k1_scalar_one; /* gn = 1 */
+    secp512k1_scalar_add(&gn, &gn, &CTX->ecmult_gen_ctx.scalar_offset); /* gn = 1 + scalar_offset */
+    secp512k1_scalar_negate(&gn, &gn); /* gn = -1 - scalar_offset */
 
     for (i = -1; i < 2; ++i) {
         /* Run test with gn = i - scalar_offset (so that the ecmult_gen recoded value represents i). */
-        secp384k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &res1, &gn);
-        secp384k1_ecmult(&res2, NULL, &secp384k1_scalar_zero, &gn);
-        secp384k1_ecmult_const_gej(&res3, &secp384k1_ge_const_g, &gn);
-        CHECK(secp384k1_gej_eq_var(&res1, &res2));
-        CHECK(secp384k1_gej_eq_var(&res1, &res3));
-        secp384k1_scalar_add(&gn, &gn, &secp384k1_scalar_one);
+        secp512k1_ecmult_gen_gej(&CTX->ecmult_gen_ctx, &res1, &gn);
+        secp512k1_ecmult(&res2, NULL, &secp512k1_scalar_zero, &gn);
+        secp512k1_ecmult_const_gej(&res3, &secp512k1_ge_const_g, &gn);
+        CHECK(secp512k1_gej_eq_var(&res1, &res2));
+        CHECK(secp512k1_gej_eq_var(&res1, &res3));
+        secp512k1_scalar_add(&gn, &gn, &secp512k1_scalar_one);
     }
 }
 
@@ -6639,48 +6639,48 @@ static void run_ecmult_gen_blind(void) {
 }
 
 /***** ENDOMORPHISH TESTS *****/
-static void test_scalar_split(const secp384k1_scalar* full) {
-    secp384k1_scalar s, s1, slam;
+static void test_scalar_split(const secp512k1_scalar* full) {
+    secp512k1_scalar s, s1, slam;
     const unsigned char zero[64] = {0};
     unsigned char tmp[64];
 
-    secp384k1_scalar_split_lambda(&s1, &slam, full);
+    secp512k1_scalar_split_lambda(&s1, &slam, full);
 
     /* check slam*lambda + s1 == full */
-    secp384k1_scalar_mul(&s, &secp384k1_const_lambda, &slam);
-    secp384k1_scalar_add(&s, &s, &s1);
-    CHECK(secp384k1_scalar_eq(&s, full));
+    secp512k1_scalar_mul(&s, &secp512k1_const_lambda, &slam);
+    secp512k1_scalar_add(&s, &s, &s1);
+    CHECK(secp512k1_scalar_eq(&s, full));
 
     /* check that both are < 2^256 in magnitude */
-    if (secp384k1_scalar_is_high(&s1)) {
-        secp384k1_scalar_negate(&s1, &s1);
+    if (secp512k1_scalar_is_high(&s1)) {
+        secp512k1_scalar_negate(&s1, &s1);
     }
-    if (secp384k1_scalar_is_high(&slam)) {
-        secp384k1_scalar_negate(&slam, &slam);
+    if (secp512k1_scalar_is_high(&slam)) {
+        secp512k1_scalar_negate(&slam, &slam);
     }
 
-    secp384k1_scalar_get_b64(tmp, &s1);
+    secp512k1_scalar_get_b64(tmp, &s1);
     CHECK(memcmp(zero, tmp, 32) == 0);
-    secp384k1_scalar_get_b64(tmp, &slam);
+    secp512k1_scalar_get_b64(tmp, &slam);
     CHECK(memcmp(zero, tmp, 32) == 0);
 }
 
 
 static void run_endomorphism_tests(void) {
     unsigned i;
-    static secp384k1_scalar s;
-    secp384k1_scalar scalars_near_split_bounds[20];
+    static secp512k1_scalar s;
+    secp512k1_scalar scalars_near_split_bounds[20];
     fill_scalars_near_split_bounds(scalars_near_split_bounds);
-    test_scalar_split(&secp384k1_scalar_zero);
-    test_scalar_split(&secp384k1_scalar_one);
-    secp384k1_scalar_negate(&s,&secp384k1_scalar_one);
+    test_scalar_split(&secp512k1_scalar_zero);
+    test_scalar_split(&secp512k1_scalar_one);
+    secp512k1_scalar_negate(&s,&secp512k1_scalar_one);
     test_scalar_split(&s);
-    test_scalar_split(&secp384k1_const_lambda);
-    secp384k1_scalar_add(&s, &secp384k1_const_lambda, &secp384k1_scalar_one);
+    test_scalar_split(&secp512k1_const_lambda);
+    secp512k1_scalar_add(&s, &secp512k1_const_lambda, &secp512k1_scalar_one);
     test_scalar_split(&s);
 
     for (i = 0; i < 100U * COUNT; ++i) {
-        secp384k1_scalar full;
+        secp512k1_scalar full;
         testutil_random_scalar_order_test(&full);
         test_scalar_split(&full);
     }
@@ -6691,14 +6691,14 @@ static void run_endomorphism_tests(void) {
 
 static void ec_pubkey_parse_pointtest(const unsigned char *input, int xvalid, int yvalid) {
     unsigned char pubkeyc[129];
-    secp384k1_pubkey pubkey;
-    secp384k1_ge ge;
+    secp512k1_pubkey pubkey;
+    secp512k1_ge ge;
     size_t pubkeyclen;
 
     for (pubkeyclen = 3; pubkeyclen <= 129; pubkeyclen++) {
         int32_t i;
         memcpy(&pubkeyc[1], input, 128);
-        SECP384K1_CHECKMEM_UNDEFINE(&pubkeyc[pubkeyclen], 129 - pubkeyclen);
+        SECP512K1_CHECKMEM_UNDEFINE(&pubkeyc[pubkeyclen], 129 - pubkeyclen);
         for (i = 0; i < 256; i++) {
             int xpass;
             int ypass;
@@ -6712,45 +6712,45 @@ static void ec_pubkey_parse_pointtest(const unsigned char *input, int xvalid, in
                 unsigned char pubkeyo[129];
                 size_t outl;
                 memset(&pubkey, 0, sizeof(pubkey));
-                SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-                CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 1);
-                SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+                SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+                CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 1);
+                SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
                 outl = 129;
-                SECP384K1_CHECKMEM_UNDEFINE(pubkeyo, 129);
-                CHECK(secp384k1_ec_pubkey_serialize(CTX, pubkeyo, &outl, &pubkey, SECP384K1_EC_COMPRESSED) == 1);
-                SECP384K1_CHECKMEM_CHECK(pubkeyo, outl);
+                SECP512K1_CHECKMEM_UNDEFINE(pubkeyo, 129);
+                CHECK(secp512k1_ec_pubkey_serialize(CTX, pubkeyo, &outl, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
+                SECP512K1_CHECKMEM_CHECK(pubkeyo, outl);
                 CHECK(outl == 65);
                 CHECK(memcmp(&pubkeyo[1], &pubkeyc[1], 64) == 0);
                 CHECK((pubkeyclen != 65) || (pubkeyo[0] == pubkeyc[0]));
                 if (ypass) {
                     CHECK(pubkeyo[0] == ysign);
-                    CHECK(secp384k1_pubkey_load(CTX, &ge, &pubkey) == 1);
+                    CHECK(secp512k1_pubkey_load(CTX, &ge, &pubkey) == 1);
                     memset(&pubkey, 0, sizeof(pubkey));
-                    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-                    secp384k1_pubkey_save(&pubkey, &ge);
-                    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+                    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+                    secp512k1_pubkey_save(&pubkey, &ge);
+                    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
                     outl = 129;
-                    SECP384K1_CHECKMEM_UNDEFINE(pubkeyo, 129);
-                    CHECK(secp384k1_ec_pubkey_serialize(CTX, pubkeyo, &outl, &pubkey, SECP384K1_EC_UNCOMPRESSED) == 1);
-                    SECP384K1_CHECKMEM_CHECK(pubkeyo, outl);
+                    SECP512K1_CHECKMEM_UNDEFINE(pubkeyo, 129);
+                    CHECK(secp512k1_ec_pubkey_serialize(CTX, pubkeyo, &outl, &pubkey, SECP512K1_EC_UNCOMPRESSED) == 1);
+                    SECP512K1_CHECKMEM_CHECK(pubkeyo, outl);
                     CHECK(outl == 129);
                     CHECK(pubkeyo[0] == 4);
                     CHECK(memcmp(&pubkeyo[1], input, 128) == 0);
                 }
             } else {
                 memset(&pubkey, 0xfe, sizeof(pubkey));
-                SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-                CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 0);
-                SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-                CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+                SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+                CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 0);
+                SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+                CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
             }
         }
     }
 }
 
 static void run_ec_pubkey_parse_test(void) {
-#define SECP384K1_EC_PARSE_TEST_NVALID (12)
-    const unsigned char valid[SECP384K1_EC_PARSE_TEST_NVALID][128] = {
+#define SECP512K1_EC_PARSE_TEST_NVALID (12)
+    const unsigned char valid[SECP512K1_EC_PARSE_TEST_NVALID][128] = {
         {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -6872,8 +6872,8 @@ static void run_ec_pubkey_parse_test(void) {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01
         }
     };
-#define SECP384K1_EC_PARSE_TEST_NXVALID (4)
-    const unsigned char onlyxvalid[SECP384K1_EC_PARSE_TEST_NXVALID][128] = {
+#define SECP512K1_EC_PARSE_TEST_NXVALID (4)
+    const unsigned char onlyxvalid[SECP512K1_EC_PARSE_TEST_NXVALID][128] = {
         {
             0x29, 0x81, 0x18, 0xa6, 0x6e, 0xe4, 0x8e, 0x72, 0xb3, 0xfb, 0xdf, 0xad, 0x04, 0x35, 0xad, 0x5c,
             0xcb, 0x0b, 0x96, 0xbe, 0x52, 0x1f, 0x6d, 0x40, 0xb3, 0xbd, 0x59, 0x2e, 0x2b, 0xc1, 0xdd, 0x46,
@@ -6915,8 +6915,8 @@ static void run_ec_pubkey_parse_test(void) {
             0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf9, 0x1f, 0x1b, 0xda
         }
     };
-#define SECP384K1_EC_PARSE_TEST_NINVALID (7)
-    const unsigned char invalid[SECP384K1_EC_PARSE_TEST_NINVALID][128] = {
+#define SECP512K1_EC_PARSE_TEST_NINVALID (7)
+    const unsigned char invalid[SECP512K1_EC_PARSE_TEST_NINVALID][128] = {
         {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -7008,331 +7008,331 @@ static void run_ec_pubkey_parse_test(void) {
     };
     unsigned char sout[129];
     unsigned char shortkey[2] = { 0 };
-    secp384k1_ge ge;
-    secp384k1_pubkey pubkey;
+    secp512k1_ge ge;
+    secp512k1_pubkey pubkey;
     size_t len;
     int32_t i;
 
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkeyc[129], 1);
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkeyc_comp[65], 1);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkeyc[129], 1);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkeyc_comp[65], 1);
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(shortkey, 2);
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 0) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(shortkey, 2);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 0) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     for (i = 0; i < 256 ; i++) {
         memset(&pubkey, 0xfe, sizeof(pubkey));
         shortkey[0] = i;
-        SECP384K1_CHECKMEM_UNDEFINE(&shortkey[1], 1);
-        SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-        CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 1) == 0);
-        SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-        CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+        SECP512K1_CHECKMEM_UNDEFINE(&shortkey[1], 1);
+        SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+        CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 1) == 0);
+        SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+        CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     }
     for (i = 0; i < 65536 ; i++) {
         memset(&pubkey, 0xfe, sizeof(pubkey));
         shortkey[0] = i & 255;
         shortkey[1] = i >> 8;
-        SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-        CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 2) == 0);
-        SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-        CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+        SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+        CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, shortkey, 2) == 0);
+        SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+        CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     }
 
     /* Uncompressed public key parsing and serialization. */
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 65) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_parse(CTX, NULL, pubkeyc, 129));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 65) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_parse(CTX, NULL, pubkeyc, 129));
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_parse(CTX, &pubkey, NULL, 129));
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_parse(CTX, &pubkey, NULL, 129));
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 128) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 128) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 130) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 130) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     memset(&pubkey, 0, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 129) == 1);
-    CHECK(secp384k1_ec_pubkey_parse(secp384k1_context_static, &pubkey, pubkeyc, 129) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&ge, sizeof(ge));
-    CHECK(secp384k1_pubkey_load(CTX, &ge, &pubkey) == 1);
-    SECP384K1_CHECKMEM_CHECK(&ge.x, sizeof(ge.x));
-    SECP384K1_CHECKMEM_CHECK(&ge.y, sizeof(ge.y));
-    SECP384K1_CHECKMEM_CHECK(&ge.infinity, sizeof(ge.infinity));
-    CHECK(secp384k1_ge_eq_var(&ge, &secp384k1_ge_const_g));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, 129) == 1);
+    CHECK(secp512k1_ec_pubkey_parse(secp512k1_context_static, &pubkey, pubkeyc, 129) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&ge, sizeof(ge));
+    CHECK(secp512k1_pubkey_load(CTX, &ge, &pubkey) == 1);
+    SECP512K1_CHECKMEM_CHECK(&ge.x, sizeof(ge.x));
+    SECP512K1_CHECKMEM_CHECK(&ge.y, sizeof(ge.y));
+    SECP512K1_CHECKMEM_CHECK(&ge.infinity, sizeof(ge.infinity));
+    CHECK(secp512k1_ge_eq_var(&ge, &secp512k1_ge_const_g));
     len = 129;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_serialize(CTX, NULL, &len, &pubkey, SECP384K1_EC_UNCOMPRESSED));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_serialize(CTX, NULL, &len, &pubkey, SECP512K1_EC_UNCOMPRESSED));
     CHECK(len == 0);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_serialize(CTX, sout, NULL, &pubkey, SECP384K1_EC_UNCOMPRESSED));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_serialize(CTX, sout, NULL, &pubkey, SECP512K1_EC_UNCOMPRESSED));
     len = 129;
-    SECP384K1_CHECKMEM_UNDEFINE(sout, 129);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_serialize(CTX, sout, &len, NULL, SECP384K1_EC_UNCOMPRESSED));
-    SECP384K1_CHECKMEM_CHECK(sout, 129);
-    CHECK(len == 0);
-    len = 129;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, ~0));
+    SECP512K1_CHECKMEM_UNDEFINE(sout, 129);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_serialize(CTX, sout, &len, NULL, SECP512K1_EC_UNCOMPRESSED));
+    SECP512K1_CHECKMEM_CHECK(sout, 129);
     CHECK(len == 0);
     len = 129;
-    SECP384K1_CHECKMEM_UNDEFINE(sout, 129);
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP384K1_EC_UNCOMPRESSED) == 1);
-    SECP384K1_CHECKMEM_CHECK(sout, 129);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, ~0));
+    CHECK(len == 0);
+    len = 129;
+    SECP512K1_CHECKMEM_UNDEFINE(sout, 129);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP512K1_EC_UNCOMPRESSED) == 1);
+    SECP512K1_CHECKMEM_CHECK(sout, 129);
     CHECK(len == 129);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_parse(CTX, NULL, NULL, 129));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_parse(CTX, NULL, NULL, 129));
 
     /* Compressed public key parsing and serialization. */
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 64) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 64) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     memset(&pubkey, 0xfe, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 66) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_pubkey_load(CTX, &ge, &pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 66) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_pubkey_load(CTX, &ge, &pubkey));
     memset(&pubkey, 0, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 65) == 1);
-    CHECK(secp384k1_ec_pubkey_parse(secp384k1_context_static, &pubkey, pubkeyc_comp, 65) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&ge, sizeof(ge));
-    CHECK(secp384k1_pubkey_load(CTX, &ge, &pubkey) == 1);
-    SECP384K1_CHECKMEM_CHECK(&ge.x, sizeof(ge.x));
-    SECP384K1_CHECKMEM_CHECK(&ge.y, sizeof(ge.y));
-    SECP384K1_CHECKMEM_CHECK(&ge.infinity, sizeof(ge.infinity));
-    CHECK(secp384k1_ge_eq_var(&ge, &secp384k1_ge_const_g));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc_comp, 65) == 1);
+    CHECK(secp512k1_ec_pubkey_parse(secp512k1_context_static, &pubkey, pubkeyc_comp, 65) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&ge, sizeof(ge));
+    CHECK(secp512k1_pubkey_load(CTX, &ge, &pubkey) == 1);
+    SECP512K1_CHECKMEM_CHECK(&ge.x, sizeof(ge.x));
+    SECP512K1_CHECKMEM_CHECK(&ge.y, sizeof(ge.y));
+    SECP512K1_CHECKMEM_CHECK(&ge.infinity, sizeof(ge.infinity));
+    CHECK(secp512k1_ge_eq_var(&ge, &secp512k1_ge_const_g));
     len = 64;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP384K1_EC_COMPRESSED));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP512K1_EC_COMPRESSED));
     CHECK(len == 64);
     len = 65;
-    SECP384K1_CHECKMEM_UNDEFINE(sout, 129);
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP384K1_EC_COMPRESSED) == 1);
-    SECP384K1_CHECKMEM_CHECK(sout, 65);
+    SECP512K1_CHECKMEM_UNDEFINE(sout, 129);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, sout, &len, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
+    SECP512K1_CHECKMEM_CHECK(sout, 65);
     CHECK(len == 65);
     CHECK(memcmp(sout, pubkeyc_comp, 65) == 0);
 
-    for (i = 0; i < SECP384K1_EC_PARSE_TEST_NVALID; i++) {
+    for (i = 0; i < SECP512K1_EC_PARSE_TEST_NVALID; i++) {
         ec_pubkey_parse_pointtest(valid[i], 1, 1);
     }
-    for (i = 0; i < SECP384K1_EC_PARSE_TEST_NXVALID; i++) {
+    for (i = 0; i < SECP512K1_EC_PARSE_TEST_NXVALID; i++) {
         ec_pubkey_parse_pointtest(onlyxvalid[i], 1, 0);
     }
-    for (i = 0; i < SECP384K1_EC_PARSE_TEST_NINVALID; i++) {
+    for (i = 0; i < SECP512K1_EC_PARSE_TEST_NINVALID; i++) {
         ec_pubkey_parse_pointtest(invalid[i], 0, 0);
     }
 }
 
 static void run_eckey_edge_case_test(void) {
-    const unsigned char *orderc = secp384k1_group_order_bytes;
-    const unsigned char zeros[sizeof(secp384k1_pubkey)] = {0x00};
+    const unsigned char *orderc = secp512k1_group_order_bytes;
+    const unsigned char zeros[sizeof(secp512k1_pubkey)] = {0x00};
     unsigned char ctmp[65];
     unsigned char ctmp2[65];
-    secp384k1_pubkey pubkey;
-    secp384k1_pubkey pubkey2;
-    secp384k1_pubkey pubkey_one;
-    secp384k1_pubkey pubkey_negone;
-    const secp384k1_pubkey *pubkeys[3];
+    secp512k1_pubkey pubkey;
+    secp512k1_pubkey pubkey2;
+    secp512k1_pubkey pubkey_one;
+    secp512k1_pubkey pubkey_negone;
+    const secp512k1_pubkey *pubkeys[3];
     size_t len;
     int i;
-    CHECK(secp384k1_ec_seckey_verify(CTX, orderc) == 0);
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, orderc) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    CHECK(secp512k1_ec_seckey_verify(CTX, orderc) == 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, orderc) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     memset(ctmp, 255, 64);
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 0);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 0);
     memset(&pubkey, 1, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     memset(ctmp, 0, 64);
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 0);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 0);
     memset(&pubkey, 1, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     ctmp[63] = 0x01;
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 1);
     memset(&pubkey, 0, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) > 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) > 0);
     pubkey_one = pubkey;
     memcpy(ctmp, orderc, 64);
     ctmp[63] = 0x0a;
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 0);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 0);
     memset(&pubkey, 1, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     ctmp[63] = 0x08;
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 1);
     memset(&pubkey, 0, sizeof(pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) > 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(pubkey));
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, ctmp) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) > 0);
     pubkey_negone = pubkey;
     memset(ctmp2, 0, 64);
-    CHECK(secp384k1_ec_seckey_tweak_add(CTX, ctmp, ctmp2) == 1);
+    CHECK(secp512k1_ec_seckey_tweak_add(CTX, ctmp, ctmp2) == 1);
     CHECK(memcmp(orderc, ctmp, 63) == 0 && ctmp[63] == 0x08);
     memcpy(&pubkey2, &pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
     CHECK(memcmp(&pubkey, &pubkey2, sizeof(pubkey)) == 0);
-    CHECK(secp384k1_ec_seckey_tweak_mul(CTX, ctmp, ctmp2) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_mul(CTX, ctmp, ctmp2) == 0);
     CHECK(memcmp(zeros, ctmp, 64) == 0);
-    CHECK(secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey, ctmp2) == 0);
+    CHECK(secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey, ctmp2) == 0);
     CHECK(memcmp(&pubkey, zeros, sizeof(pubkey)) == 0);
     memcpy(&pubkey, &pubkey2, sizeof(pubkey));
     memcpy(ctmp, orderc, 64);
     memset(ctmp2, 0, 64);
     ctmp2[63] = 0x01;
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp2) == 1);
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 0);
-    CHECK(secp384k1_ec_seckey_tweak_add(CTX, ctmp, ctmp2) == 0);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp2) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_add(CTX, ctmp, ctmp2) == 0);
     CHECK(memcmp(zeros, ctmp, 64) == 0);
     memcpy(ctmp, orderc, 64);
-    CHECK(secp384k1_ec_seckey_tweak_mul(CTX, ctmp, ctmp2) == 0);
-    CHECK(memcmp(zeros, ctmp, 64) == 0);
-    memcpy(ctmp, orderc, 64);
-    ctmp[63] = 0x08;
-    CHECK(secp384k1_ec_seckey_tweak_add(CTX, ctmp, orderc) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_mul(CTX, ctmp, ctmp2) == 0);
     CHECK(memcmp(zeros, ctmp, 64) == 0);
     memcpy(ctmp, orderc, 64);
     ctmp[63] = 0x08;
-    CHECK(secp384k1_ec_seckey_tweak_mul(CTX, ctmp, orderc) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_add(CTX, ctmp, orderc) == 0);
     CHECK(memcmp(zeros, ctmp, 64) == 0);
     memcpy(ctmp, orderc, 64);
     ctmp[63] = 0x08;
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, orderc) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_mul(CTX, ctmp, orderc) == 0);
+    CHECK(memcmp(zeros, ctmp, 64) == 0);
+    memcpy(ctmp, orderc, 64);
+    ctmp[63] = 0x08;
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, orderc) == 0);
     CHECK(memcmp(&pubkey, zeros, sizeof(pubkey)) == 0);
     memcpy(&pubkey, &pubkey2, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey, orderc) == 0);
+    CHECK(secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey, orderc) == 0);
     CHECK(memcmp(&pubkey, zeros, sizeof(pubkey)) == 0);
     memcpy(&pubkey, &pubkey2, sizeof(pubkey));
     memcpy(ctmp, orderc, 64);
     ctmp[63] = 0x08;
     memset(ctmp2, 0, 64);
     ctmp2[63] = 1;
-    CHECK(secp384k1_ec_seckey_tweak_add(CTX, ctmp2, ctmp) == 0);
+    CHECK(secp512k1_ec_seckey_tweak_add(CTX, ctmp2, ctmp) == 0);
     CHECK(memcmp(zeros, ctmp2, 64) == 0);
     ctmp2[63] = 1;
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 0);
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 0);
     CHECK(memcmp(&pubkey, zeros, sizeof(pubkey)) == 0);
     memcpy(&pubkey, &pubkey2, sizeof(pubkey));
     ctmp2[63] = 2;
-    CHECK(secp384k1_ec_seckey_tweak_add(CTX, ctmp2, ctmp) == 1);
+    CHECK(secp512k1_ec_seckey_tweak_add(CTX, ctmp2, ctmp) == 1);
     CHECK(memcmp(ctmp2, zeros, 63) == 0 && ctmp2[63] == 1);
     ctmp2[63] = 2;
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
     ctmp2[63] = 1;
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey2, ctmp2) == 1);
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey2, ctmp2) == 1);
     CHECK(memcmp(&pubkey, &pubkey2, sizeof(pubkey)) == 0);
-    CHECK(secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2) == 1);
     ctmp2[63] = 2;
-    CHECK(secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey2, ctmp2) == 1);
+    CHECK(secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey2, ctmp2) == 1);
     CHECK(memcmp(&pubkey, &pubkey2, sizeof(pubkey)) == 0);
     memset(&pubkey, 0, 64);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, ctmp2));
     CHECK(memcmp(&pubkey, zeros, sizeof(pubkey)) == 0);
     memcpy(&pubkey, &pubkey2, sizeof(pubkey));
     memset(&pubkey2, 0, 64);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey2, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey2, ctmp2));
     CHECK(memcmp(&pubkey2, zeros, sizeof(pubkey2)) == 0);
-    CHECK(secp384k1_ec_seckey_verify(CTX, ctmp) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_seckey_verify(CTX, NULL));
+    CHECK(secp512k1_ec_seckey_verify(CTX, ctmp) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_seckey_verify(CTX, NULL));
     memset(ctmp2, 0, 64);
     ctmp2[63] = 4;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_add(CTX, NULL, ctmp2));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_add(CTX, NULL, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, NULL));
     memset(ctmp2, 0, 64);
     ctmp2[63] = 4;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_mul(CTX, NULL, ctmp2));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_mul(CTX, NULL, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey, NULL));
     memset(ctmp2, 0, 64);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_seckey_tweak_add(CTX, NULL, ctmp2));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_seckey_tweak_add(CTX, ctmp, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_seckey_tweak_add(CTX, NULL, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_seckey_tweak_add(CTX, ctmp, NULL));
     memset(ctmp2, 0, 64);
     ctmp2[63] = 1;
-    CHECK_ILLEGAL(CTX, secp384k1_ec_seckey_tweak_mul(CTX, NULL, ctmp2));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_seckey_tweak_mul(CTX, ctmp, NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_create(CTX, NULL, ctmp));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_seckey_tweak_mul(CTX, NULL, ctmp2));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_seckey_tweak_mul(CTX, ctmp, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_create(CTX, NULL, ctmp));
     memset(&pubkey, 1, sizeof(pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_create(CTX, &pubkey, NULL));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_create(CTX, &pubkey, NULL));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     pubkeys[0] = &pubkey_one;
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkeys[0], sizeof(secp384k1_pubkey *));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkeys[1], sizeof(secp384k1_pubkey *));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkeys[2], sizeof(secp384k1_pubkey *));
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 0));
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_combine(CTX, NULL, pubkeys, 1));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_combine(CTX, &pubkey, NULL, 1));
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkeys[0], sizeof(secp512k1_pubkey *));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkeys[1], sizeof(secp512k1_pubkey *));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkeys[2], sizeof(secp512k1_pubkey *));
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 0));
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_combine(CTX, NULL, pubkeys, 1));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_combine(CTX, &pubkey, NULL, 1));
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     pubkeys[0] = &pubkey_negone;
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(secp384k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 1) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) > 0);
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(secp512k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 1) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) > 0);
     len = 65;
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, ctmp, &len, &pubkey, SECP384K1_EC_COMPRESSED) == 1);
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, ctmp2, &len, &pubkey_negone, SECP384K1_EC_COMPRESSED) == 1);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, ctmp, &len, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, ctmp2, &len, &pubkey_negone, SECP512K1_EC_COMPRESSED) == 1);
     CHECK(memcmp(ctmp, ctmp2, 65) == 0);
     pubkeys[0] = &pubkey_one;
     pubkeys[1] = &pubkey_negone;
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(secp384k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 2) == 0);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) == 0);
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(secp512k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 2) == 0);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) == 0);
     pubkeys[2] = &pubkey_one;
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(secp384k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 3) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) > 0);
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(secp512k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 3) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) > 0);
     for (i = 0; i < 3; i++) {
-        const secp384k1_pubkey *original_ptr = pubkeys[i];
-        secp384k1_pubkey result;
+        const secp512k1_pubkey *original_ptr = pubkeys[i];
+        secp512k1_pubkey result;
         pubkeys[i] = NULL;
-        CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_combine(CTX, &result, pubkeys, 3));
+        CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_combine(CTX, &result, pubkeys, 3));
         pubkeys[i] = original_ptr;
     }
     len = 65;
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, ctmp, &len, &pubkey, SECP384K1_EC_COMPRESSED) == 1);
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, ctmp2, &len, &pubkey_one, SECP384K1_EC_COMPRESSED) == 1);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, ctmp, &len, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, ctmp2, &len, &pubkey_one, SECP512K1_EC_COMPRESSED) == 1);
     CHECK(memcmp(ctmp, ctmp2, 65) == 0);
     pubkeys[1] = &pubkey_one;
-    memset(&pubkey, 255, sizeof(secp384k1_pubkey));
-    SECP384K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(secp384k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 2) == 1);
-    SECP384K1_CHECKMEM_CHECK(&pubkey, sizeof(secp384k1_pubkey));
-    CHECK(memcmp(&pubkey, zeros, sizeof(secp384k1_pubkey)) > 0);
+    memset(&pubkey, 255, sizeof(secp512k1_pubkey));
+    SECP512K1_CHECKMEM_UNDEFINE(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(secp512k1_ec_pubkey_combine(CTX, &pubkey, pubkeys, 2) == 1);
+    SECP512K1_CHECKMEM_CHECK(&pubkey, sizeof(secp512k1_pubkey));
+    CHECK(memcmp(&pubkey, zeros, sizeof(secp512k1_pubkey)) > 0);
 }
 
 static void run_eckey_negate_test(void) {
@@ -7342,40 +7342,40 @@ static void run_eckey_negate_test(void) {
     testutil_random_scalar_order_b64(seckey);
     memcpy(seckey_tmp, seckey, 64);
 
-    CHECK(secp384k1_ec_seckey_negate(CTX, seckey) == 1);
+    CHECK(secp512k1_ec_seckey_negate(CTX, seckey) == 1);
     CHECK(memcmp(seckey, seckey_tmp, 64) != 0);
-    CHECK(secp384k1_ec_seckey_negate(CTX, seckey) == 1);
+    CHECK(secp512k1_ec_seckey_negate(CTX, seckey) == 1);
     CHECK(memcmp(seckey, seckey_tmp, 64) == 0);
 
     memset(seckey, 0, 64);
     memset(seckey_tmp, 0, 64);
-    CHECK(secp384k1_ec_seckey_negate(CTX, seckey) == 0);
+    CHECK(secp512k1_ec_seckey_negate(CTX, seckey) == 0);
     CHECK(memcmp(seckey, seckey_tmp, 64) == 0);
 
     testutil_random_scalar_order_b64(seckey);
     memset(seckey, 0xFF, 32);
     memset(seckey_tmp, 0, 64);
-    CHECK(secp384k1_ec_seckey_negate(CTX, seckey) == 0);
+    CHECK(secp512k1_ec_seckey_negate(CTX, seckey) == 0);
     CHECK(memcmp(seckey, seckey_tmp, 64) == 0);
 }
 
-static void random_sign(secp384k1_scalar *sigr, secp384k1_scalar *sigs, const secp384k1_scalar *key, const secp384k1_scalar *msg, int *recid) {
-    secp384k1_scalar nonce;
+static void random_sign(secp512k1_scalar *sigr, secp512k1_scalar *sigs, const secp512k1_scalar *key, const secp512k1_scalar *msg, int *recid) {
+    secp512k1_scalar nonce;
     do {
         testutil_random_scalar_order_test(&nonce);
-    } while(!secp384k1_ecdsa_sig_sign(&CTX->ecmult_gen_ctx, sigr, sigs, key, msg, &nonce, recid));
+    } while(!secp512k1_ecdsa_sig_sign(&CTX->ecmult_gen_ctx, sigr, sigs, key, msg, &nonce, recid));
 }
 
 static void test_ecdsa_sign_verify(void) {
-    secp384k1_ge pub;
-    secp384k1_scalar one;
-    secp384k1_scalar msg, key;
-    secp384k1_scalar sigr, sigs;
+    secp512k1_ge pub;
+    secp512k1_scalar one;
+    secp512k1_scalar msg, key;
+    secp512k1_scalar sigr, sigs;
     int getrec;
     int recid;
     testutil_random_scalar_order_test(&msg);
     testutil_random_scalar_order_test(&key);
-    secp384k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &pub, &key);
+    secp512k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &pub, &key);
     getrec = testrand_bits(1);
     if (getrec) {
         random_sign(&sigr, &sigs, &key, &msg, &recid);
@@ -7383,10 +7383,10 @@ static void test_ecdsa_sign_verify(void) {
     } else {
         random_sign(&sigr, &sigs, &key, &msg, NULL);
     }
-    CHECK(secp384k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
-    secp384k1_scalar_set_int(&one, 1);
-    secp384k1_scalar_add(&msg, &msg, &one);
-    CHECK(!secp384k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
+    CHECK(secp512k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
+    secp512k1_scalar_set_int(&one, 1);
+    secp512k1_scalar_add(&msg, &msg, &one);
+    CHECK(!secp512k1_ecdsa_sig_verify(&sigr, &sigs, &pub, &msg));
 }
 
 static void run_ecdsa_sign_verify(void) {
@@ -7420,7 +7420,7 @@ static int nonce_function_test_retry(unsigned char *nonce64, const unsigned char
         return 1;
     }
     if (counter < 5) {
-        memcpy(nonce64, secp384k1_group_order_bytes, 64);
+        memcpy(nonce64, secp512k1_group_order_bytes, 64);
         if (counter == 4) {
             nonce64[63]++;
         }
@@ -7432,9 +7432,9 @@ static int nonce_function_test_retry(unsigned char *nonce64, const unsigned char
     return nonce_function_rfc6979(nonce64, msg64, key64, algo16, data, counter - 5);
 }
 
-static int is_empty_signature(const secp384k1_ecdsa_signature *sig) {
-    static const unsigned char res[sizeof(secp384k1_ecdsa_signature)] = {0};
-    return memcmp(sig, res, sizeof(secp384k1_ecdsa_signature)) == 0;
+static int is_empty_signature(const secp512k1_ecdsa_signature *sig) {
+    static const unsigned char res[sizeof(secp512k1_ecdsa_signature)] = {0};
+    return memcmp(sig, res, sizeof(secp512k1_ecdsa_signature)) == 0;
 }
 
 static void test_ecdsa_end_to_end(void) {
@@ -7442,36 +7442,36 @@ static void test_ecdsa_end_to_end(void) {
     unsigned char privkey[64];
     unsigned char message[64];
     unsigned char privkey2[64];
-    secp384k1_ecdsa_signature signature[6];
-    secp384k1_scalar r, s;
+    secp512k1_ecdsa_signature signature[6];
+    secp512k1_scalar r, s;
     unsigned char sig[140];
     size_t siglen = 140;
     unsigned char pubkeyc[129];
     size_t pubkeyclen = 129;
-    secp384k1_pubkey pubkey;
-    secp384k1_pubkey pubkey_tmp;
+    secp512k1_pubkey pubkey;
+    secp512k1_pubkey pubkey_tmp;
     unsigned char seckey[520];
     size_t seckeylen = 520;
 
     {
-        secp384k1_scalar msg, key;
+        secp512k1_scalar msg, key;
         testutil_random_scalar_order_test(&msg);
         testutil_random_scalar_order_test(&key);
-        secp384k1_scalar_get_b64(privkey, &key);
-        secp384k1_scalar_get_b64(message, &msg);
+        secp512k1_scalar_get_b64(privkey, &key);
+        secp512k1_scalar_get_b64(message, &msg);
     }
 
-    CHECK(secp384k1_ec_seckey_verify(CTX, privkey) == 1);
-    CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
+    CHECK(secp512k1_ec_seckey_verify(CTX, privkey) == 1);
+    CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, privkey) == 1);
 
-    CHECK(secp384k1_ec_pubkey_serialize(CTX, pubkeyc, &pubkeyclen, &pubkey, testrand_bits(1) == 1 ? SECP384K1_EC_COMPRESSED : SECP384K1_EC_UNCOMPRESSED));
+    CHECK(secp512k1_ec_pubkey_serialize(CTX, pubkeyc, &pubkeyclen, &pubkey, testrand_bits(1) == 1 ? SECP512K1_EC_COMPRESSED : SECP512K1_EC_UNCOMPRESSED));
     memset(&pubkey, 0, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 1);
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pubkeyc, pubkeyclen) == 1);
 
     memcpy(&pubkey_tmp, &pubkey, sizeof(pubkey));
-    CHECK(secp384k1_ec_pubkey_negate(CTX, &pubkey_tmp) == 1);
+    CHECK(secp512k1_ec_pubkey_negate(CTX, &pubkey_tmp) == 1);
     CHECK(memcmp(&pubkey_tmp, &pubkey, sizeof(pubkey)) != 0);
-    CHECK(secp384k1_ec_pubkey_negate(CTX, &pubkey_tmp) == 1);
+    CHECK(secp512k1_ec_pubkey_negate(CTX, &pubkey_tmp) == 1);
     CHECK(memcmp(&pubkey_tmp, &pubkey, sizeof(pubkey)) == 0);
 
     CHECK(ec_privkey_export_der(CTX, seckey, &seckeylen, privkey, testrand_bits(1) == 1));
@@ -7482,15 +7482,15 @@ static void test_ecdsa_end_to_end(void) {
         int ret1;
         int ret2;
         unsigned char rnd[64];
-        secp384k1_pubkey pubkey2;
+        secp512k1_pubkey pubkey2;
         testrand512_test(rnd);
-        ret1 = secp384k1_ec_seckey_tweak_add(CTX, privkey, rnd);
-        ret2 = secp384k1_ec_pubkey_tweak_add(CTX, &pubkey, rnd);
+        ret1 = secp512k1_ec_seckey_tweak_add(CTX, privkey, rnd);
+        ret2 = secp512k1_ec_pubkey_tweak_add(CTX, &pubkey, rnd);
         CHECK(ret1 == ret2);
         if (ret1 == 0) {
             return;
         }
-        CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey2, privkey) == 1);
+        CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey2, privkey) == 1);
         CHECK(memcmp(&pubkey, &pubkey2, sizeof(pubkey)) == 0);
     }
 
@@ -7498,26 +7498,26 @@ static void test_ecdsa_end_to_end(void) {
         int ret1;
         int ret2;
         unsigned char rnd[64];
-        secp384k1_pubkey pubkey2;
+        secp512k1_pubkey pubkey2;
         testrand512_test(rnd);
-        ret1 = secp384k1_ec_seckey_tweak_mul(CTX, privkey, rnd);
-        ret2 = secp384k1_ec_pubkey_tweak_mul(CTX, &pubkey, rnd);
+        ret1 = secp512k1_ec_seckey_tweak_mul(CTX, privkey, rnd);
+        ret2 = secp512k1_ec_pubkey_tweak_mul(CTX, &pubkey, rnd);
         CHECK(ret1 == ret2);
         if (ret1 == 0) {
             return;
         }
-        CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey2, privkey) == 1);
+        CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey2, privkey) == 1);
         CHECK(memcmp(&pubkey, &pubkey2, sizeof(pubkey)) == 0);
     }
 
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[0], message, privkey, NULL, NULL) == 1);
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[4], message, privkey, NULL, NULL) == 1);
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[1], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[0], message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[4], message, privkey, NULL, NULL) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[1], message, privkey, NULL, extra) == 1);
     extra[63] = 1;
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[2], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[2], message, privkey, NULL, extra) == 1);
     extra[63] = 0;
     extra[0] = 1;
-    CHECK(secp384k1_ecdsa_sign(CTX, &signature[3], message, privkey, NULL, extra) == 1);
+    CHECK(secp512k1_ecdsa_sign(CTX, &signature[3], message, privkey, NULL, extra) == 1);
     CHECK(memcmp(&signature[0], &signature[4], sizeof(signature[0])) == 0);
     CHECK(memcmp(&signature[0], &signature[1], sizeof(signature[0])) != 0);
     CHECK(memcmp(&signature[0], &signature[2], sizeof(signature[0])) != 0);
@@ -7526,51 +7526,51 @@ static void test_ecdsa_end_to_end(void) {
     CHECK(memcmp(&signature[1], &signature[3], sizeof(signature[0])) != 0);
     CHECK(memcmp(&signature[2], &signature[3], sizeof(signature[0])) != 0);
 
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[1], message, &pubkey) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[2], message, &pubkey) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[3], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[1], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[2], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[3], message, &pubkey) == 1);
 
-    CHECK(!secp384k1_ecdsa_signature_normalize(CTX, NULL, &signature[0]));
-    secp384k1_ecdsa_signature_load(CTX, &r, &s, &signature[0]);
-    secp384k1_scalar_negate(&s, &s);
-    secp384k1_ecdsa_signature_save(&signature[5], &r, &s);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 0);
-    CHECK(secp384k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
-    CHECK(secp384k1_ecdsa_signature_normalize(CTX, &signature[5], &signature[5]));
-    CHECK(!secp384k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
-    CHECK(!secp384k1_ecdsa_signature_normalize(CTX, &signature[5], &signature[5]));
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 1);
-    secp384k1_scalar_negate(&s, &s);
-    secp384k1_ecdsa_signature_save(&signature[5], &r, &s);
-    CHECK(!secp384k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 1);
+    CHECK(!secp512k1_ecdsa_signature_normalize(CTX, NULL, &signature[0]));
+    secp512k1_ecdsa_signature_load(CTX, &r, &s, &signature[0]);
+    secp512k1_scalar_negate(&s, &s);
+    secp512k1_ecdsa_signature_save(&signature[5], &r, &s);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 0);
+    CHECK(secp512k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
+    CHECK(secp512k1_ecdsa_signature_normalize(CTX, &signature[5], &signature[5]));
+    CHECK(!secp512k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
+    CHECK(!secp512k1_ecdsa_signature_normalize(CTX, &signature[5], &signature[5]));
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 1);
+    secp512k1_scalar_negate(&s, &s);
+    secp512k1_ecdsa_signature_save(&signature[5], &r, &s);
+    CHECK(!secp512k1_ecdsa_signature_normalize(CTX, NULL, &signature[5]));
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[5], message, &pubkey) == 1);
     CHECK(memcmp(&signature[5], &signature[0], 128) == 0);
 
-    CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, sig, &siglen, &signature[0]) == 1);
+    CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, sig, &siglen, &signature[0]) == 1);
     memset(&signature[0], 0, sizeof(signature[0]));
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &signature[0], sig, siglen) == 1);
-    CHECK(secp384k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 1);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &signature[0], sig, siglen) == 1);
+    CHECK(secp512k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 1);
     {
         unsigned char sig2[140];
         size_t siglen2 = siglen;
-        CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, sig2, &siglen2, &signature[0]) == 1);
+        CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, sig2, &siglen2, &signature[0]) == 1);
         CHECK(siglen2 == siglen);
         CHECK(memcmp(sig2, sig, siglen) == 0);
         siglen2 = siglen - 1;
-        CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, sig2, &siglen2, &signature[0]) == 0);
+        CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, sig2, &siglen2, &signature[0]) == 0);
         CHECK(siglen2 == siglen);
     }
     siglen = 140;
-    CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, sig, &siglen, &signature[0]) == 1);
+    CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, sig, &siglen, &signature[0]) == 1);
     sig[testrand_int(siglen)] += 1 + testrand_int(255);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &signature[0], sig, siglen) == 0 ||
-          secp384k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 0);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &signature[0], sig, siglen) == 0 ||
+          secp512k1_ecdsa_verify(CTX, &signature[0], message, &pubkey) == 0);
 }
 
 static void test_random_pubkeys(void) {
-    secp384k1_ge elem;
-    secp384k1_ge elem2;
+    secp512k1_ge elem;
+    secp512k1_ge elem2;
     unsigned char in[129];
     int res;
     size_t len = testrand_bits(1) == 0 ? 129 : 65;
@@ -7586,26 +7586,26 @@ static void test_random_pubkeys(void) {
     if (len == 129) {
         testrand512(&in[65]);
     }
-    res = (len == 65) ? secp384k1_ge_parse65(&elem, in) : secp384k1_ge_parse_with_hybrid129(&elem, in);
+    res = (len == 65) ? secp512k1_ge_parse65(&elem, in) : secp512k1_ge_parse_with_hybrid129(&elem, in);
     if (res) {
         unsigned char out[129];
         unsigned char firstb;
         firstb = in[0];
         if (len == 65) {
-            secp384k1_ge_serialize65(&elem, out);
+            secp512k1_ge_serialize65(&elem, out);
         } else {
-            secp384k1_ge_serialize129(&elem, out);
+            secp512k1_ge_serialize129(&elem, out);
         }
         CHECK(memcmp(&in[1], &out[1], len-1) == 0);
         if ((in[0] != 6) && (in[0] != 7)) {
             CHECK(in[0] == out[0]);
         }
-        secp384k1_ge_serialize129(&elem, in);
-        CHECK(secp384k1_ge_parse129(&elem2, in));
-        CHECK(secp384k1_ge_eq_var(&elem2, &elem));
+        secp512k1_ge_serialize129(&elem, in);
+        CHECK(secp512k1_ge_parse129(&elem2, in));
+        CHECK(secp512k1_ge_eq_var(&elem2, &elem));
         in[0] = testrand_bits(1) ? 6 : 7;
-        CHECK(secp384k1_ge_parse129(&elem2, in) == 0);
-        res = secp384k1_ge_parse_with_hybrid129(&elem2, in);
+        CHECK(secp512k1_ge_parse129(&elem2, in) == 0);
+        res = secp512k1_ge_parse_with_hybrid129(&elem2, in);
         if (firstb == 2 || firstb == 3) {
             if (in[0] == firstb + 4) {
                 CHECK(res);
@@ -7614,8 +7614,8 @@ static void test_random_pubkeys(void) {
             }
         }
         if (res) {
-            CHECK(secp384k1_ge_eq_var(&elem, &elem2));
-            secp384k1_ge_serialize129(&elem, out);
+            CHECK(secp512k1_ge_eq_var(&elem, &elem2));
+            secp512k1_ge_serialize129(&elem, out);
             CHECK(memcmp(&in[1], &out[1], 128) == 0);
         }
     }
@@ -7636,46 +7636,46 @@ static void run_pubkey_comparison(void) {
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00
     };
-    secp384k1_pubkey pk1;
-    secp384k1_pubkey pk2;
+    secp512k1_pubkey pk1;
+    secp512k1_pubkey pk2;
 
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pk1, pk1_ser, sizeof(pk1_ser)) == 1);
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pk2, pk2_ser, sizeof(pk2_ser)) == 1);
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pk1, pk1_ser, sizeof(pk1_ser)) == 1);
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pk2, pk2_ser, sizeof(pk2_ser)) == 1);
 
-    CHECK_ILLEGAL_VOID(CTX, CHECK(secp384k1_ec_pubkey_cmp(CTX, NULL, &pk2) < 0));
-    CHECK_ILLEGAL_VOID(CTX, CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk1, NULL) > 0));
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk1, &pk2) < 0);
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk2, &pk1) > 0);
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk1, &pk1) == 0);
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk2, &pk2) == 0);
+    CHECK_ILLEGAL_VOID(CTX, CHECK(secp512k1_ec_pubkey_cmp(CTX, NULL, &pk2) < 0));
+    CHECK_ILLEGAL_VOID(CTX, CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk1, NULL) > 0));
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk1, &pk2) < 0);
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk2, &pk1) > 0);
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk1, &pk1) == 0);
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk2, &pk2) == 0);
     {
-        secp384k1_pubkey pk_tmp;
+        secp512k1_pubkey pk_tmp;
         memset(&pk_tmp, 0, sizeof(pk_tmp));
-        CHECK_ILLEGAL_VOID(CTX, CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk_tmp, &pk2) < 0));
+        CHECK_ILLEGAL_VOID(CTX, CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk_tmp, &pk2) < 0));
         {
             int32_t ecount = 0;
-            secp384k1_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
-            CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk_tmp, &pk_tmp) == 0);
+            secp512k1_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
+            CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk_tmp, &pk_tmp) == 0);
             CHECK(ecount == 2);
-            secp384k1_context_set_illegal_callback(CTX, NULL, NULL);
+            secp512k1_context_set_illegal_callback(CTX, NULL, NULL);
         }
-        CHECK_ILLEGAL_VOID(CTX, CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk2, &pk_tmp) > 0));
+        CHECK_ILLEGAL_VOID(CTX, CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk2, &pk_tmp) > 0));
     }
 
     pk1_ser[0] = 3;
-    CHECK(secp384k1_ec_pubkey_parse(CTX, &pk2, pk1_ser, sizeof(pk1_ser)) == 1);
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk1, &pk2) < 0);
-    CHECK(secp384k1_ec_pubkey_cmp(CTX, &pk2, &pk1) > 0);
+    CHECK(secp512k1_ec_pubkey_parse(CTX, &pk2, pk1_ser, sizeof(pk1_ser)) == 1);
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk1, &pk2) < 0);
+    CHECK(secp512k1_ec_pubkey_cmp(CTX, &pk2, &pk1) > 0);
 }
 
-static void test_sort_helper(secp384k1_pubkey *pk, size_t *pk_order, size_t n_pk) {
+static void test_sort_helper(secp512k1_pubkey *pk, size_t *pk_order, size_t n_pk) {
     size_t i;
-    const secp384k1_pubkey *pk_test[5];
+    const secp512k1_pubkey *pk_test[5];
 
     for (i = 0; i < n_pk; i++) {
         pk_test[i] = &pk[pk_order[i]];
     }
-    CHECK(secp384k1_ec_pubkey_sort(CTX, pk_test, n_pk) == 1);
+    CHECK(secp512k1_ec_pubkey_sort(CTX, pk_test, n_pk) == 1);
     for (i = 0; i < n_pk; i++) {
         CHECK(memcmp(pk_test[i], &pk[i], sizeof(*pk_test[i])) == 0);
     }
@@ -7693,8 +7693,8 @@ static void permute(size_t *arr, size_t n) {
 }
 
 static void test_sort_api(void) {
-    secp384k1_pubkey pks[2];
-    const secp384k1_pubkey *pks_ptr[2];
+    secp512k1_pubkey pks[2];
+    const secp512k1_pubkey *pks_ptr[2];
     int i;
 
     pks_ptr[0] = &pks[0];
@@ -7703,29 +7703,29 @@ static void test_sort_api(void) {
     testutil_random_pubkey_test(&pks[0]);
     testutil_random_pubkey_test(&pks[1]);
 
-    CHECK(secp384k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1);
+    CHECK(secp512k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1);
     for (i = 0; i < 2; i++) {
-        const secp384k1_pubkey *original_ptr = pks_ptr[i];
+        const secp512k1_pubkey *original_ptr = pks_ptr[i];
         pks_ptr[i] = NULL;
-        CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_sort(CTX, pks_ptr, 2));
+        CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_sort(CTX, pks_ptr, 2));
         pks_ptr[i] = original_ptr;
     }
-    CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_sort(CTX, NULL, 2));
-    CHECK(secp384k1_ec_pubkey_sort(CTX, pks_ptr, 0) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_sort(CTX, NULL, 2));
+    CHECK(secp512k1_ec_pubkey_sort(CTX, pks_ptr, 0) == 1);
     memset(&pks[0], 0, sizeof(pks[0]));
-    CHECK_ILLEGAL_VOID(CTX, CHECK(secp384k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1));
+    CHECK_ILLEGAL_VOID(CTX, CHECK(secp512k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1));
     memset(&pks[1], 0, sizeof(pks[1]));
     {
         int32_t ecount = 0;
-        secp384k1_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
-        CHECK(secp384k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1);
+        secp512k1_context_set_illegal_callback(CTX, counting_callback_fn, &ecount);
+        CHECK(secp512k1_ec_pubkey_sort(CTX, pks_ptr, 2) == 1);
         CHECK(ecount == 2);
-        secp384k1_context_set_illegal_callback(CTX, NULL, NULL);
+        secp512k1_context_set_illegal_callback(CTX, NULL, NULL);
     }
 }
 
 static void test_sort(void) {
-    secp384k1_pubkey pk[5];
+    secp512k1_pubkey pk[5];
     unsigned char pk_ser[5][65] = {
         {0x02, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
         {0x02, 0x00, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
@@ -7737,7 +7737,7 @@ static void test_sort(void) {
     size_t pk_order[5] = { 0, 1, 2, 3, 4 };
 
     for (i = 0; i < 5; i++) {
-        CHECK(secp384k1_ec_pubkey_parse(CTX, &pk[i], pk_ser[i], sizeof(pk_ser[i])));
+        CHECK(secp512k1_ec_pubkey_parse(CTX, &pk[i], pk_ser[i], sizeof(pk_ser[i])));
     }
 
     permute(pk_order, 1);
@@ -7756,14 +7756,14 @@ static void test_sort(void) {
     }
     for (i = 0; i < COUNT; i++) {
         int j;
-        const secp384k1_pubkey *pk_ptr[5];
+        const secp512k1_pubkey *pk_ptr[5];
         for (j = 0; j < 5; j++) {
             testutil_random_pubkey_test(&pk[j]);
             pk_ptr[j] = &pk[j];
         }
-        CHECK(secp384k1_ec_pubkey_sort(CTX, pk_ptr, 5) == 1);
+        CHECK(secp512k1_ec_pubkey_sort(CTX, pk_ptr, 5) == 1);
         for (j = 1; j < 5; j++) {
-            CHECK(secp384k1_ec_pubkey_sort_cmp(&pk_ptr[j - 1], &pk_ptr[j], CTX) <= 0);
+            CHECK(secp512k1_ec_pubkey_sort_cmp(&pk_ptr[j - 1], &pk_ptr[j], CTX) <= 0);
         }
     }
 }
@@ -7820,9 +7820,9 @@ static void test_sort_vectors(void) {
           0xab, 0x2f, 0x26, 0x89, 0x4e
         }
     };
-    secp384k1_pubkey pubkeys[N_PUBKEYS];
-    secp384k1_pubkey *sorted[N_PUBKEYS];
-    const secp384k1_pubkey *pks_ptr[N_PUBKEYS];
+    secp512k1_pubkey pubkeys[N_PUBKEYS];
+    secp512k1_pubkey *sorted[N_PUBKEYS];
+    const secp512k1_pubkey *pks_ptr[N_PUBKEYS];
     int i;
 
     sorted[0] = &pubkeys[3];
@@ -7833,12 +7833,12 @@ static void test_sort_vectors(void) {
     sorted[5] = &pubkeys[2];
 
     for (i = 0; i < N_PUBKEYS; i++) {
-        CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkeys[i], pk_ser[i], sizeof(pk_ser[i])));
+        CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkeys[i], pk_ser[i], sizeof(pk_ser[i])));
         pks_ptr[i] = &pubkeys[i];
     }
-    CHECK(secp384k1_ec_pubkey_sort(CTX, pks_ptr, N_PUBKEYS) == 1);
+    CHECK(secp512k1_ec_pubkey_sort(CTX, pks_ptr, N_PUBKEYS) == 1);
     for (i = 0; i < N_PUBKEYS; i++) {
-        CHECK(memcmp(pks_ptr[i], sorted[i], sizeof(secp384k1_pubkey)) == 0);
+        CHECK(memcmp(pks_ptr[i], sorted[i], sizeof(secp512k1_pubkey)) == 0);
     }
 }
 
@@ -7867,35 +7867,35 @@ static int test_ecdsa_der_parse(const unsigned char *sig, size_t siglen, int cer
 
     int ret = 0;
 
-    secp384k1_ecdsa_signature sig_der;
+    secp512k1_ecdsa_signature sig_der;
     unsigned char roundtrip_der[2048];
     unsigned char compact_der[128];
     size_t len_der = 2048;
     int parsed_der = 0, valid_der = 0, roundtrips_der = 0;
 
-    secp384k1_ecdsa_signature sig_der_lax;
+    secp512k1_ecdsa_signature sig_der_lax;
     unsigned char roundtrip_der_lax[2048];
     unsigned char compact_der_lax[128];
     size_t len_der_lax = 2048;
     int parsed_der_lax = 0, valid_der_lax = 0, roundtrips_der_lax = 0;
 
-    parsed_der = secp384k1_ecdsa_signature_parse_der(CTX, &sig_der, sig, siglen);
+    parsed_der = secp512k1_ecdsa_signature_parse_der(CTX, &sig_der, sig, siglen);
     if (parsed_der) {
-        ret |= (!secp384k1_ecdsa_signature_serialize_compact(CTX, compact_der, &sig_der)) << 0;
+        ret |= (!secp512k1_ecdsa_signature_serialize_compact(CTX, compact_der, &sig_der)) << 0;
         valid_der = (memcmp(compact_der, zeroes, 64) != 0) && (memcmp(compact_der + 64, zeroes, 64) != 0);
     }
     if (valid_der) {
-        ret |= (!secp384k1_ecdsa_signature_serialize_der(CTX, roundtrip_der, &len_der, &sig_der)) << 1;
+        ret |= (!secp512k1_ecdsa_signature_serialize_der(CTX, roundtrip_der, &len_der, &sig_der)) << 1;
         roundtrips_der = (len_der == siglen) && memcmp(roundtrip_der, sig, siglen) == 0;
     }
 
     parsed_der_lax = ecdsa_signature_parse_der_lax(CTX, &sig_der_lax, sig, siglen);
     if (parsed_der_lax) {
-        ret |= (!secp384k1_ecdsa_signature_serialize_compact(CTX, compact_der_lax, &sig_der_lax)) << 10;
+        ret |= (!secp512k1_ecdsa_signature_serialize_compact(CTX, compact_der_lax, &sig_der_lax)) << 10;
         valid_der_lax = (memcmp(compact_der_lax, zeroes, 64) != 0) && (memcmp(compact_der_lax + 64, zeroes, 64) != 0);
     }
     if (valid_der_lax) {
-        ret |= (!secp384k1_ecdsa_signature_serialize_der(CTX, roundtrip_der_lax, &len_der_lax, &sig_der_lax)) << 11;
+        ret |= (!secp512k1_ecdsa_signature_serialize_der(CTX, roundtrip_der_lax, &len_der_lax, &sig_der_lax)) << 11;
         roundtrips_der_lax = (len_der_lax == siglen) && memcmp(roundtrip_der_lax, sig, siglen) == 0;
     }
 
@@ -8139,10 +8139,10 @@ static size_t der_padded_integer(unsigned char *buf) {
     return len;
 }
 
-static void der_long_form_check(const secp384k1_ecdsa_signature *sig) {
+static void der_long_form_check(const secp512k1_ecdsa_signature *sig) {
     static const unsigned char zeroes[126] = {0};
     unsigned char compact[128];
-    CHECK(secp384k1_ecdsa_signature_serialize_compact(CTX, compact, sig) == 1);
+    CHECK(secp512k1_ecdsa_signature_serialize_compact(CTX, compact, sig) == 1);
     CHECK(memcmp(compact, zeroes, 126) == 0);
     CHECK(compact[126] == 0x01);
     CHECK(compact[127] == 0x23);
@@ -8165,7 +8165,7 @@ static size_t der_padded_integer65(unsigned char *buf) {
 static void run_ecdsa_der_parse_long_form(void) {
     unsigned char buf[256];
     unsigned char out_der[256];
-    secp384k1_ecdsa_signature sig;
+    secp512k1_ecdsa_signature sig;
     size_t len, out_len;
     size_t i;
 
@@ -8175,7 +8175,7 @@ static void run_ecdsa_der_parse_long_form(void) {
     buf[len++] = 0x80;
     len += der_long_form_body(buf + len);
     CHECK(len == 131);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
     der_long_form_check(&sig);
 
     len = 0;
@@ -8193,7 +8193,7 @@ static void run_ecdsa_der_parse_long_form(void) {
     buf[len++] = 0x01;
     buf[len++] = 0x23;
     CHECK(len == 138);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
     der_long_form_check(&sig);
 
     /* Valid 512-bit max-length 137-byte DER signature (seqlen = 2 * 67 = 134 = 0x86 >= 128)
@@ -8205,9 +8205,9 @@ static void run_ecdsa_der_parse_long_form(void) {
     len += der_padded_integer65(buf + len);
     len += der_padded_integer65(buf + len);
     CHECK(len == 137);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
     out_len = sizeof(out_der);
-    CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, out_der, &out_len, &sig) == 1);
+    CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, out_der, &out_len, &sig) == 1);
     CHECK(out_len == 137);
     CHECK(memcmp(out_der, buf, 137) == 0);
 
@@ -8219,10 +8219,10 @@ static void run_ecdsa_der_parse_long_form(void) {
     len += der_padded_integer(buf + len);
     len += der_padded_integer(buf + len);
     CHECK(len == 105);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 0);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 0);
     memmove(buf + 1, buf + 2, len - 2);
     len--;
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 1);
 
     len = 0;
     buf[len++] = 0x30;
@@ -8231,24 +8231,24 @@ static void run_ecdsa_der_parse_long_form(void) {
     buf[len++] = 0x80;
     len += der_long_form_body(buf + len);
     CHECK(len == 132);
-    CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 0);
+    CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, buf, len) == 0);
 }
 
 static void run_ecdsa_edge_cases(void) {
     int t;
-    secp384k1_ecdsa_signature sig;
+    secp512k1_ecdsa_signature sig;
 
     {
-        secp384k1_ge key;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 1);
-        secp384k1_scalar_negate(&ss, &ss);
-        secp384k1_scalar_inverse(&ss, &ss);
-        secp384k1_scalar_set_int(&sr, 1);
-        secp384k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &key, &sr);
+        secp512k1_ge key;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 1);
+        secp512k1_scalar_negate(&ss, &ss);
+        secp512k1_scalar_inverse(&ss, &ss);
+        secp512k1_scalar_set_int(&sr, 1);
+        secp512k1_ecmult_gen_ge(&CTX->ecmult_gen_ctx, &key, &sr);
         msg = ss;
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
     }
 
     /* Verify signature with r of zero fails. */
@@ -8264,14 +8264,14 @@ static void run_ecdsa_edge_cases(void) {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x03
         };
-        secp384k1_ge key;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 1);
-        secp384k1_scalar_set_int(&msg, 0);
-        secp384k1_scalar_set_int(&sr, 0);
-        CHECK(secp384k1_ge_parse65(&key, pubkey_mods_zero));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 1);
+        secp512k1_scalar_set_int(&msg, 0);
+        secp512k1_scalar_set_int(&sr, 0);
+        CHECK(secp512k1_ge_parse65(&key, pubkey_mods_zero));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
     }
 
     /* Verify signature with s of zero fails. */
@@ -8287,14 +8287,14 @@ static void run_ecdsa_edge_cases(void) {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x03
         };
-        secp384k1_ge key;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 0);
-        secp384k1_scalar_set_int(&msg, 0);
-        secp384k1_scalar_set_int(&sr, 1);
-        CHECK(secp384k1_ge_parse65(&key, pubkey));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 0);
+        secp512k1_scalar_set_int(&msg, 0);
+        secp512k1_scalar_set_int(&sr, 1);
+        CHECK(secp512k1_ge_parse65(&key, pubkey));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
     }
 
     /* Verify signature with message 0 passes (for both x0 and x0 + n). */
@@ -8321,23 +8321,23 @@ static void run_ecdsa_edge_cases(void) {
             0xb3, 0xff, 0xe1, 0x47, 0xda, 0xf2, 0x63, 0x79,
             0x0c
         };
-        secp384k1_ge key;
-        secp384k1_ge key2;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 3);
-        secp384k1_scalar_set_int(&msg, 0);
-        secp384k1_scalar_set_int(&sr, 3);
-        CHECK(secp384k1_ge_parse65(&key, pubkey));
-        CHECK(secp384k1_ge_parse65(&key2, pubkey2));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
-        secp384k1_scalar_negate(&ss, &ss);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
-        secp384k1_scalar_set_int(&ss, 4);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_ge key2;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 3);
+        secp512k1_scalar_set_int(&msg, 0);
+        secp512k1_scalar_set_int(&sr, 3);
+        CHECK(secp512k1_ge_parse65(&key, pubkey));
+        CHECK(secp512k1_ge_parse65(&key2, pubkey2));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
+        secp512k1_scalar_negate(&ss, &ss);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
+        secp512k1_scalar_set_int(&ss, 4);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 0);
     }
 
     /* Verify signature with message 1 passes (both sr and sr + n < p). */
@@ -8374,24 +8374,24 @@ static void run_ecdsa_edge_cases(void) {
             0xca, 0xe9, 0x8b, 0x08, 0x62, 0x97, 0xb6, 0x4c,
             0x00, 0x1e, 0xb8, 0x25, 0x06, 0xbb, 0xa2, 0xce
         };
-        secp384k1_ge key;
-        secp384k1_ge key2;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 1);
-        secp384k1_scalar_set_int(&msg, 1);
-        secp384k1_scalar_set_b64(&sr, csr, NULL);
-        CHECK(secp384k1_ge_parse65(&key, pubkey));
-        CHECK(secp384k1_ge_parse65(&key2, pubkey2));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
-        secp384k1_scalar_negate(&ss, &ss);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
-        secp384k1_scalar_set_int(&ss, 2);
-        secp384k1_scalar_inverse_var(&ss, &ss);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_ge key2;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 1);
+        secp512k1_scalar_set_int(&msg, 1);
+        secp512k1_scalar_set_b64(&sr, csr, NULL);
+        CHECK(secp512k1_ge_parse65(&key, pubkey));
+        CHECK(secp512k1_ge_parse65(&key2, pubkey2));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
+        secp512k1_scalar_negate(&ss, &ss);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 1);
+        secp512k1_scalar_set_int(&ss, 2);
+        secp512k1_scalar_inverse_var(&ss, &ss);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key2, &msg) == 0);
     }
 
     /* Verify signature with message -1 passes. */
@@ -8417,20 +8417,20 @@ static void run_ecdsa_edge_cases(void) {
             0xca, 0xe9, 0x8b, 0x08, 0x62, 0x97, 0xb6, 0x4c,
             0x00, 0x1e, 0xb8, 0x25, 0x06, 0xbb, 0xa2, 0xce
         };
-        secp384k1_ge key;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 1);
-        secp384k1_scalar_set_int(&msg, 1);
-        secp384k1_scalar_negate(&msg, &msg);
-        secp384k1_scalar_set_b64(&sr, csr, NULL);
-        CHECK(secp384k1_ge_parse65(&key, pubkey));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        secp384k1_scalar_negate(&ss, &ss);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
-        secp384k1_scalar_set_int(&ss, 3);
-        secp384k1_scalar_inverse_var(&ss, &ss);
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 1);
+        secp512k1_scalar_set_int(&msg, 1);
+        secp512k1_scalar_negate(&msg, &msg);
+        secp512k1_scalar_set_b64(&sr, csr, NULL);
+        CHECK(secp512k1_ge_parse65(&key, pubkey));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        secp512k1_scalar_negate(&ss, &ss);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 1);
+        secp512k1_scalar_set_int(&ss, 3);
+        secp512k1_scalar_inverse_var(&ss, &ss);
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
     }
 
     /* Verify signature where r + n overflows p fails. */
@@ -8456,19 +8456,19 @@ static void run_ecdsa_edge_cases(void) {
             0xd9, 0x99, 0x9d, 0x3f, 0xf5, 0x5b, 0x56, 0x41,
             0x0d
         };
-        secp384k1_ge key;
-        secp384k1_scalar msg;
-        secp384k1_scalar sr, ss;
-        secp384k1_scalar_set_int(&ss, 1);
-        secp384k1_scalar_set_int(&msg, 0);
-        secp384k1_scalar_set_b64(&sr, csr, NULL);
-        CHECK(secp384k1_ge_parse65(&key, pubkey));
-        CHECK(secp384k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
+        secp512k1_ge key;
+        secp512k1_scalar msg;
+        secp512k1_scalar sr, ss;
+        secp512k1_scalar_set_int(&ss, 1);
+        secp512k1_scalar_set_int(&msg, 0);
+        secp512k1_scalar_set_b64(&sr, csr, NULL);
+        CHECK(secp512k1_ge_parse65(&key, pubkey));
+        CHECK(secp512k1_ecdsa_sig_verify(&sr, &ss, &key, &msg) == 0);
     }
 
     /* Signature where s would be zero. */
     {
-        secp384k1_pubkey pubkey;
+        secp512k1_pubkey pubkey;
         size_t siglen;
         unsigned char signature[140];
         static const unsigned char nonce[64] = {
@@ -8511,50 +8511,50 @@ static void run_ecdsa_edge_cases(void) {
             0x0d, 0xf5, 0xb3, 0x53, 0xf7, 0xf6, 0xba, 0x9a,
             0xe7, 0xcd, 0x30, 0x80, 0xfa, 0x9d, 0xec, 0xaf
         };
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce) == 0);
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce2) == 0);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce) == 0);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce2) == 0);
         msg[63]++;
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce) == 1);
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign(CTX, NULL, msg, key, precomputed_nonce_function, nonce2));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign(CTX, &sig, NULL, key, precomputed_nonce_function, nonce2));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_sign(CTX, &sig, msg, NULL, precomputed_nonce_function, nonce2));
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce2) == 1);
-        CHECK(secp384k1_ec_pubkey_create(CTX, &pubkey, key) == 1);
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_verify(CTX, NULL, msg, &pubkey));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_verify(CTX, &sig, NULL, &pubkey));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_verify(CTX, &sig, msg, NULL));
-        CHECK(secp384k1_ecdsa_verify(CTX, &sig, msg, &pubkey) == 1);
-        CHECK_ILLEGAL(CTX, secp384k1_ec_pubkey_create(CTX, &pubkey, NULL));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_verify(CTX, &sig, msg, &pubkey));
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign(CTX, NULL, msg, key, precomputed_nonce_function, nonce2));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign(CTX, &sig, NULL, key, precomputed_nonce_function, nonce2));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_sign(CTX, &sig, msg, NULL, precomputed_nonce_function, nonce2));
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, precomputed_nonce_function, nonce2) == 1);
+        CHECK(secp512k1_ec_pubkey_create(CTX, &pubkey, key) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_verify(CTX, NULL, msg, &pubkey));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_verify(CTX, &sig, NULL, &pubkey));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_verify(CTX, &sig, msg, NULL));
+        CHECK(secp512k1_ecdsa_verify(CTX, &sig, msg, &pubkey) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ec_pubkey_create(CTX, &pubkey, NULL));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_verify(CTX, &sig, msg, &pubkey));
         siglen = 140;
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_serialize_der(CTX, NULL, &siglen, &sig));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_serialize_der(CTX, signature, NULL, &sig));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, NULL));
-        CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, &sig) == 1);
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_parse_der(CTX, NULL, signature, siglen));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_parse_der(CTX, &sig, NULL, siglen));
-        CHECK(secp384k1_ecdsa_signature_parse_der(CTX, &sig, signature, siglen) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_serialize_der(CTX, NULL, &siglen, &sig));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_serialize_der(CTX, signature, NULL, &sig));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, NULL));
+        CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, &sig) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_parse_der(CTX, NULL, signature, siglen));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_parse_der(CTX, &sig, NULL, siglen));
+        CHECK(secp512k1_ecdsa_signature_parse_der(CTX, &sig, signature, siglen) == 1);
         siglen = 10;
-        CHECK(secp384k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, &sig) == 0);
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_normalize(CTX, NULL, NULL));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_serialize_compact(CTX, NULL, &sig));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_serialize_compact(CTX, signature, NULL));
-        CHECK(secp384k1_ecdsa_signature_serialize_compact(CTX, signature, &sig) == 1);
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_parse_compact(CTX, NULL, signature));
-        CHECK_ILLEGAL(CTX, secp384k1_ecdsa_signature_parse_compact(CTX, &sig, NULL));
-        CHECK(secp384k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 1);
+        CHECK(secp512k1_ecdsa_signature_serialize_der(CTX, signature, &siglen, &sig) == 0);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_normalize(CTX, NULL, NULL));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_serialize_compact(CTX, NULL, &sig));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_serialize_compact(CTX, signature, NULL));
+        CHECK(secp512k1_ecdsa_signature_serialize_compact(CTX, signature, &sig) == 1);
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_parse_compact(CTX, NULL, signature));
+        CHECK_ILLEGAL(CTX, secp512k1_ecdsa_signature_parse_compact(CTX, &sig, NULL));
+        CHECK(secp512k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 1);
         memset(signature, 255, 128);
-        CHECK(secp384k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
         /* Only R overflows */
-        memcpy(signature, secp384k1_group_order_bytes, 64);
+        memcpy(signature, secp512k1_group_order_bytes, 64);
         memset(signature + 64, 0, 64);
         signature[127] = 1;
-        CHECK(secp384k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
+        CHECK(secp512k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
         /* Only S overflows */
         memset(signature, 0, 64);
         signature[63] = 1;
-        memcpy(signature + 64, secp384k1_group_order_bytes, 64);
-        CHECK(secp384k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
+        memcpy(signature + 64, secp512k1_group_order_bytes, 64);
+        CHECK(secp512k1_ecdsa_signature_parse_compact(CTX, &sig, signature) == 0);
     }
 
     /* Nonce function corner cases. */
@@ -8563,37 +8563,37 @@ static void run_ecdsa_edge_cases(void) {
         int i;
         unsigned char key[64];
         unsigned char msg[64];
-        secp384k1_ecdsa_signature sig2;
-        secp384k1_scalar sr[512], ss;
+        secp512k1_ecdsa_signature sig2;
+        secp512k1_scalar sr[512], ss;
         const unsigned char *extra;
         extra = t == 0 ? NULL : zero;
         memset(msg, 0, 64);
         msg[63] = 1;
         memset(key, 0xFF, 64);
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, NULL, extra) == 0);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, NULL, extra) == 0);
         CHECK(is_empty_signature(&sig));
         memset(key, 0, 64);
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, NULL, extra) == 0);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, NULL, extra) == 0);
         CHECK(is_empty_signature(&sig));
         key[63] = 1;
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, nonce_function_test_fail, extra) == 0);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, nonce_function_test_fail, extra) == 0);
         CHECK(is_empty_signature(&sig));
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig, msg, key, nonce_function_test_retry, extra) == 1);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig, msg, key, nonce_function_test_retry, extra) == 1);
         CHECK(!is_empty_signature(&sig));
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig2, msg, key, nonce_function_rfc6979, extra) == 1);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig2, msg, key, nonce_function_rfc6979, extra) == 1);
         CHECK(!is_empty_signature(&sig2));
         CHECK(memcmp(&sig, &sig2, sizeof(sig)) == 0);
-        CHECK(secp384k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
+        CHECK(secp512k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
         CHECK(!is_empty_signature(&sig2));
         CHECK(memcmp(&sig, &sig2, sizeof(sig)) == 0);
         for(i = 0; i < 256; i++) {
             int j;
             msg[0] = i;
-            CHECK(secp384k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
+            CHECK(secp512k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
             CHECK(!is_empty_signature(&sig2));
-            secp384k1_ecdsa_signature_load(CTX, &sr[i], &ss, &sig2);
+            secp512k1_ecdsa_signature_load(CTX, &sr[i], &ss, &sig2);
             for (j = 0; j < i; j++) {
-                CHECK(!secp384k1_scalar_eq(&sr[i], &sr[j]));
+                CHECK(!secp512k1_scalar_eq(&sr[i], &sr[j]));
             }
         }
         msg[0] = 0;
@@ -8601,11 +8601,11 @@ static void run_ecdsa_edge_cases(void) {
         for(i = 256; i < 512; i++) {
             int j;
             key[0] = i - 256;
-            CHECK(secp384k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
+            CHECK(secp512k1_ecdsa_sign(CTX, &sig2, msg, key, NULL, extra) == 1);
             CHECK(!is_empty_signature(&sig2));
-            secp384k1_ecdsa_signature_load(CTX, &sr[i], &ss, &sig2);
+            secp512k1_ecdsa_signature_load(CTX, &sr[i], &ss, &sig2);
             for (j = 0; j < i; j++) {
-                CHECK(!secp384k1_scalar_eq(&sr[i], &sr[j]));
+                CHECK(!secp512k1_scalar_eq(&sr[i], &sr[j]));
             }
         }
         key[0] = 0;
@@ -8617,18 +8617,18 @@ static void run_ecdsa_edge_cases(void) {
         unsigned char nonce2[64];
         unsigned char nonce3[64];
         unsigned char nonce4[64];
-        SECP384K1_CHECKMEM_UNDEFINE(nonce, 64);
-        SECP384K1_CHECKMEM_UNDEFINE(nonce2, 64);
-        SECP384K1_CHECKMEM_UNDEFINE(nonce3, 64);
-        SECP384K1_CHECKMEM_UNDEFINE(nonce4, 64);
+        SECP512K1_CHECKMEM_UNDEFINE(nonce, 64);
+        SECP512K1_CHECKMEM_UNDEFINE(nonce2, 64);
+        SECP512K1_CHECKMEM_UNDEFINE(nonce3, 64);
+        SECP512K1_CHECKMEM_UNDEFINE(nonce4, 64);
         CHECK(nonce_function_rfc6979(nonce, zeros, zeros, NULL, NULL, 0) == 1);
-        SECP384K1_CHECKMEM_CHECK(nonce, 64);
+        SECP512K1_CHECKMEM_CHECK(nonce, 64);
         CHECK(nonce_function_rfc6979(nonce2, zeros, zeros, zeros, NULL, 0) == 1);
-        SECP384K1_CHECKMEM_CHECK(nonce2, 64);
+        SECP512K1_CHECKMEM_CHECK(nonce2, 64);
         CHECK(nonce_function_rfc6979(nonce3, zeros, zeros, NULL, (void *)zeros, 0) == 1);
-        SECP384K1_CHECKMEM_CHECK(nonce3, 64);
+        SECP512K1_CHECKMEM_CHECK(nonce3, 64);
         CHECK(nonce_function_rfc6979(nonce4, zeros, zeros, zeros, (void *)zeros, 0) == 1);
-        SECP384K1_CHECKMEM_CHECK(nonce4, 64);
+        SECP512K1_CHECKMEM_CHECK(nonce4, 64);
         CHECK(memcmp(nonce, nonce2, 64) != 0);
         CHECK(memcmp(nonce, nonce3, 64) != 0);
         CHECK(memcmp(nonce, nonce4, 64) != 0);
@@ -8639,7 +8639,7 @@ static void run_ecdsa_edge_cases(void) {
 
     {
         unsigned char privkey[520];
-        const unsigned char *seckey = secp384k1_group_order_bytes;
+        const unsigned char *seckey = secp512k1_group_order_bytes;
         size_t outlen = 520;
         CHECK(!ec_privkey_export_der(CTX, privkey, &outlen, seckey, 0));
         outlen = 520;
@@ -8649,45 +8649,45 @@ static void run_ecdsa_edge_cases(void) {
 
 DEFINE_SHA512_TRANSFORM_PROBE(sha512_ecdsa)
 static void ecdsa_ctx_sha512(void) {
-    secp384k1_context *ctx = secp384k1_context_clone(CTX);
-    secp384k1_ecdsa_signature out_default, out_custom;
+    secp512k1_context *ctx = secp512k1_context_clone(CTX);
+    secp512k1_ecdsa_signature out_default, out_custom;
     unsigned char sk[64] = {1}, msg64[64] = {1};
 
-    CHECK(secp384k1_ecdsa_sign(ctx, &out_default, msg64, sk, NULL, NULL));
+    CHECK(secp512k1_ecdsa_sign(ctx, &out_default, msg64, sk, NULL, NULL));
     CHECK(!sha512_ecdsa_called);
 
     ctx->hash_ctx.fn_sha512_compression = sha512_ecdsa;
-    CHECK(secp384k1_ecdsa_sign(ctx, &out_custom, msg64, sk, NULL, NULL));
+    CHECK(secp512k1_ecdsa_sign(ctx, &out_custom, msg64, sk, NULL, NULL));
     CHECK(sha512_ecdsa_called);
     CHECK(memcmp(out_default.data, out_custom.data, 128) != 0);
 
-    secp384k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx);
 }
 
 static void test_ecdsa_wycheproof(void) {
-#include "wycheproof/ecdsa_secp384k1_sha384_bitcoin_test.h"
+#include "wycheproof/ecdsa_secp512k1_sha512_bitcoin_test.h"
     int t;
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
-    for (t = 0; t < SECP384K1_ECDSA_WYCHEPROOF_NUMBER_TESTVECTORS; t++) {
-        secp384k1_ecdsa_signature signature;
-        secp384k1_sha512 hasher;
-        secp384k1_pubkey pubkey;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    for (t = 0; t < SECP512K1_ECDSA_WYCHEPROOF_NUMBER_TESTVECTORS; t++) {
+        secp512k1_ecdsa_signature signature;
+        secp512k1_sha512 hasher;
+        secp512k1_pubkey pubkey;
         const unsigned char *msg, *sig, *pk;
         unsigned char out[64] = {0};
         int actual_verify = 0;
 
         memset(&pubkey, 0, sizeof(pubkey));
         pk = &wycheproof_ecdsa_public_keys[testvectors[t].pk_offset];
-        CHECK(secp384k1_ec_pubkey_parse(CTX, &pubkey, pk, 129) == 1);
+        CHECK(secp512k1_ec_pubkey_parse(CTX, &pubkey, pk, 129) == 1);
 
-        secp384k1_sha512_initialize(&hasher);
+        secp512k1_sha512_initialize(&hasher);
         msg = &wycheproof_ecdsa_messages[testvectors[t].msg_offset];
-        secp384k1_sha512_write(hash_ctx, &hasher, msg, testvectors[t].msg_len);
-        secp384k1_sha512_finalize(hash_ctx, &hasher, out);
+        secp512k1_sha512_write(hash_ctx, &hasher, msg, testvectors[t].msg_len);
+        secp512k1_sha512_finalize(hash_ctx, &hasher, out);
 
         sig = &wycheproof_ecdsa_signatures[testvectors[t].sig_offset];
-        if (secp384k1_ecdsa_signature_parse_der(CTX, &signature, sig, testvectors[t].sig_len) == 1) {
-            actual_verify = secp384k1_ecdsa_verify(CTX, (const secp384k1_ecdsa_signature *)&signature, out, &pubkey);
+        if (secp512k1_ecdsa_signature_parse_der(CTX, &signature, sig, testvectors[t].sig_len) == 1) {
+            actual_verify = secp512k1_ecdsa_verify(CTX, (const secp512k1_ecdsa_signature *)&signature, out, &pubkey);
         }
         CHECK(testvectors[t].expected_verify == actual_verify);
     }
@@ -8725,44 +8725,44 @@ static void run_ecdsa_wycheproof(void) {
 # include "modules/silentpayments/tests_impl.h"
 #endif
 
-static void run_secp384k1_memczero_test(void) {
+static void run_secp512k1_memczero_test(void) {
     unsigned char buf1[6] = {1, 2, 3, 4, 5, 6};
     unsigned char buf2[sizeof(buf1)];
 
-    /* secp384k1_memczero(..., ..., 0) is a noop. */
+    /* secp512k1_memczero(..., ..., 0) is a noop. */
     memcpy(buf2, buf1, sizeof(buf1));
-    secp384k1_memczero(buf1, sizeof(buf1), 0);
+    secp512k1_memczero(buf1, sizeof(buf1), 0);
     CHECK(memcmp(buf1, buf2, sizeof(buf1)) == 0);
 
-    /* secp384k1_memczero(..., ..., 1) zeros the buffer. */
+    /* secp512k1_memczero(..., ..., 1) zeros the buffer. */
     memset(buf2, 0, sizeof(buf2));
-    secp384k1_memczero(buf1, sizeof(buf1) , 1);
+    secp512k1_memczero(buf1, sizeof(buf1) , 1);
     CHECK(memcmp(buf1, buf2, sizeof(buf1)) == 0);
 }
 
 
-static void run_secp384k1_is_zero_array_test(void) {
+static void run_secp512k1_is_zero_array_test(void) {
     unsigned char buf1[3] = {0, 1};
     unsigned char buf2[3] = {1, 0};
 
-    CHECK(secp384k1_is_zero_array(buf1, 0) == 1);
-    CHECK(secp384k1_is_zero_array(buf1, 1) == 1);
-    CHECK(secp384k1_is_zero_array(buf1, 2) == 0);
-    CHECK(secp384k1_is_zero_array(buf2, 1) == 0);
-    CHECK(secp384k1_is_zero_array(buf2, 2) == 0);
+    CHECK(secp512k1_is_zero_array(buf1, 0) == 1);
+    CHECK(secp512k1_is_zero_array(buf1, 1) == 1);
+    CHECK(secp512k1_is_zero_array(buf1, 2) == 0);
+    CHECK(secp512k1_is_zero_array(buf2, 1) == 0);
+    CHECK(secp512k1_is_zero_array(buf2, 2) == 0);
 }
 
-static void run_secp384k1_byteorder_tests(void) {
+static void run_secp512k1_byteorder_tests(void) {
     {
         const uint32_t x = 0xFF03AB45;
         const unsigned char x_be[4] = {0xFF, 0x03, 0xAB, 0x45};
         unsigned char buf[4];
         uint32_t x_;
 
-        secp384k1_write_be32(buf, x);
+        secp512k1_write_be32(buf, x);
         CHECK(memcmp(buf, x_be, sizeof(buf)) == 0);
 
-        x_ = secp384k1_read_be32(buf);
+        x_ = secp512k1_read_be32(buf);
         CHECK(x == x_);
     }
 
@@ -8772,10 +8772,10 @@ static void run_secp384k1_byteorder_tests(void) {
         unsigned char buf[8];
         uint64_t x_;
 
-        secp384k1_write_be64(buf, x);
+        secp512k1_write_be64(buf, x);
         CHECK(memcmp(buf, x_be, sizeof(buf)) == 0);
 
-        x_ = secp384k1_read_be64(buf);
+        x_ = secp512k1_read_be64(buf);
         CHECK(x == x_);
     }
 }
@@ -8784,131 +8784,131 @@ static void int_cmov_test(void) {
     int r = INT_MAX;
     int a = 0;
 
-    secp384k1_int_cmov(&r, &a, 0);
+    secp512k1_int_cmov(&r, &a, 0);
     CHECK(r == INT_MAX);
 
     r = 0; a = INT_MAX;
-    secp384k1_int_cmov(&r, &a, 1);
+    secp512k1_int_cmov(&r, &a, 1);
     CHECK(r == INT_MAX);
 
     a = 0;
-    secp384k1_int_cmov(&r, &a, 1);
+    secp512k1_int_cmov(&r, &a, 1);
     CHECK(r == 0);
 
     a = 1;
-    secp384k1_int_cmov(&r, &a, 1);
+    secp512k1_int_cmov(&r, &a, 1);
     CHECK(r == 1);
 
     r = 1; a = 0;
-    secp384k1_int_cmov(&r, &a, 0);
+    secp512k1_int_cmov(&r, &a, 0);
     CHECK(r == 1);
 
 }
 
 static void fe_cmov_test(void) {
-    static const secp384k1_fe zero = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    static const secp384k1_fe one = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
-    static const secp384k1_fe max = SECP384K1_FE_CONST(
+    static const secp512k1_fe zero = SECP512K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    static const secp512k1_fe one = SECP512K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+    static const secp512k1_fe max = SECP512K1_FE_CONST(
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL
     );
-    secp384k1_fe r = max;
-    secp384k1_fe a = zero;
+    secp512k1_fe r = max;
+    secp512k1_fe a = zero;
 
-    secp384k1_fe_cmov(&r, &a, 0);
+    secp512k1_fe_cmov(&r, &a, 0);
     CHECK(fe_identical(&r, &max));
 
     r = zero; a = max;
-    secp384k1_fe_cmov(&r, &a, 1);
+    secp512k1_fe_cmov(&r, &a, 1);
     CHECK(fe_identical(&r, &max));
 
     a = zero;
-    secp384k1_fe_cmov(&r, &a, 1);
+    secp512k1_fe_cmov(&r, &a, 1);
     CHECK(fe_identical(&r, &zero));
 
     a = one;
-    secp384k1_fe_cmov(&r, &a, 1);
+    secp512k1_fe_cmov(&r, &a, 1);
     CHECK(fe_identical(&r, &one));
 
     r = one; a = zero;
-    secp384k1_fe_cmov(&r, &a, 0);
+    secp512k1_fe_cmov(&r, &a, 0);
     CHECK(fe_identical(&r, &one));
 }
 
 static void fe_storage_cmov_test(void) {
-    static const secp384k1_fe_storage zero = SECP384K1_FE_STORAGE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    static const secp384k1_fe_storage one = SECP384K1_FE_STORAGE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
-    static const secp384k1_fe_storage max = SECP384K1_FE_STORAGE_CONST(
+    static const secp512k1_fe_storage zero = SECP512K1_FE_STORAGE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    static const secp512k1_fe_storage one = SECP512K1_FE_STORAGE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+    static const secp512k1_fe_storage max = SECP512K1_FE_STORAGE_CONST(
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL
     );
-    secp384k1_fe_storage r = max;
-    secp384k1_fe_storage a = zero;
+    secp512k1_fe_storage r = max;
+    secp512k1_fe_storage a = zero;
 
-    secp384k1_fe_storage_cmov(&r, &a, 0);
+    secp512k1_fe_storage_cmov(&r, &a, 0);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
     r = zero; a = max;
-    secp384k1_fe_storage_cmov(&r, &a, 1);
+    secp512k1_fe_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
     a = zero;
-    secp384k1_fe_storage_cmov(&r, &a, 1);
+    secp512k1_fe_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &zero, sizeof(r)) == 0);
 
     a = one;
-    secp384k1_fe_storage_cmov(&r, &a, 1);
+    secp512k1_fe_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &one, sizeof(r)) == 0);
 
     r = one; a = zero;
-    secp384k1_fe_storage_cmov(&r, &a, 0);
+    secp512k1_fe_storage_cmov(&r, &a, 0);
     CHECK(memcmp(&r, &one, sizeof(r)) == 0);
 }
 
 static void scalar_cmov_test(void) {
-    static const secp384k1_scalar max = SECP384K1_SCALAR_CONST(
+    static const secp512k1_scalar max = SECP512K1_SCALAR_CONST(
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xffffffffUL,
         0xffffffffUL, 0xffffffffUL, 0xffffffffUL, 0xfffffffeUL,
         0x1b15e6d4UL, 0x15349d8bUL, 0x211d4426UL, 0x113d4d10UL,
         0x351674f7UL, 0x9d6849b3UL, 0xffe147daUL, 0xf2637908UL
     );
-    secp384k1_scalar r = max;
-    secp384k1_scalar a = secp384k1_scalar_zero;
+    secp512k1_scalar r = max;
+    secp512k1_scalar a = secp512k1_scalar_zero;
 
-    secp384k1_scalar_cmov(&r, &a, 0);
+    secp512k1_scalar_cmov(&r, &a, 0);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
-    r = secp384k1_scalar_zero; a = max;
-    secp384k1_scalar_cmov(&r, &a, 1);
+    r = secp512k1_scalar_zero; a = max;
+    secp512k1_scalar_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
-    a = secp384k1_scalar_zero;
-    secp384k1_scalar_cmov(&r, &a, 1);
-    CHECK(memcmp(&r, &secp384k1_scalar_zero, sizeof(r)) == 0);
+    a = secp512k1_scalar_zero;
+    secp512k1_scalar_cmov(&r, &a, 1);
+    CHECK(memcmp(&r, &secp512k1_scalar_zero, sizeof(r)) == 0);
 
-    a = secp384k1_scalar_one;
-    secp384k1_scalar_cmov(&r, &a, 1);
-    CHECK(memcmp(&r, &secp384k1_scalar_one, sizeof(r)) == 0);
+    a = secp512k1_scalar_one;
+    secp512k1_scalar_cmov(&r, &a, 1);
+    CHECK(memcmp(&r, &secp512k1_scalar_one, sizeof(r)) == 0);
 
-    r = secp384k1_scalar_one; a = secp384k1_scalar_zero;
-    secp384k1_scalar_cmov(&r, &a, 0);
-    CHECK(memcmp(&r, &secp384k1_scalar_one, sizeof(r)) == 0);
+    r = secp512k1_scalar_one; a = secp512k1_scalar_zero;
+    secp512k1_scalar_cmov(&r, &a, 0);
+    CHECK(memcmp(&r, &secp512k1_scalar_one, sizeof(r)) == 0);
 }
 
 static void ge_storage_cmov_test(void) {
-    static const secp384k1_ge_storage zero = SECP384K1_GE_STORAGE_CONST(
+    static const secp512k1_ge_storage zero = SECP512K1_GE_STORAGE_CONST(
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
     );
-    static const secp384k1_ge_storage one = SECP384K1_GE_STORAGE_CONST(
+    static const secp512k1_ge_storage one = SECP512K1_GE_STORAGE_CONST(
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
     );
-    static const secp384k1_ge_storage max = SECP384K1_GE_STORAGE_CONST(
+    static const secp512k1_ge_storage max = SECP512K1_GE_STORAGE_CONST(
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
@@ -8918,26 +8918,26 @@ static void ge_storage_cmov_test(void) {
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL,
         0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL, 0xFFFFFFFFUL
     );
-    secp384k1_ge_storage r = max;
-    secp384k1_ge_storage a = zero;
+    secp512k1_ge_storage r = max;
+    secp512k1_ge_storage a = zero;
 
-    secp384k1_ge_storage_cmov(&r, &a, 0);
+    secp512k1_ge_storage_cmov(&r, &a, 0);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
     r = zero; a = max;
-    secp384k1_ge_storage_cmov(&r, &a, 1);
+    secp512k1_ge_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &max, sizeof(r)) == 0);
 
     a = zero;
-    secp384k1_ge_storage_cmov(&r, &a, 1);
+    secp512k1_ge_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &zero, sizeof(r)) == 0);
 
     a = one;
-    secp384k1_ge_storage_cmov(&r, &a, 1);
+    secp512k1_ge_storage_cmov(&r, &a, 1);
     CHECK(memcmp(&r, &one, sizeof(r)) == 0);
 
     r = one; a = zero;
-    secp384k1_ge_storage_cmov(&r, &a, 0);
+    secp512k1_ge_storage_cmov(&r, &a, 0);
     CHECK(memcmp(&r, &one, sizeof(r)) == 0);
 }
 
@@ -8971,7 +8971,7 @@ static const struct tf_test_entry tests_general[] = {
 };
 
 static const struct tf_test_entry tests_integer[] = {
-#ifdef SECP384K1_WIDEMUL_INT128
+#ifdef SECP512K1_WIDEMUL_INT128
     CASE(int128_tests),
 #endif
     CASE(ctz_tests),
@@ -9046,9 +9046,9 @@ static const struct tf_test_entry tests_ecdsa[] = {
 
 static const struct tf_test_entry tests_utils[] = {
     CASE(hsort_tests),
-    CASE(secp384k1_memczero_test),
-    CASE(secp384k1_is_zero_array_test),
-    CASE(secp384k1_byteorder_tests),
+    CASE(secp512k1_memczero_test),
+    CASE(secp512k1_is_zero_array_test),
+    CASE(secp512k1_byteorder_tests),
     CASE(cmov_tests),
 };
 
@@ -9087,22 +9087,22 @@ static const struct tf_test_module registry_modules[] = {
 };
 
 static int setup(void) {
-    CTX = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    CTX = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     if (testrand_bits(4)) {
         unsigned char rand64[64];
         testrand512(rand64);
-        CHECK(secp384k1_context_randomize(CTX, rand64));
+        CHECK(secp512k1_context_randomize(CTX, rand64));
     }
-    STATIC_CTX = malloc(sizeof(*secp384k1_context_static));
+    STATIC_CTX = malloc(sizeof(*secp512k1_context_static));
     CHECK(STATIC_CTX != NULL);
-    memcpy(STATIC_CTX, secp384k1_context_static, sizeof(secp384k1_context));
-    CHECK(!secp384k1_context_is_proper(STATIC_CTX));
+    memcpy(STATIC_CTX, secp512k1_context_static, sizeof(secp512k1_context));
+    CHECK(!secp512k1_context_is_proper(STATIC_CTX));
     return 0;
 }
 
 static int teardown(void) {
     free(STATIC_CTX);
-    secp384k1_context_destroy(CTX);
+    secp512k1_context_destroy(CTX);
     return 0;
 }
 

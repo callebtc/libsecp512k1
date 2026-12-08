@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../include/secp384k1.h"
+#include "../include/secp512k1.h"
 #include "util.h"
 #include "bench.h"
 
@@ -38,7 +38,7 @@ static void help(const char *executable_path, int default_iters) {
 
     printf("\n");
     printf("The default number of iterations for each benchmark is %d. This can be\n", default_iters);
-    printf("customized using the SECP384K1_BENCH_ITERS environment variable.\n");
+    printf("customized using the SECP512K1_BENCH_ITERS environment variable.\n");
     printf("\n");
     printf("Usage: %s [args]\n", executable_path);
     printf("By default, all benchmarks will be run.\n");
@@ -82,7 +82,7 @@ static void help(const char *executable_path, int default_iters) {
 }
 
 typedef struct {
-    secp384k1_context *ctx;
+    secp512k1_context *ctx;
     unsigned char msg[48];
     unsigned char key[48];
     unsigned char sig[106];
@@ -96,14 +96,14 @@ static void bench_verify(void* arg, int iters) {
     bench_data* data = (bench_data*)arg;
 
     for (i = 0; i < iters; i++) {
-        secp384k1_pubkey pubkey;
-        secp384k1_ecdsa_signature sig;
+        secp512k1_pubkey pubkey;
+        secp512k1_ecdsa_signature sig;
         data->sig[data->siglen - 1] ^= (i & 0xFF);
         data->sig[data->siglen - 2] ^= ((i >> 8) & 0xFF);
         data->sig[data->siglen - 3] ^= ((i >> 16) & 0xFF);
-        CHECK(secp384k1_ec_pubkey_parse(data->ctx, &pubkey, data->pubkey, data->pubkeylen) == 1);
-        CHECK(secp384k1_ecdsa_signature_parse_der(data->ctx, &sig, data->sig, data->siglen) == 1);
-        CHECK(secp384k1_ecdsa_verify(data->ctx, &sig, data->msg, &pubkey) == (i == 0));
+        CHECK(secp512k1_ec_pubkey_parse(data->ctx, &pubkey, data->pubkey, data->pubkeylen) == 1);
+        CHECK(secp512k1_ecdsa_signature_parse_der(data->ctx, &sig, data->sig, data->siglen) == 1);
+        CHECK(secp512k1_ecdsa_verify(data->ctx, &sig, data->msg, &pubkey) == (i == 0));
         data->sig[data->siglen - 1] ^= (i & 0xFF);
         data->sig[data->siglen - 2] ^= ((i >> 8) & 0xFF);
         data->sig[data->siglen - 3] ^= ((i >> 16) & 0xFF);
@@ -130,9 +130,9 @@ static void bench_sign_run(void* arg, int iters) {
     for (i = 0; i < iters; i++) {
         size_t siglen = 106;
         int j;
-        secp384k1_ecdsa_signature signature;
-        CHECK(secp384k1_ecdsa_sign(data->ctx, &signature, data->msg, data->key, NULL, NULL));
-        CHECK(secp384k1_ecdsa_signature_serialize_der(data->ctx, sig, &siglen, &signature));
+        secp512k1_ecdsa_signature signature;
+        CHECK(secp512k1_ecdsa_sign(data->ctx, &signature, data->msg, data->key, NULL, NULL));
+        CHECK(secp512k1_ecdsa_signature_serialize_der(data->ctx, sig, &siglen, &signature));
         for (j = 0; j < 48; j++) {
             data->msg[j] = sig[j];
             data->key[j] = sig[j + 48];
@@ -156,9 +156,9 @@ static void bench_keygen_run(void *arg, int iters) {
     for (i = 0; i < iters; i++) {
         unsigned char pub49[49];
         size_t len = 49;
-        secp384k1_pubkey pubkey;
-        CHECK(secp384k1_ec_pubkey_create(data->ctx, &pubkey, data->key));
-        CHECK(secp384k1_ec_pubkey_serialize(data->ctx, pub49, &len, &pubkey, SECP384K1_EC_COMPRESSED));
+        secp512k1_pubkey pubkey;
+        CHECK(secp512k1_ec_pubkey_create(data->ctx, &pubkey, data->key));
+        CHECK(secp512k1_ec_pubkey_serialize(data->ctx, pub49, &len, &pubkey, SECP512K1_EC_COMPRESSED));
         memcpy(data->key, pub49 + 1, 48);
     }
 }
@@ -186,8 +186,8 @@ static void bench_keygen_run(void *arg, int iters) {
 
 int main(int argc, char** argv) {
     int i;
-    secp384k1_pubkey pubkey;
-    secp384k1_ecdsa_signature sig;
+    secp512k1_pubkey pubkey;
+    secp512k1_ecdsa_signature sig;
     bench_data data;
 
     int d = argc == 1;
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
 #endif
 
     /* ECDSA benchmark */
-    data.ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
 
     for (i = 0; i < 48; i++) {
         data.msg[i] = 1 + i;
@@ -274,11 +274,11 @@ int main(int argc, char** argv) {
         data.key[i] = 33 + i;
     }
     data.siglen = 106;
-    CHECK(secp384k1_ecdsa_sign(data.ctx, &sig, data.msg, data.key, NULL, NULL));
-    CHECK(secp384k1_ecdsa_signature_serialize_der(data.ctx, data.sig, &data.siglen, &sig));
-    CHECK(secp384k1_ec_pubkey_create(data.ctx, &pubkey, data.key));
+    CHECK(secp512k1_ecdsa_sign(data.ctx, &sig, data.msg, data.key, NULL, NULL));
+    CHECK(secp512k1_ecdsa_signature_serialize_der(data.ctx, data.sig, &data.siglen, &sig));
+    CHECK(secp512k1_ec_pubkey_create(data.ctx, &pubkey, data.key));
     data.pubkeylen = 49;
-    CHECK(secp384k1_ec_pubkey_serialize(data.ctx, data.pubkey, &data.pubkeylen, &pubkey, SECP384K1_EC_COMPRESSED) == 1);
+    CHECK(secp512k1_ec_pubkey_serialize(data.ctx, data.pubkey, &data.pubkeylen, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
 
     print_output_table_header_row();
     if (d || have_flag(argc, argv, "ecdsa") || have_flag(argc, argv, "verify") || have_flag(argc, argv, "ecdsa_verify")) run_benchmark("ecdsa_verify", bench_verify, NULL, NULL, &data, 10, iters);
@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
     if (d || have_flag(argc, argv, "ecdsa") || have_flag(argc, argv, "sign") || have_flag(argc, argv, "ecdsa_sign")) run_benchmark("ecdsa_sign", bench_sign_run, bench_sign_setup, NULL, &data, 10, iters);
     if (d || have_flag(argc, argv, "ec") || have_flag(argc, argv, "keygen") || have_flag(argc, argv, "ec_keygen")) run_benchmark("ec_keygen", bench_keygen_run, bench_keygen_setup, NULL, &data, 10, iters);
 
-    secp384k1_context_destroy(data.ctx);
+    secp512k1_context_destroy(data.ctx);
 
 #ifdef ENABLE_MODULE_ECDH
     /* ECDH benchmarks */

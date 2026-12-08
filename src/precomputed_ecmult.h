@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.                              *
  *****************************************************************************************************/
 
-#ifndef SECP384K1_PRECOMPUTED_ECMULT_H
-#define SECP384K1_PRECOMPUTED_ECMULT_H
+#ifndef SECP512K1_PRECOMPUTED_ECMULT_H
+#define SECP512K1_PRECOMPUTED_ECMULT_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,16 +25,16 @@ extern "C" {
 #    else
 #        error No known generator for the specified exhaustive test group order.
 #    endif
-static secp384k1_ge_storage secp384k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-static secp384k1_ge_storage secp384k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
+static secp512k1_ge_storage secp512k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
+static secp512k1_ge_storage secp512k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
 #else /* !defined(EXHAUSTIVE_TEST_ORDER) */
 #    define WINDOW_G ECMULT_WINDOW_SIZE
-SECP384K1_LOCAL_VAR const secp384k1_ge_storage secp384k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
-SECP384K1_LOCAL_VAR const secp384k1_ge_storage secp384k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
+SECP512K1_LOCAL_VAR const secp512k1_ge_storage secp512k1_pre_g[ECMULT_TABLE_SIZE(WINDOW_G)];
+SECP512K1_LOCAL_VAR const secp512k1_ge_storage secp512k1_pre_g_256[ECMULT_TABLE_SIZE(WINDOW_G)];
 #endif /* defined(EXHAUSTIVE_TEST_ORDER) */
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_PRECOMPUTED_ECMULT_H */
+#endif /* SECP512K1_PRECOMPUTED_ECMULT_H */

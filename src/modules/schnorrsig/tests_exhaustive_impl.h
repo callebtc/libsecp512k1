@@ -4,10 +4,10 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_SCHNORRSIG_TESTS_EXHAUSTIVE_H
-#define SECP384K1_MODULE_SCHNORRSIG_TESTS_EXHAUSTIVE_H
+#ifndef SECP512K1_MODULE_SCHNORRSIG_TESTS_EXHAUSTIVE_H
+#define SECP512K1_MODULE_SCHNORRSIG_TESTS_EXHAUSTIVE_H
 
-#include "../../../include/secp384k1_schnorrsig.h"
+#include "../../../include/secp512k1_schnorrsig.h"
 #include "main_impl.h"
 
 static const unsigned char invalid_pubkey_bytes[][64] = {
@@ -64,12 +64,12 @@ static const unsigned char invalid_pubkey_bytes[][64] = {
 
 #define NUM_INVALID_KEYS (ARRAY_SIZE(invalid_pubkey_bytes))
 
-static int secp384k1_hardened_nonce_function_smallint(unsigned char *nonce64, const unsigned char *msg,
+static int secp512k1_hardened_nonce_function_smallint(unsigned char *nonce64, const unsigned char *msg,
                                                       size_t msglen,
                                                       const unsigned char *key64, const unsigned char *xonly_pk64,
                                                       const unsigned char *algo, size_t algolen,
                                                       void* data) {
-    secp384k1_scalar s;
+    secp512k1_scalar s;
     int *idata = data;
     (void)msg;
     (void)msglen;
@@ -77,12 +77,12 @@ static int secp384k1_hardened_nonce_function_smallint(unsigned char *nonce64, co
     (void)xonly_pk64;
     (void)algo;
     (void)algolen;
-    secp384k1_scalar_set_int(&s, *idata);
-    secp384k1_scalar_get_b64(nonce64, &s);
+    secp512k1_scalar_set_int(&s, *idata);
+    secp512k1_scalar_get_b64(nonce64, &s);
     return 1;
 }
 
-static void test_exhaustive_schnorrsig_verify(const secp384k1_context *ctx, const secp384k1_xonly_pubkey* pubkeys, unsigned char (*xonly_pubkey_bytes)[64], const int* parities) {
+static void test_exhaustive_schnorrsig_verify(const secp512k1_context *ctx, const secp512k1_xonly_pubkey* pubkeys, unsigned char (*xonly_pubkey_bytes)[64], const int* parities) {
     int d;
     uint64_t iter = 0;
     /* Iterate over the possible public keys to verify against (through their corresponding DL d). */
@@ -108,10 +108,10 @@ static void test_exhaustive_schnorrsig_verify(const secp384k1_context *ctx, cons
             }
             /* Randomly generate messages until all challenges have been hit. */
             while (e_count_done < EXHAUSTIVE_TEST_ORDER) {
-                secp384k1_scalar e;
+                secp512k1_scalar e;
                 unsigned char msg64[64];
                 testrand512(msg64);
-                secp384k1_schnorrsig_challenge(&ctx->hash_ctx, &e, sig128, msg64, sizeof(msg64), pk64);
+                secp512k1_schnorrsig_challenge(&ctx->hash_ctx, &e, sig128, msg64, sizeof(msg64), pk64);
                 /* Only do work if we hit a challenge we haven't tried before. */
                 if (!e_done[e]) {
                     /* Iterate over the possible valid last 64 bytes in the signature.
@@ -122,14 +122,14 @@ static void test_exhaustive_schnorrsig_verify(const secp384k1_context *ctx, cons
                         int expect_valid, valid;
                         if (s <= EXHAUSTIVE_TEST_ORDER) {
                             memset(sig128 + 64, 0, 64);
-                            secp384k1_write_be32(sig128 + 124, s);
+                            secp512k1_write_be32(sig128 + 124, s);
                             expect_valid = actual_k != -1 && s != EXHAUSTIVE_TEST_ORDER &&
                                            (s == (actual_k + actual_d * e) % EXHAUSTIVE_TEST_ORDER);
                         } else {
                             testrand512(sig128 + 64);
                             expect_valid = 0;
                         }
-                        valid = secp384k1_schnorrsig_verify(ctx, sig128, msg64, sizeof(msg64), &pubkeys[d - 1]);
+                        valid = secp512k1_schnorrsig_verify(ctx, sig128, msg64, sizeof(msg64), &pubkeys[d - 1]);
                         CHECK(valid == expect_valid);
                         count_valid += valid;
                     }
@@ -144,10 +144,10 @@ static void test_exhaustive_schnorrsig_verify(const secp384k1_context *ctx, cons
     }
 }
 
-static void test_exhaustive_schnorrsig_sign(const secp384k1_context *ctx, unsigned char (*xonly_pubkey_bytes)[64], const secp384k1_keypair* keypairs, const int* parities) {
+static void test_exhaustive_schnorrsig_sign(const secp512k1_context *ctx, unsigned char (*xonly_pubkey_bytes)[64], const secp512k1_keypair* keypairs, const int* parities) {
     int d, k;
     uint64_t iter = 0;
-    secp384k1_schnorrsig_extraparams extraparams = SECP384K1_SCHNORRSIG_EXTRAPARAMS_INIT;
+    secp512k1_schnorrsig_extraparams extraparams = SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT;
 
     /* Loop over keys. */
     for (d = 1; d < EXHAUSTIVE_TEST_ORDER; ++d) {
@@ -161,21 +161,21 @@ static void test_exhaustive_schnorrsig_sign(const secp384k1_context *ctx, unsign
             unsigned char sig128[128];
             int actual_k = k;
             if (skip_section(&iter)) continue;
-            extraparams.noncefp = secp384k1_hardened_nonce_function_smallint;
+            extraparams.noncefp = secp512k1_hardened_nonce_function_smallint;
             extraparams.ndata = &k;
             if (parities[k - 1]) actual_k = EXHAUSTIVE_TEST_ORDER - k;
             /* Generate random messages until all challenges have been tried. */
             while (e_count_done < EXHAUSTIVE_TEST_ORDER) {
-                secp384k1_scalar e;
+                secp512k1_scalar e;
                 testrand512(msg64);
-                secp384k1_schnorrsig_challenge(&ctx->hash_ctx, &e, xonly_pubkey_bytes[k - 1], msg64, sizeof(msg64), xonly_pubkey_bytes[d - 1]);
+                secp512k1_schnorrsig_challenge(&ctx->hash_ctx, &e, xonly_pubkey_bytes[k - 1], msg64, sizeof(msg64), xonly_pubkey_bytes[d - 1]);
                 /* Only do work if we hit a challenge we haven't tried before. */
                 if (!e_done[e]) {
-                    secp384k1_scalar expected_s = (actual_k + e * actual_d) % EXHAUSTIVE_TEST_ORDER;
+                    secp512k1_scalar expected_s = (actual_k + e * actual_d) % EXHAUSTIVE_TEST_ORDER;
                     unsigned char expected_s_bytes[64];
-                    secp384k1_scalar_get_b64(expected_s_bytes, &expected_s);
+                    secp512k1_scalar_get_b64(expected_s_bytes, &expected_s);
                     /* Invoke the real function to construct a signature. */
-                    CHECK(secp384k1_schnorrsig_sign_custom(ctx, sig128, msg64, sizeof(msg64), &keypairs[d - 1], &extraparams));
+                    CHECK(secp512k1_schnorrsig_sign_custom(ctx, sig128, msg64, sizeof(msg64), &keypairs[d - 1], &extraparams));
                     /* The first 64 bytes must match the xonly pubkey for the specified k. */
                     CHECK(memcmp(sig128, xonly_pubkey_bytes[k - 1], 64) == 0);
                     /* The last 64 bytes must match the expected s value. */
@@ -189,28 +189,28 @@ static void test_exhaustive_schnorrsig_sign(const secp384k1_context *ctx, unsign
     }
 }
 
-static void test_exhaustive_schnorrsig(const secp384k1_context *ctx) {
-    secp384k1_keypair keypair[EXHAUSTIVE_TEST_ORDER - 1];
-    secp384k1_xonly_pubkey xonly_pubkey[EXHAUSTIVE_TEST_ORDER - 1];
+static void test_exhaustive_schnorrsig(const secp512k1_context *ctx) {
+    secp512k1_keypair keypair[EXHAUSTIVE_TEST_ORDER - 1];
+    secp512k1_xonly_pubkey xonly_pubkey[EXHAUSTIVE_TEST_ORDER - 1];
     int parity[EXHAUSTIVE_TEST_ORDER - 1];
     unsigned char xonly_pubkey_bytes[EXHAUSTIVE_TEST_ORDER - 1][64];
     unsigned i;
 
     /* Verify that all invalid_pubkey_bytes are actually invalid. */
     for (i = 0; i < NUM_INVALID_KEYS; ++i) {
-        secp384k1_xonly_pubkey pk;
-        CHECK(!secp384k1_xonly_pubkey_parse(ctx, &pk, invalid_pubkey_bytes[i]));
+        secp512k1_xonly_pubkey pk;
+        CHECK(!secp512k1_xonly_pubkey_parse(ctx, &pk, invalid_pubkey_bytes[i]));
     }
 
     /* Construct keypairs and xonly-pubkeys for the entire group. */
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; ++i) {
-        secp384k1_scalar scalar_i;
+        secp512k1_scalar scalar_i;
         unsigned char buf[64];
-        secp384k1_scalar_set_int(&scalar_i, i);
-        secp384k1_scalar_get_b64(buf, &scalar_i);
-        CHECK(secp384k1_keypair_create(ctx, &keypair[i - 1], buf));
-        CHECK(secp384k1_keypair_xonly_pub(ctx, &xonly_pubkey[i - 1], &parity[i - 1], &keypair[i - 1]));
-        CHECK(secp384k1_xonly_pubkey_serialize(ctx, xonly_pubkey_bytes[i - 1], &xonly_pubkey[i - 1]));
+        secp512k1_scalar_set_int(&scalar_i, i);
+        secp512k1_scalar_get_b64(buf, &scalar_i);
+        CHECK(secp512k1_keypair_create(ctx, &keypair[i - 1], buf));
+        CHECK(secp512k1_keypair_xonly_pub(ctx, &xonly_pubkey[i - 1], &parity[i - 1], &keypair[i - 1]));
+        CHECK(secp512k1_xonly_pubkey_serialize(ctx, xonly_pubkey_bytes[i - 1], &xonly_pubkey[i - 1]));
     }
 
     test_exhaustive_schnorrsig_sign(ctx, xonly_pubkey_bytes, keypair, parity);

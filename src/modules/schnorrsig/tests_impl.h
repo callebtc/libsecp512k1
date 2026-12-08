@@ -4,10 +4,10 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_MODULE_SCHNORRSIG_TESTS_H
-#define SECP384K1_MODULE_SCHNORRSIG_TESTS_H
+#ifndef SECP512K1_MODULE_SCHNORRSIG_TESTS_H
+#define SECP512K1_MODULE_SCHNORRSIG_TESTS_H
 
-#include "../../../include/secp384k1_schnorrsig.h"
+#include "../../../include/secp512k1_schnorrsig.h"
 #include "../../unit_test.h"
 
 static void nonce_function_bip340_bitflip(unsigned char **args, size_t n_flip, size_t n_bytes, size_t msglen, size_t algolen) {
@@ -25,7 +25,7 @@ static void run_nonce_function_bip340_tests(void) {
     static const unsigned char aux_tag[] = {'B', 'I', 'P', '0', '3', '4', '0', '-', '5', '1', '2', '/', 'a', 'u', 'x'};
     unsigned char algo[] = {'B', 'I', 'P', '0', '3', '4', '0', '-', '5', '1', '2', '/', 'n', 'o', 'n', 'c', 'e'};
     size_t algolen = sizeof(algo);
-    secp384k1_sha512 sha_optimized;
+    secp512k1_sha512 sha_optimized;
     unsigned char nonce[64], nonce_z[64];
     unsigned char msg[64];
     size_t msglen = sizeof(msg);
@@ -35,12 +35,12 @@ static void run_nonce_function_bip340_tests(void) {
     unsigned char *args[5];
     int i;
 
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
 
-    secp384k1_nonce_function_bip340_sha512_tagged(&sha_optimized);
+    secp512k1_nonce_function_bip340_sha512_tagged(&sha_optimized);
     test_sha512_tag_midstate(hash_ctx, &sha_optimized, tag, sizeof(tag));
 
-    secp384k1_nonce_function_bip340_sha512_tagged_aux(&sha_optimized);
+    secp512k1_nonce_function_bip340_sha512_tagged_aux(&sha_optimized);
     test_sha512_tag_midstate(hash_ctx, &sha_optimized, aux_tag, sizeof(aux_tag));
 
     testrand512(msg);
@@ -100,92 +100,92 @@ static void test_schnorrsig_api(void) {
     unsigned char sk2[64];
     unsigned char sk3[64];
     unsigned char msg[64];
-    secp384k1_keypair keypairs[3];
-    secp384k1_keypair invalid_keypair = {{ 0 }};
-    secp384k1_xonly_pubkey pk[3];
-    secp384k1_xonly_pubkey zero_pk;
+    secp512k1_keypair keypairs[3];
+    secp512k1_keypair invalid_keypair = {{ 0 }};
+    secp512k1_xonly_pubkey pk[3];
+    secp512k1_xonly_pubkey zero_pk;
     unsigned char sig[128];
-    secp384k1_schnorrsig_extraparams extraparams = SECP384K1_SCHNORRSIG_EXTRAPARAMS_INIT;
-    secp384k1_schnorrsig_extraparams invalid_extraparams = {{ 0 }, NULL, NULL};
+    secp512k1_schnorrsig_extraparams extraparams = SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT;
+    secp512k1_schnorrsig_extraparams invalid_extraparams = {{ 0 }, NULL, NULL};
 
     testrand512(sk1);
     testrand512(sk2);
     testrand512(sk3);
     testrand512(msg);
-    CHECK(secp384k1_keypair_create(CTX, &keypairs[0], sk1) == 1);
-    CHECK(secp384k1_keypair_create(CTX, &keypairs[1], sk2) == 1);
-    CHECK(secp384k1_keypair_create(CTX, &keypairs[2], sk3) == 1);
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk[0], NULL, &keypairs[0]) == 1);
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk[1], NULL, &keypairs[1]) == 1);
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk[2], NULL, &keypairs[2]) == 1);
+    CHECK(secp512k1_keypair_create(CTX, &keypairs[0], sk1) == 1);
+    CHECK(secp512k1_keypair_create(CTX, &keypairs[1], sk2) == 1);
+    CHECK(secp512k1_keypair_create(CTX, &keypairs[2], sk3) == 1);
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk[0], NULL, &keypairs[0]) == 1);
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk[1], NULL, &keypairs[1]) == 1);
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk[2], NULL, &keypairs[2]) == 1);
     memset(&zero_pk, 0, sizeof(zero_pk));
 
     /** main test body **/
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig, msg, &keypairs[0], NULL) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign64(CTX, NULL, msg, &keypairs[0], NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign64(CTX, sig, NULL, &keypairs[0], NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign64(CTX, sig, msg, NULL, NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign64(CTX, sig, msg, &invalid_keypair, NULL));
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_schnorrsig_sign64(STATIC_CTX, sig, msg, &keypairs[0], NULL));
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig, msg, &keypairs[0], NULL) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign64(CTX, NULL, msg, &keypairs[0], NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign64(CTX, sig, NULL, &keypairs[0], NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign64(CTX, sig, msg, NULL, NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign64(CTX, sig, msg, &invalid_keypair, NULL));
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_schnorrsig_sign64(STATIC_CTX, sig, msg, &keypairs[0], NULL));
 
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], &extraparams) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign_custom(CTX, NULL, msg, sizeof(msg), &keypairs[0], &extraparams));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign_custom(CTX, sig, NULL, sizeof(msg), &keypairs[0], &extraparams));
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, NULL, 0, &keypairs[0], &extraparams) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), NULL, &extraparams));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &invalid_keypair, &extraparams));
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], NULL) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], &invalid_extraparams));
-    CHECK_ILLEGAL(STATIC_CTX, secp384k1_schnorrsig_sign_custom(STATIC_CTX, sig, msg, sizeof(msg), &keypairs[0], &extraparams));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], &extraparams) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign_custom(CTX, NULL, msg, sizeof(msg), &keypairs[0], &extraparams));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign_custom(CTX, sig, NULL, sizeof(msg), &keypairs[0], &extraparams));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, NULL, 0, &keypairs[0], &extraparams) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), NULL, &extraparams));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &invalid_keypair, &extraparams));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], NULL) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypairs[0], &invalid_extraparams));
+    CHECK_ILLEGAL(STATIC_CTX, secp512k1_schnorrsig_sign_custom(STATIC_CTX, sig, msg, sizeof(msg), &keypairs[0], &extraparams));
 
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig, msg, &keypairs[0], NULL) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk[0]) == 1);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_verify(CTX, NULL, msg, sizeof(msg), &pk[0]));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_verify(CTX, sig, NULL, sizeof(msg), &pk[0]));
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, NULL, 0, &pk[0]) == 0);
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), NULL));
-    CHECK_ILLEGAL(CTX, secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &zero_pk));
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig, msg, &keypairs[0], NULL) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk[0]) == 1);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_verify(CTX, NULL, msg, sizeof(msg), &pk[0]));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_verify(CTX, sig, NULL, sizeof(msg), &pk[0]));
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, NULL, 0, &pk[0]) == 0);
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), NULL));
+    CHECK_ILLEGAL(CTX, secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &zero_pk));
 }
 
 static void test_schnorrsig_sha512_tagged(void) {
     unsigned char tag[] = {'B', 'I', 'P', '0', '3', '4', '0', '-', '5', '1', '2', '/', 'c', 'h', 'a', 'l', 'l', 'e', 'n', 'g', 'e'};
-    secp384k1_sha512 sha;
-    secp384k1_sha512 sha_optimized;
-    const secp384k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
+    secp512k1_sha512 sha;
+    secp512k1_sha512 sha_optimized;
+    const secp512k1_hash_ctx *hash_ctx = &CTX->hash_ctx;
 
-    secp384k1_sha512_initialize_tagged(hash_ctx, &sha, (unsigned char *) tag, sizeof(tag));
-    secp384k1_schnorrsig_sha512_tagged(&sha_optimized);
+    secp512k1_sha512_initialize_tagged(hash_ctx, &sha, (unsigned char *) tag, sizeof(tag));
+    secp512k1_schnorrsig_sha512_tagged(&sha_optimized);
     test_sha512_eq(&sha, &sha_optimized);
 }
 
 static void test_schnorrsig_bip_vectors_check_signing(const unsigned char *sk, const unsigned char *pk_serialized, const unsigned char *aux_rand, const unsigned char *msg, size_t msglen, const unsigned char *expected_sig) {
     unsigned char sig[128];
-    secp384k1_keypair keypair;
-    secp384k1_xonly_pubkey pk, pk_expected;
+    secp512k1_keypair keypair;
+    secp512k1_xonly_pubkey pk, pk_expected;
 
-    secp384k1_schnorrsig_extraparams extraparams = SECP384K1_SCHNORRSIG_EXTRAPARAMS_INIT;
+    secp512k1_schnorrsig_extraparams extraparams = SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT;
     extraparams.ndata = (unsigned char*)aux_rand;
 
-    CHECK(secp384k1_keypair_create(CTX, &keypair, sk));
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, msglen, &keypair, &extraparams));
+    CHECK(secp512k1_keypair_create(CTX, &keypair, sk));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, msglen, &keypair, &extraparams));
     CHECK(memcmp(sig, expected_sig, 128) == 0);
     if (msglen == 64) {
         memset(sig, 0, 128);
-        CHECK(secp384k1_schnorrsig_sign64(CTX, sig, msg, &keypair, aux_rand));
+        CHECK(secp512k1_schnorrsig_sign64(CTX, sig, msg, &keypair, aux_rand));
         CHECK(memcmp(sig, expected_sig, 128) == 0);
     }
 
-    CHECK(secp384k1_xonly_pubkey_parse(CTX, &pk_expected, pk_serialized));
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
+    CHECK(secp512k1_xonly_pubkey_parse(CTX, &pk_expected, pk_serialized));
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
     CHECK(memcmp(&pk, &pk_expected, sizeof(pk)) == 0);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, msglen, &pk));
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, msglen, &pk));
 }
 
 static void test_schnorrsig_bip_vectors_check_verify(const unsigned char *pk_serialized, const unsigned char *msg, size_t msglen, const unsigned char *sig, int expected) {
-    secp384k1_xonly_pubkey pk;
+    secp512k1_xonly_pubkey pk;
 
-    CHECK(secp384k1_xonly_pubkey_parse(CTX, &pk, pk_serialized));
-    CHECK(expected == secp384k1_schnorrsig_verify(CTX, sig, msg, msglen, &pk));
+    CHECK(secp512k1_xonly_pubkey_parse(CTX, &pk, pk_serialized));
+    CHECK(expected == secp512k1_schnorrsig_verify(CTX, sig, msg, msglen, &pk));
 }
 
 /* Test vectors for BIP-340-512 on secp512k1. */
@@ -496,8 +496,8 @@ static void test_schnorrsig_bip_vectors(void) {
             0xE1, 0xFB, 0xAA, 0x64, 0x90, 0xA4, 0x46, 0x81,
             0x97, 0x17, 0x2D, 0x26, 0xDD, 0x7C, 0x73, 0x53
         };
-        secp384k1_xonly_pubkey pk_parsed;
-        CHECK(!secp384k1_xonly_pubkey_parse(CTX, &pk_parsed, pk));
+        secp512k1_xonly_pubkey pk_parsed;
+        CHECK(!secp512k1_xonly_pubkey_parse(CTX, &pk_parsed, pk));
     }
     {
         /* Test vector 6 */
@@ -847,8 +847,8 @@ static void test_schnorrsig_bip_vectors(void) {
             0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
             0xFF, 0xFF, 0xFF, 0xFF, 0xF9, 0x1F, 0x1B, 0xDC
         };
-        secp384k1_xonly_pubkey pk_parsed;
-        CHECK(!secp384k1_xonly_pubkey_parse(CTX, &pk_parsed, pk));
+        secp512k1_xonly_pubkey pk_parsed;
+        CHECK(!secp512k1_xonly_pubkey_parse(CTX, &pk_parsed, pk));
     }
     {
         /* Test vector 15 */
@@ -1118,8 +1118,8 @@ static int nonce_function_overflowing(unsigned char *nonce64, const unsigned cha
 
 static void test_schnorrsig_sign_internal(void) {
     unsigned char sk[64];
-    secp384k1_xonly_pubkey pk;
-    secp384k1_keypair keypair;
+    secp512k1_xonly_pubkey pk;
+    secp512k1_keypair keypair;
     const unsigned char msg[64] = {
         0x74, 0x68, 0x69, 0x73, 0x20, 0x69, 0x73, 0x20,
         0x61, 0x20, 0x36, 0x34, 0x2D, 0x62, 0x79, 0x74,
@@ -1133,57 +1133,57 @@ static void test_schnorrsig_sign_internal(void) {
     unsigned char sig[128];
     unsigned char sig2[128];
     unsigned char zeros128[128] = { 0 };
-    secp384k1_schnorrsig_extraparams extraparams = SECP384K1_SCHNORRSIG_EXTRAPARAMS_INIT;
+    secp512k1_schnorrsig_extraparams extraparams = SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT;
     unsigned char aux_rand[64];
 
     testrand512(sk);
     testrand512(aux_rand);
-    CHECK(secp384k1_keypair_create(CTX, &keypair, sk));
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig, msg, &keypair, NULL) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
+    CHECK(secp512k1_keypair_create(CTX, &keypair, sk));
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig, msg, &keypair, NULL) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
 
     /* Test different nonce functions */
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
     memset(sig, 1, sizeof(sig));
     extraparams.noncefp = nonce_function_failing;
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 0);
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 0);
     CHECK(memcmp(sig, zeros128, sizeof(sig)) == 0);
     memset(&sig, 1, sizeof(sig));
     extraparams.noncefp = nonce_function_0;
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 0);
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 0);
     CHECK(memcmp(sig, zeros128, sizeof(sig)) == 0);
     memset(&sig, 1, sizeof(sig));
     extraparams.noncefp = nonce_function_overflowing;
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &pk));
 
     /* Default nonce function equivalence */
     extraparams.noncefp = NULL;
     extraparams.ndata = aux_rand;
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig2, msg, &keypair, extraparams.ndata) == 1);
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig, msg, sizeof(msg), &keypair, &extraparams) == 1);
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig2, msg, &keypair, extraparams.ndata) == 1);
     CHECK(memcmp(sig, sig2, sizeof(sig)) == 0);
 }
 
 DEFINE_SHA512_TRANSFORM_PROBE(sha512_schnorrsig)
 static void test_schnorrsig_ctx_sha512(void) {
-    secp384k1_context *ctx = secp384k1_context_clone(CTX);
+    secp512k1_context *ctx = secp512k1_context_clone(CTX);
     unsigned char out_default[128], out_custom[128];
     unsigned char sk[64] = {1}, msg64[64] = {1};
-    secp384k1_keypair keypair;
-    CHECK(secp384k1_keypair_create(ctx, &keypair, sk));
+    secp512k1_keypair keypair;
+    CHECK(secp512k1_keypair_create(ctx, &keypair, sk));
 
-    CHECK(secp384k1_schnorrsig_sign64(ctx, out_default, msg64, &keypair, NULL));
+    CHECK(secp512k1_schnorrsig_sign64(ctx, out_default, msg64, &keypair, NULL));
     CHECK(!sha512_schnorrsig_called);
 
     ctx->hash_ctx.fn_sha512_compression = sha512_schnorrsig;
-    CHECK(secp384k1_schnorrsig_sign64(ctx, out_custom, msg64, &keypair, NULL));
+    CHECK(secp512k1_schnorrsig_sign64(ctx, out_custom, msg64, &keypair, NULL));
     CHECK(sha512_schnorrsig_called);
     CHECK(memcmp(out_default, out_custom, 128) != 0);
 
-    secp384k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx);
 }
 
 #define N_SIGS 3
@@ -1192,18 +1192,18 @@ static void test_schnorrsig_sign_verify_internal(void) {
     unsigned char msg[N_SIGS][64];
     unsigned char sig[N_SIGS][128];
     size_t i;
-    secp384k1_keypair keypair;
-    secp384k1_xonly_pubkey pk;
-    secp384k1_scalar s;
+    secp512k1_keypair keypair;
+    secp512k1_xonly_pubkey pk;
+    secp512k1_scalar s;
 
     testrand512(sk);
-    CHECK(secp384k1_keypair_create(CTX, &keypair, sk));
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
+    CHECK(secp512k1_keypair_create(CTX, &keypair, sk));
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &pk, NULL, &keypair));
 
     for (i = 0; i < N_SIGS; i++) {
         testrand512(msg[i]);
-        CHECK(secp384k1_schnorrsig_sign64(CTX, sig[i], msg[i], &keypair, NULL));
-        CHECK(secp384k1_schnorrsig_verify(CTX, sig[i], msg[i], sizeof(msg[i]), &pk));
+        CHECK(secp512k1_schnorrsig_sign64(CTX, sig[i], msg[i], &keypair, NULL));
+        CHECK(secp512k1_schnorrsig_verify(CTX, sig[i], msg[i], sizeof(msg[i]), &pk));
     }
 
     {
@@ -1211,39 +1211,39 @@ static void test_schnorrsig_sign_verify_internal(void) {
         size_t byte_idx = testrand_int(64);
         unsigned char xorbyte = testrand_int(254) + 1;
         sig[sig_idx][byte_idx] ^= xorbyte;
-        CHECK(!secp384k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
+        CHECK(!secp512k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
         sig[sig_idx][byte_idx] ^= xorbyte;
 
         byte_idx = testrand_int(64);
         sig[sig_idx][64 + byte_idx] ^= xorbyte;
-        CHECK(!secp384k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
+        CHECK(!secp512k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
         sig[sig_idx][64 + byte_idx] ^= xorbyte;
 
         byte_idx = testrand_int(64);
         msg[sig_idx][byte_idx] ^= xorbyte;
-        CHECK(!secp384k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
+        CHECK(!secp512k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
         msg[sig_idx][byte_idx] ^= xorbyte;
 
-        CHECK(secp384k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
+        CHECK(secp512k1_schnorrsig_verify(CTX, sig[sig_idx], msg[sig_idx], sizeof(msg[sig_idx]), &pk));
     }
 
     /* Test overflowing s */
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig[0], msg[0], &keypair, NULL));
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig[0], msg[0], &keypair, NULL));
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
     memset(&sig[0][64], 0xFF, 64);
-    CHECK(!secp384k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
+    CHECK(!secp512k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
 
     /* Test negative s */
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig[0], msg[0], &keypair, NULL));
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
-    secp384k1_scalar_set_b64(&s, &sig[0][64], NULL);
-    secp384k1_scalar_negate(&s, &s);
-    secp384k1_scalar_get_b64(&sig[0][64], &s);
-    CHECK(!secp384k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig[0], msg[0], &keypair, NULL));
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
+    secp512k1_scalar_set_b64(&s, &sig[0][64], NULL);
+    secp512k1_scalar_negate(&s, &s);
+    secp512k1_scalar_get_b64(&sig[0][64], &s);
+    CHECK(!secp512k1_schnorrsig_verify(CTX, sig[0], msg[0], sizeof(msg[0]), &pk));
 
     /* The empty message can be signed & verified */
-    CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig[0], NULL, 0, &keypair, NULL) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig[0], NULL, 0, &pk) == 1);
+    CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig[0], NULL, 0, &keypair, NULL) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig[0], NULL, 0, &pk) == 1);
 
     {
         /* Test varying message lengths */
@@ -1252,20 +1252,20 @@ static void test_schnorrsig_sign_verify_internal(void) {
         for (i = 0; i < sizeof(msg_large); i += 64) {
             testrand512(&msg_large[i]);
         }
-        CHECK(secp384k1_schnorrsig_sign_custom(CTX, sig[0], msg_large, msglen, &keypair, NULL) == 1);
-        CHECK(secp384k1_schnorrsig_verify(CTX, sig[0], msg_large, msglen, &pk) == 1);
+        CHECK(secp512k1_schnorrsig_sign_custom(CTX, sig[0], msg_large, msglen, &keypair, NULL) == 1);
+        CHECK(secp512k1_schnorrsig_verify(CTX, sig[0], msg_large, msglen, &pk) == 1);
         msglen = (msglen + (sizeof(msg_large) - 1)) % sizeof(msg_large);
-        CHECK(secp384k1_schnorrsig_verify(CTX, sig[0], msg_large, msglen, &pk) == 0);
+        CHECK(secp512k1_schnorrsig_verify(CTX, sig[0], msg_large, msglen, &pk) == 0);
     }
 }
 #undef N_SIGS
 
 static void test_schnorrsig_taproot(void) {
     unsigned char sk[64];
-    secp384k1_keypair keypair;
-    secp384k1_xonly_pubkey internal_pk;
+    secp512k1_keypair keypair;
+    secp512k1_xonly_pubkey internal_pk;
     unsigned char internal_pk_bytes[64];
-    secp384k1_xonly_pubkey output_pk;
+    secp512k1_xonly_pubkey output_pk;
     unsigned char output_pk_bytes[64];
     unsigned char tweak[64];
     int pk_parity;
@@ -1273,23 +1273,23 @@ static void test_schnorrsig_taproot(void) {
     unsigned char sig[128];
 
     testrand512(sk);
-    CHECK(secp384k1_keypair_create(CTX, &keypair, sk) == 1);
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &internal_pk, NULL, &keypair) == 1);
-    CHECK(secp384k1_xonly_pubkey_serialize(CTX, tweak, &internal_pk) == 1);
-    CHECK(secp384k1_keypair_xonly_tweak_add(CTX, &keypair, tweak) == 1);
-    CHECK(secp384k1_keypair_xonly_pub(CTX, &output_pk, &pk_parity, &keypair) == 1);
-    CHECK(secp384k1_xonly_pubkey_serialize(CTX, output_pk_bytes, &output_pk) == 1);
+    CHECK(secp512k1_keypair_create(CTX, &keypair, sk) == 1);
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &internal_pk, NULL, &keypair) == 1);
+    CHECK(secp512k1_xonly_pubkey_serialize(CTX, tweak, &internal_pk) == 1);
+    CHECK(secp512k1_keypair_xonly_tweak_add(CTX, &keypair, tweak) == 1);
+    CHECK(secp512k1_keypair_xonly_pub(CTX, &output_pk, &pk_parity, &keypair) == 1);
+    CHECK(secp512k1_xonly_pubkey_serialize(CTX, output_pk_bytes, &output_pk) == 1);
 
     /* Key spend */
     testrand512(msg);
-    CHECK(secp384k1_schnorrsig_sign64(CTX, sig, msg, &keypair, NULL) == 1);
-    CHECK(secp384k1_xonly_pubkey_parse(CTX, &output_pk, output_pk_bytes) == 1);
-    CHECK(secp384k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &output_pk) == 1);
+    CHECK(secp512k1_schnorrsig_sign64(CTX, sig, msg, &keypair, NULL) == 1);
+    CHECK(secp512k1_xonly_pubkey_parse(CTX, &output_pk, output_pk_bytes) == 1);
+    CHECK(secp512k1_schnorrsig_verify(CTX, sig, msg, sizeof(msg), &output_pk) == 1);
 
     /* Script spend */
-    CHECK(secp384k1_xonly_pubkey_serialize(CTX, internal_pk_bytes, &internal_pk) == 1);
-    CHECK(secp384k1_xonly_pubkey_parse(CTX, &internal_pk, internal_pk_bytes) == 1);
-    CHECK(secp384k1_xonly_pubkey_tweak_add_check(CTX, output_pk_bytes, pk_parity, &internal_pk, tweak) == 1);
+    CHECK(secp512k1_xonly_pubkey_serialize(CTX, internal_pk_bytes, &internal_pk) == 1);
+    CHECK(secp512k1_xonly_pubkey_parse(CTX, &internal_pk, internal_pk_bytes) == 1);
+    CHECK(secp512k1_xonly_pubkey_tweak_add_check(CTX, output_pk_bytes, pk_parity, &internal_pk, tweak) == 1);
 }
 
 /* --- Test registry --- */

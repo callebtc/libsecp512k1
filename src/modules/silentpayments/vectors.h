@@ -56,9 +56,9 @@ struct bip352_test_vector {
     struct bip352_receive_subtest receive_subtests[MAX_RECEIVE_SUBTESTS];
 };
 
-#define SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS 12
+#define SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS 12
 
-static const struct bip352_test_vector bip352_test_vectors[SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {
+static const struct bip352_test_vector bip352_test_vectors[SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {
     /* ----- Simple send: two plain inputs (1) ----- */
     {
         2,

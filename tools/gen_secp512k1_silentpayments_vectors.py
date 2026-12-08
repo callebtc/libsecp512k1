@@ -268,7 +268,7 @@ def main():
                     unlabeled_neg = (unlabeled_pt[0], (-unlabeled_pt[1]) % P)
                     unlabeled_x = unlabeled_pt[0].to_bytes(64, "big")
                     matched = None
-                    # Match exact scan order of secp384k1_silentpayments_recipient_scan_outputs
+                    # Match exact scan order of secp512k1_silentpayments_recipient_scan_outputs
                     for ox in to_scan:
                         if ox == unlabeled_x:
                             matched = (ox, tk)
@@ -477,9 +477,9 @@ def main():
         "    struct bip352_receive_subtest receive_subtests[MAX_RECEIVE_SUBTESTS];",
         "};",
         "",
-        f"#define SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS {len(vectors)}",
+        f"#define SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS {len(vectors)}",
         "",
-        "static const struct bip352_test_vector bip352_test_vectors[SECP384K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {",
+        "static const struct bip352_test_vector bip352_test_vectors[SECP512K1_SILENTPAYMENTS_NUMBER_TESTVECTORS] = {",
     ]
 
     def fmt_list(arr_bytes, empty='""'):

@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ECMULT_CONST_H
-#define SECP384K1_ECMULT_CONST_H
+#ifndef SECP512K1_ECMULT_CONST_H
+#define SECP512K1_ECMULT_CONST_H
 
 #include "scalar.h"
 #include "group.h"
@@ -13,11 +13,11 @@
 /**
  * Multiply: R = q*A (in constant-time for q)
  */
-static void secp384k1_ecmult_const_gej(secp384k1_gej *r, const secp384k1_ge *a, const secp384k1_scalar *q);
-static void secp384k1_ecmult_const_ge(secp384k1_ge *r, const secp384k1_ge *a, const secp384k1_scalar *q);
+static void secp512k1_ecmult_const_gej(secp512k1_gej *r, const secp512k1_ge *a, const secp512k1_scalar *q);
+static void secp512k1_ecmult_const_ge(secp512k1_ge *r, const secp512k1_ge *a, const secp512k1_scalar *q);
 
 /**
- * Same as secp384k1_ecmult_const_gej, but takes in an x coordinate of the base point
+ * Same as secp512k1_ecmult_const_gej, but takes in an x coordinate of the base point
  * only, specified as fraction n/d (numerator/denominator). Only the x coordinate of the result is
  * returned.
  *
@@ -28,12 +28,12 @@ static void secp384k1_ecmult_const_ge(secp384k1_ge *r, const secp384k1_ge *a, co
  *
  * Constant time in the value of q, but not any other inputs.
  */
-static int secp384k1_ecmult_const_xonly(
-    secp384k1_fe *r,
-    const secp384k1_fe *n,
-    const secp384k1_fe *d,
-    const secp384k1_scalar *q,
+static int secp512k1_ecmult_const_xonly(
+    secp512k1_fe *r,
+    const secp512k1_fe *n,
+    const secp512k1_fe *d,
+    const secp512k1_scalar *q,
     int known_on_curve
 );
 
-#endif /* SECP384K1_ECMULT_CONST_H */
+#endif /* SECP512K1_ECMULT_CONST_H */

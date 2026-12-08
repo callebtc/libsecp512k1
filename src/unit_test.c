@@ -64,7 +64,7 @@ static void print_args(const struct tf_args* args) {
 
 /* Main entry point for reading environment variables */
 static int read_env(struct tf_framework* tf) {
-    const char* env_iter = getenv("SECP384K1_TEST_ITERS");
+    const char* env_iter = getenv("SECP512K1_TEST_ITERS");
     if (env_iter && strlen(env_iter) > 0) {
         return parse_iterations("i", env_iter, tf);
     }

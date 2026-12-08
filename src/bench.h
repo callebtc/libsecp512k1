@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_BENCH_H
-#define SECP384K1_BENCH_H
+#ifndef SECP512K1_BENCH_H
+#define SECP512K1_BENCH_H
 
 #include <stdlib.h>
 #include <stdint.h>
@@ -148,12 +148,12 @@ static int have_invalid_args(int argc, char** argv, char** valid_args, size_t n)
 }
 
 static int get_iters(int default_iters) {
-    char* env = getenv("SECP384K1_BENCH_ITERS");
+    char* env = getenv("SECP512K1_BENCH_ITERS");
     if (env) {
         char* endptr;
         long int iters = strtol(env, &endptr, 0);
         if (*endptr != '\0' || iters <= 0) {
-            printf("Error: Value of SECP384K1_BENCH_ITERS is not a positive integer: %s\n\n", env);
+            printf("Error: Value of SECP512K1_BENCH_ITERS is not a positive integer: %s\n\n", env);
             return 0;
         }
         return iters;
@@ -171,4 +171,4 @@ static void print_output_table_header_row(void) {
     printf("\n");
 }
 
-#endif /* SECP384K1_BENCH_H */
+#endif /* SECP512K1_BENCH_H */

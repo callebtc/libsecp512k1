@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_TESTRAND_IMPL_H
-#define SECP384K1_TESTRAND_IMPL_H
+#ifndef SECP512K1_TESTRAND_IMPL_H
+#define SECP512K1_TESTRAND_IMPL_H
 
 #include <stdint.h>
 #include <stdio.h>
@@ -15,51 +15,51 @@
 #include "hash.h"
 #include "util.h"
 
-static uint64_t secp384k1_test_state[4];
+static uint64_t secp512k1_test_state[4];
 
-SECP384K1_INLINE static void testrand_seed(const unsigned char *seed16) {
+SECP512K1_INLINE static void testrand_seed(const unsigned char *seed16) {
     static const unsigned char PREFIX[] = {'s', 'e', 'c', 'p', '5', '1', '2', 'k', '1', ' ', 't', 'e', 's', 't', ' ', 'i', 'n', 'i', 't'};
     unsigned char out64[64];
-    secp384k1_sha512 hash;
+    secp512k1_sha512 hash;
     int i;
-    const secp384k1_hash_ctx *hash_ctx = &secp384k1_context_static->hash_ctx;
+    const secp512k1_hash_ctx *hash_ctx = &secp512k1_context_static->hash_ctx;
 
     /* Use SHA512(PREFIX || seed16) as initial state. */
-    secp384k1_sha512_initialize(&hash);
-    secp384k1_sha512_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
-    secp384k1_sha512_write(hash_ctx, &hash, seed16, 16);
-    secp384k1_sha512_finalize(hash_ctx, &hash, out64);
+    secp512k1_sha512_initialize(&hash);
+    secp512k1_sha512_write(hash_ctx, &hash, PREFIX, sizeof(PREFIX));
+    secp512k1_sha512_write(hash_ctx, &hash, seed16, 16);
+    secp512k1_sha512_finalize(hash_ctx, &hash, out64);
     for (i = 0; i < 4; ++i) {
         uint64_t s = 0;
         int j;
         for (j = 0; j < 8; ++j) s = (s << 8) | out64[8*i + j];
-        secp384k1_test_state[i] = s;
+        secp512k1_test_state[i] = s;
     }
 }
 
-SECP384K1_INLINE static uint64_t rotl(const uint64_t x, int k) {
+SECP512K1_INLINE static uint64_t rotl(const uint64_t x, int k) {
     return (x << k) | (x >> (64 - k));
 }
 
-SECP384K1_INLINE static uint64_t testrand64(void) {
+SECP512K1_INLINE static uint64_t testrand64(void) {
     /* Test-only Xoshiro256++ RNG. See https://prng.di.unimi.it/ */
-    const uint64_t result = rotl(secp384k1_test_state[0] + secp384k1_test_state[3], 23) + secp384k1_test_state[0];
-    const uint64_t t = secp384k1_test_state[1] << 17;
-    secp384k1_test_state[2] ^= secp384k1_test_state[0];
-    secp384k1_test_state[3] ^= secp384k1_test_state[1];
-    secp384k1_test_state[1] ^= secp384k1_test_state[2];
-    secp384k1_test_state[0] ^= secp384k1_test_state[3];
-    secp384k1_test_state[2] ^= t;
-    secp384k1_test_state[3] = rotl(secp384k1_test_state[3], 45);
+    const uint64_t result = rotl(secp512k1_test_state[0] + secp512k1_test_state[3], 23) + secp512k1_test_state[0];
+    const uint64_t t = secp512k1_test_state[1] << 17;
+    secp512k1_test_state[2] ^= secp512k1_test_state[0];
+    secp512k1_test_state[3] ^= secp512k1_test_state[1];
+    secp512k1_test_state[1] ^= secp512k1_test_state[2];
+    secp512k1_test_state[0] ^= secp512k1_test_state[3];
+    secp512k1_test_state[2] ^= t;
+    secp512k1_test_state[3] = rotl(secp512k1_test_state[3], 45);
     return result;
 }
 
-SECP384K1_INLINE static uint64_t testrand_bits(int bits) {
+SECP512K1_INLINE static uint64_t testrand_bits(int bits) {
     if (bits == 0) return 0;
     return testrand64() >> (64 - bits);
 }
 
-SECP384K1_INLINE static uint32_t testrand32(void) {
+SECP512K1_INLINE static uint32_t testrand32(void) {
     return testrand64() >> 32;
 }
 
@@ -179,4 +179,4 @@ static void testrand_init(const char* hexseed) {
     testrand_seed(seed16);
 }
 
-#endif /* SECP384K1_TESTRAND_IMPL_H */
+#endif /* SECP512K1_TESTRAND_IMPL_H */

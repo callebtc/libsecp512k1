@@ -1,7 +1,7 @@
-#ifndef SECP384K1_MUSIG_H
-#define SECP384K1_MUSIG_H
+#ifndef SECP512K1_MUSIG_H
+#define SECP512K1_MUSIG_H
 
-#include "secp384k1_extrakeys.h"
+#include "secp512k1_extrakeys.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,7 +27,7 @@ extern "C" {
  *
  *  The exact representation of data inside the opaque data structures is
  *  implementation defined and not guaranteed to be portable between different
- *  platforms or versions. With the exception of `secp384k1_musig_secnonce`, the
+ *  platforms or versions. With the exception of `secp512k1_musig_secnonce`, the
  *  data structures can be safely copied/moved. If you need to convert to a
  *  format suitable for storage, transmission, or comparison, use the
  *  corresponding serialization and parsing functions.
@@ -38,9 +38,9 @@ extern "C" {
  *  Guaranteed to be 389 bytes in size. No serialization and parsing functions
  *  (yet).
  */
-typedef struct secp384k1_musig_keyagg_cache {
+typedef struct secp512k1_musig_keyagg_cache {
     unsigned char data[389];
-} secp384k1_musig_keyagg_cache;
+} secp512k1_musig_keyagg_cache;
 
 /** Opaque data structure that holds a signer's _secret_ nonce.
  *
@@ -54,27 +54,27 @@ typedef struct secp384k1_musig_keyagg_cache {
  *  Copying this data structure can result in nonce reuse which will leak the
  *  secret signing key.
  */
-typedef struct secp384k1_musig_secnonce {
+typedef struct secp512k1_musig_secnonce {
     unsigned char data[260];
-} secp384k1_musig_secnonce;
+} secp512k1_musig_secnonce;
 
 /** Opaque data structure that holds a signer's public nonce.
  *
  *  Guaranteed to be 260 bytes in size. Serialized and parsed with
  *  `musig_pubnonce_serialize` and `musig_pubnonce_parse`.
  */
-typedef struct secp384k1_musig_pubnonce {
+typedef struct secp512k1_musig_pubnonce {
     unsigned char data[260];
-} secp384k1_musig_pubnonce;
+} secp512k1_musig_pubnonce;
 
 /** Opaque data structure that holds an aggregate public nonce.
  *
  *  Guaranteed to be 260 bytes in size. Serialized and parsed with
  *  `musig_aggnonce_serialize` and `musig_aggnonce_parse`.
  */
-typedef struct secp384k1_musig_aggnonce {
+typedef struct secp512k1_musig_aggnonce {
     unsigned char data[260];
-} secp384k1_musig_aggnonce;
+} secp512k1_musig_aggnonce;
 
 /** Opaque data structure that holds a MuSig session.
  *
@@ -82,18 +82,18 @@ typedef struct secp384k1_musig_aggnonce {
  *  be secure. Guaranteed to be 261 bytes in size. No serialization and parsing
  *  functions (yet).
  */
-typedef struct secp384k1_musig_session {
+typedef struct secp512k1_musig_session {
     unsigned char data[261];
-} secp384k1_musig_session;
+} secp512k1_musig_session;
 
 /** Opaque data structure that holds a partial MuSig signature.
  *
  *  Guaranteed to be 68 bytes in size. Serialized and parsed with
  *  `musig_partial_sig_serialize` and `musig_partial_sig_parse`.
  */
-typedef struct secp384k1_musig_partial_sig {
+typedef struct secp512k1_musig_partial_sig {
     unsigned char data[68];
-} secp384k1_musig_partial_sig;
+} secp512k1_musig_partial_sig;
 
 /** Parse a signer's public nonce.
  *
@@ -102,11 +102,11 @@ typedef struct secp384k1_musig_partial_sig {
  *  Out:   nonce: pointer to a nonce object
  *  In:    in130: pointer to the 130-byte nonce to be parsed
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubnonce_parse(
-    const secp384k1_context *ctx,
-    secp384k1_musig_pubnonce *nonce,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_pubnonce_parse(
+    const secp512k1_context *ctx,
+    secp512k1_musig_pubnonce *nonce,
     const unsigned char *in130
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Serialize a signer's public nonce
  *
@@ -115,11 +115,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubnonce_parse(
  *  Out:  out130: pointer to a 130-byte array to store the serialized nonce
  *  In:    nonce: pointer to the nonce
  */
-SECP384K1_API int secp384k1_musig_pubnonce_serialize(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_musig_pubnonce_serialize(
+    const secp512k1_context *ctx,
     unsigned char *out130,
-    const secp384k1_musig_pubnonce *nonce
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+    const secp512k1_musig_pubnonce *nonce
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Parse an aggregate public nonce.
  *
@@ -128,11 +128,11 @@ SECP384K1_API int secp384k1_musig_pubnonce_serialize(
  *  Out:   nonce: pointer to a nonce object
  *  In:    in130: pointer to the 130-byte nonce to be parsed
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_aggnonce_parse(
-    const secp384k1_context *ctx,
-    secp384k1_musig_aggnonce *nonce,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_aggnonce_parse(
+    const secp512k1_context *ctx,
+    secp512k1_musig_aggnonce *nonce,
     const unsigned char *in130
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Serialize an aggregate public nonce
  *
@@ -141,11 +141,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_aggnonce_parse(
  *  Out:  out130: pointer to a 130-byte array to store the serialized nonce
  *  In:    nonce: pointer to the nonce
  */
-SECP384K1_API int secp384k1_musig_aggnonce_serialize(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_musig_aggnonce_serialize(
+    const secp512k1_context *ctx,
     unsigned char *out130,
-    const secp384k1_musig_aggnonce *nonce
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+    const secp512k1_musig_aggnonce *nonce
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Parse a MuSig partial signature.
  *
@@ -154,11 +154,11 @@ SECP384K1_API int secp384k1_musig_aggnonce_serialize(
  *  Out:     sig: pointer to a signature object
  *  In:     in64: pointer to the 64-byte signature to be parsed
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_partial_sig_parse(
-    const secp384k1_context *ctx,
-    secp384k1_musig_partial_sig *sig,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_partial_sig_parse(
+    const secp512k1_context *ctx,
+    secp512k1_musig_partial_sig *sig,
     const unsigned char *in64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Serialize a MuSig partial signature
  *
@@ -167,17 +167,17 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_partial_sig_parse
  *  Out:   out64: pointer to a 64-byte array to store the serialized signature
  *  In:      sig: pointer to the signature
  */
-SECP384K1_API int secp384k1_musig_partial_sig_serialize(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_musig_partial_sig_serialize(
+    const secp512k1_context *ctx,
     unsigned char *out64,
-    const secp384k1_musig_partial_sig *sig
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+    const secp512k1_musig_partial_sig *sig
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Computes an aggregate public key and uses it to initialize a keyagg_cache
  *
  *  Different orders of `pubkeys` result in different `agg_pk`s.
  *
- *  Before aggregating, the pubkeys can be sorted with `secp384k1_ec_pubkey_sort`
+ *  Before aggregating, the pubkeys can be sorted with `secp512k1_ec_pubkey_sort`
  *  which ensures the same `agg_pk` result for the same multiset of pubkeys.
  *  This is useful to do before `pubkey_agg`, such that the order of pubkeys
  *  does not affect the aggregate public key.
@@ -194,13 +194,13 @@ SECP384K1_API int secp384k1_musig_partial_sig_serialize(
  *                    aggregate public key.
  *         n_pubkeys: length of pubkeys array. Must be greater than 0.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_agg(
-    const secp384k1_context *ctx,
-    secp384k1_xonly_pubkey *agg_pk,
-    secp384k1_musig_keyagg_cache *keyagg_cache,
-    const secp384k1_pubkey * const *pubkeys,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_pubkey_agg(
+    const secp512k1_context *ctx,
+    secp512k1_xonly_pubkey *agg_pk,
+    secp512k1_musig_keyagg_cache *keyagg_cache,
+    const secp512k1_pubkey * const *pubkeys,
     size_t n_pubkeys
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(4);
 
 /** Obtain the aggregate public key from a keyagg_cache.
  *
@@ -214,11 +214,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_agg(
  *  In: keyagg_cache: pointer to a `musig_keyagg_cache` struct initialized by
  *                    `musig_pubkey_agg`
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_get(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *agg_pk,
-    const secp384k1_musig_keyagg_cache *keyagg_cache
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_pubkey_get(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *agg_pk,
+    const secp512k1_musig_keyagg_cache *keyagg_cache
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Apply plain "EC" tweaking to a public key in a given keyagg_cache by adding
  *  the generator multiplied with `tweak64` to it.
@@ -226,11 +226,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_get(
  *  Callers are responsible for deriving `tweak64` in a way that does not reduce
  *  the security of MuSig.
  *
- *  The tweaking method is the same as `secp384k1_ec_pubkey_tweak_add`.
+ *  The tweaking method is the same as `secp512k1_ec_pubkey_tweak_add`.
  *
  *  This function is required if you want to _sign_ for a tweaked aggregate key.
  *  If you are only computing a public key but not intending to create a
- *  signature for it, use `secp384k1_ec_pubkey_tweak_add` instead.
+ *  signature for it, use `secp512k1_ec_pubkey_tweak_add` instead.
  *
  *  Returns: 0 if the arguments are invalid, 1 otherwise
  *  Args:            ctx: pointer to a context object
@@ -240,18 +240,18 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_get(
  *  In/Out: keyagg_cache: pointer to a `musig_keyagg_cache` struct initialized by
  *                       `musig_pubkey_agg`
  *  In:          tweak64: pointer to a 64-byte tweak. The tweak is valid if it passes
- *                        `secp384k1_ec_seckey_verify` and is not equal to the
+ *                        `secp512k1_ec_seckey_verify` and is not equal to the
  *                        secret key corresponding to the public key represented
  *                        by keyagg_cache or its negation. For uniformly random
  *                        64-byte arrays the chance of being invalid is
  *                        negligible (around 1 in 2^256).
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_ec_tweak_add(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *output_pubkey,
-    secp384k1_musig_keyagg_cache *keyagg_cache,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_pubkey_ec_tweak_add(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *output_pubkey,
+    secp512k1_musig_keyagg_cache *keyagg_cache,
     const unsigned char *tweak64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Apply x-only tweaking to a public key in a given keyagg_cache by adding the
  *  generator multiplied with `tweak64` to it.
@@ -259,11 +259,11 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_ec_tweak_a
  *  Callers are responsible for deriving `tweak64` in a way that does not reduce
  *  the security of MuSig.
  *
- *  The tweaking method is the same as `secp384k1_xonly_pubkey_tweak_add`.
+ *  The tweaking method is the same as `secp512k1_xonly_pubkey_tweak_add`.
  *
  *  This function is required if you want to _sign_ for a tweaked aggregate key.
  *  If you are only computing a public key but not intending to create a
- *  signature for it, use `secp384k1_xonly_pubkey_tweak_add` instead.
+ *  signature for it, use `secp512k1_xonly_pubkey_tweak_add` instead.
  *
  *  Returns: 0 if the arguments are invalid, 1 otherwise
  *  Args:            ctx: pointer to a context object
@@ -273,18 +273,18 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_ec_tweak_a
  *  In/Out: keyagg_cache: pointer to a `musig_keyagg_cache` struct initialized by
  *                       `musig_pubkey_agg`
  *  In:          tweak64: pointer to a 64-byte tweak. The tweak is valid if it passes
- *                        `secp384k1_ec_seckey_verify` and is not equal to the
+ *                        `secp512k1_ec_seckey_verify` and is not equal to the
  *                        secret key corresponding to the public key represented
  *                        by keyagg_cache or its negation. For uniformly random
  *                        64-byte arrays the chance of being invalid is
  *                        negligible (around 1 in 2^256).
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_xonly_tweak_add(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *output_pubkey,
-    secp384k1_musig_keyagg_cache *keyagg_cache,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_pubkey_xonly_tweak_add(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *output_pubkey,
+    secp512k1_musig_keyagg_cache *keyagg_cache,
     const unsigned char *tweak64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Starts a signing session by generating a nonce
  *
@@ -307,18 +307,18 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_xonly_twea
  *
  *  If you don't have access to good randomness for session_secrand64, but you
  *  have access to a non-repeating counter, then see
- *  secp384k1_musig_nonce_gen_counter.
+ *  secp512k1_musig_nonce_gen_counter.
  *
  *  Remember that nonce reuse will leak the secret key!
  *  Note that using the same seckey for multiple MuSig sessions is fine.
  *
  *  Returns: 0 if the arguments are invalid and 1 otherwise
- *  Args:         ctx: pointer to a context object (not secp384k1_context_static)
+ *  Args:         ctx: pointer to a context object (not secp512k1_context_static)
  *  Out:     secnonce: pointer to a structure to store the secret nonce
  *           pubnonce: pointer to a structure to store the public nonce
  *  In/Out:
  *  session_secrand64: a 64-byte session_secrand64 as explained above. Must be unique to this
- *                     call to secp384k1_musig_nonce_gen and must be uniformly
+ *                     call to secp512k1_musig_nonce_gen and must be uniformly
  *                     random. If the function call is successful, the
  *                     session_secrand64 buffer is invalidated to prevent reuse.
  *  In:
@@ -337,28 +337,28 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_pubkey_xonly_twea
  *      extra_input64: an optional 64-byte array that is input to the nonce
  *                     derivation function (can be NULL)
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_gen(
-    const secp384k1_context *ctx,
-    secp384k1_musig_secnonce *secnonce,
-    secp384k1_musig_pubnonce *pubnonce,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_nonce_gen(
+    const secp512k1_context *ctx,
+    secp512k1_musig_secnonce *secnonce,
+    secp512k1_musig_pubnonce *pubnonce,
     unsigned char *session_secrand64,
     const unsigned char *seckey,
-    const secp384k1_pubkey *pubkey,
+    const secp512k1_pubkey *pubkey,
     const unsigned char *msg64,
-    const secp384k1_musig_keyagg_cache *keyagg_cache,
+    const secp512k1_musig_keyagg_cache *keyagg_cache,
     const unsigned char *extra_input64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(6);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(6);
 
 
 /** Alternative way to generate a nonce and start a signing session
  *
  *  Returns: 0 if the arguments are invalid and 1 otherwise
- *  Args:         ctx: pointer to a context object (not secp384k1_context_static)
+ *  Args:         ctx: pointer to a context object (not secp512k1_context_static)
  *  Out:     secnonce: pointer to a structure to store the secret nonce
  *           pubnonce: pointer to a structure to store the public nonce
  *  In:
  *   nonrepeating_cnt: the value of a counter as explained above. Must be
- *                     unique to this call to secp384k1_musig_nonce_gen.
+ *                     unique to this call to secp512k1_musig_nonce_gen.
  *            keypair: keypair of the signer creating the nonce. The secnonce
  *                     output of this function cannot be used to sign for any
  *                     other keypair.
@@ -370,16 +370,16 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_gen(
  *      extra_input64: an optional 64-byte array that is input to the nonce
  *                     derivation function (can be NULL)
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_gen_counter(
-    const secp384k1_context *ctx,
-    secp384k1_musig_secnonce *secnonce,
-    secp384k1_musig_pubnonce *pubnonce,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_nonce_gen_counter(
+    const secp512k1_context *ctx,
+    secp512k1_musig_secnonce *secnonce,
+    secp512k1_musig_pubnonce *pubnonce,
     uint64_t nonrepeating_cnt,
-    const secp384k1_keypair *keypair,
+    const secp512k1_keypair *keypair,
     const unsigned char *msg64,
-    const secp384k1_musig_keyagg_cache *keyagg_cache,
+    const secp512k1_musig_keyagg_cache *keyagg_cache,
     const unsigned char *extra_input64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(5);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(5);
 
 /** Aggregates the nonces of all signers into a single nonce
  *
@@ -392,12 +392,12 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_gen_counter
  *          n_pubnonces: number of elements in the pubnonces array. Must be
  *                       greater than 0.
  */
-SECP384K1_API int secp384k1_musig_nonce_agg(
-    const secp384k1_context *ctx,
-    secp384k1_musig_aggnonce *aggnonce,
-    const secp384k1_musig_pubnonce * const *pubnonces,
+SECP512K1_API int secp512k1_musig_nonce_agg(
+    const secp512k1_context *ctx,
+    secp512k1_musig_aggnonce *aggnonce,
+    const secp512k1_musig_pubnonce * const *pubnonces,
     size_t n_pubnonces
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Takes the aggregate nonce and creates a session that is required for signing
  *  and verification of partial signatures.
@@ -411,13 +411,13 @@ SECP384K1_API int secp384k1_musig_nonce_agg(
  *       keyagg_cache:  pointer to the keyagg_cache that was used to create the
  *                      aggregate (and potentially tweaked) pubkey
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_process(
-    const secp384k1_context *ctx,
-    secp384k1_musig_session *session,
-    const secp384k1_musig_aggnonce *aggnonce,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_nonce_process(
+    const secp512k1_context *ctx,
+    secp512k1_musig_session *session,
+    const secp512k1_musig_aggnonce *aggnonce,
     const unsigned char *msg64,
-    const secp384k1_musig_keyagg_cache *keyagg_cache
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5);
+    const secp512k1_musig_keyagg_cache *keyagg_cache
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(5);
 
 /** Produces a partial signature
  *
@@ -435,14 +435,14 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_nonce_process(
  *            session: pointer to the session that was created with
  *                     musig_nonce_process
  */
-SECP384K1_API int secp384k1_musig_partial_sign(
-    const secp384k1_context *ctx,
-    secp384k1_musig_partial_sig *partial_sig,
-    secp384k1_musig_secnonce *secnonce,
-    const secp384k1_keypair *keypair,
-    const secp384k1_musig_keyagg_cache *keyagg_cache,
-    const secp384k1_musig_session *session
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5) SECP384K1_ARG_NONNULL(6);
+SECP512K1_API int secp512k1_musig_partial_sign(
+    const secp512k1_context *ctx,
+    secp512k1_musig_partial_sig *partial_sig,
+    secp512k1_musig_secnonce *secnonce,
+    const secp512k1_keypair *keypair,
+    const secp512k1_musig_keyagg_cache *keyagg_cache,
+    const secp512k1_musig_session *session
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(5) SECP512K1_ARG_NONNULL(6);
 
 /** Verifies an individual signer's partial signature
  *
@@ -458,14 +458,14 @@ SECP384K1_API int secp384k1_musig_partial_sign(
  *           session: pointer to the session that was created with
  *                    `musig_nonce_process`
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_partial_sig_verify(
-    const secp384k1_context *ctx,
-    const secp384k1_musig_partial_sig *partial_sig,
-    const secp384k1_musig_pubnonce *pubnonce,
-    const secp384k1_pubkey *pubkey,
-    const secp384k1_musig_keyagg_cache *keyagg_cache,
-    const secp384k1_musig_session *session
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5) SECP384K1_ARG_NONNULL(6);
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_musig_partial_sig_verify(
+    const secp512k1_context *ctx,
+    const secp512k1_musig_partial_sig *partial_sig,
+    const secp512k1_musig_pubnonce *pubnonce,
+    const secp512k1_pubkey *pubkey,
+    const secp512k1_musig_keyagg_cache *keyagg_cache,
+    const secp512k1_musig_session *session
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(5) SECP512K1_ARG_NONNULL(6);
 
 /** Aggregates partial signatures
  *
@@ -479,13 +479,13 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_musig_partial_sig_verif
  *             n_sigs: number of elements in the partial_sigs array. Must be
  *                     greater than 0.
  */
-SECP384K1_API int secp384k1_musig_partial_sig_agg(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_musig_partial_sig_agg(
+    const secp512k1_context *ctx,
     unsigned char *sig128,
-    const secp384k1_musig_session *session,
-    const secp384k1_musig_partial_sig * const *partial_sigs,
+    const secp512k1_musig_session *session,
+    const secp512k1_musig_partial_sig * const *partial_sigs,
     size_t n_sigs
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 #ifdef __cplusplus
 }

@@ -1,35 +1,35 @@
-#ifndef SECP384K1_INT128_STRUCT_IMPL_H
-#define SECP384K1_INT128_STRUCT_IMPL_H
+#ifndef SECP512K1_INT128_STRUCT_IMPL_H
+#define SECP512K1_INT128_STRUCT_IMPL_H
 
 #include "int128.h"
 #include "util.h"
 
 #if defined(_MSC_VER) && (defined(_M_X64) || defined(_M_ARM64)) /* MSVC */
 #    include <intrin.h>
-#    if defined(_M_ARM64) || defined(SECP384K1_MSVC_MULH_TEST_OVERRIDE)
+#    if defined(_M_ARM64) || defined(SECP512K1_MSVC_MULH_TEST_OVERRIDE)
 /* On ARM64 MSVC, use __(u)mulh for the upper half of 64x64 multiplications.
-   (Define SECP384K1_MSVC_MULH_TEST_OVERRIDE to test this code path on X64,
+   (Define SECP512K1_MSVC_MULH_TEST_OVERRIDE to test this code path on X64,
    which supports both __(u)mulh and _umul128.) */
-#        if defined(SECP384K1_MSVC_MULH_TEST_OVERRIDE)
-#            pragma message(__FILE__ ": SECP384K1_MSVC_MULH_TEST_OVERRIDE is defined, forcing use of __(u)mulh.")
+#        if defined(SECP512K1_MSVC_MULH_TEST_OVERRIDE)
+#            pragma message(__FILE__ ": SECP512K1_MSVC_MULH_TEST_OVERRIDE is defined, forcing use of __(u)mulh.")
 #        endif
-static SECP384K1_INLINE uint64_t secp384k1_umul128(uint64_t a, uint64_t b, uint64_t* hi) {
+static SECP512K1_INLINE uint64_t secp512k1_umul128(uint64_t a, uint64_t b, uint64_t* hi) {
     *hi = __umulh(a, b);
     return a * b;
 }
 
-static SECP384K1_INLINE int64_t secp384k1_mul128(int64_t a, int64_t b, int64_t* hi) {
+static SECP512K1_INLINE int64_t secp512k1_mul128(int64_t a, int64_t b, int64_t* hi) {
     *hi = __mulh(a, b);
     return (uint64_t)a * (uint64_t)b;
 }
 #    else
 /* On x84_64 MSVC, use native _(u)mul128 for 64x64->128 multiplications. */
-#        define secp384k1_umul128 _umul128
-#        define secp384k1_mul128 _mul128
+#        define secp512k1_umul128 _umul128
+#        define secp512k1_mul128 _mul128
 #    endif
 #else
 /* On other systems, emulate 64x64->128 multiplications using 32x32->64 multiplications. */
-static SECP384K1_INLINE uint64_t secp384k1_umul128(uint64_t a, uint64_t b, uint64_t* hi) {
+static SECP512K1_INLINE uint64_t secp512k1_umul128(uint64_t a, uint64_t b, uint64_t* hi) {
     uint64_t ll = (uint64_t)(uint32_t)a * (uint32_t)b;
     uint64_t lh = (uint32_t)a * (b >> 32);
     uint64_t hl = (a >> 32) * (uint32_t)b;
@@ -39,7 +39,7 @@ static SECP384K1_INLINE uint64_t secp384k1_umul128(uint64_t a, uint64_t b, uint6
     return (mid34 << 32) + (uint32_t)ll;
 }
 
-static SECP384K1_INLINE int64_t secp384k1_mul128(int64_t a, int64_t b, int64_t* hi) {
+static SECP512K1_INLINE int64_t secp512k1_mul128(int64_t a, int64_t b, int64_t* hi) {
     uint64_t ll = (uint64_t)(uint32_t)a * (uint32_t)b;
     int64_t lh = (uint32_t)a * (b >> 32);
     int64_t hl = (a >> 32) * (uint32_t)b;
@@ -50,23 +50,23 @@ static SECP384K1_INLINE int64_t secp384k1_mul128(int64_t a, int64_t b, int64_t* 
 }
 #endif
 
-static SECP384K1_INLINE void secp384k1_u128_load(secp384k1_uint128 *r, uint64_t hi, uint64_t lo) {
+static SECP512K1_INLINE void secp512k1_u128_load(secp512k1_uint128 *r, uint64_t hi, uint64_t lo) {
     r->hi = hi;
     r->lo = lo;
 }
 
-static SECP384K1_INLINE void secp384k1_u128_mul(secp384k1_uint128 *r, uint64_t a, uint64_t b) {
-   r->lo = secp384k1_umul128(a, b, &r->hi);
+static SECP512K1_INLINE void secp512k1_u128_mul(secp512k1_uint128 *r, uint64_t a, uint64_t b) {
+   r->lo = secp512k1_umul128(a, b, &r->hi);
 }
 
-static SECP384K1_INLINE void secp384k1_u128_accum_mul(secp384k1_uint128 *r, uint64_t a, uint64_t b) {
+static SECP512K1_INLINE void secp512k1_u128_accum_mul(secp512k1_uint128 *r, uint64_t a, uint64_t b) {
    uint64_t lo, hi;
-   lo = secp384k1_umul128(a, b, &hi);
+   lo = secp512k1_umul128(a, b, &hi);
    r->lo += lo;
    r->hi += hi + (r->lo < lo);
 }
 
-static SECP384K1_INLINE void secp384k1_u128_accum_u64(secp384k1_uint128 *r, uint64_t a) {
+static SECP512K1_INLINE void secp512k1_u128_accum_u64(secp512k1_uint128 *r, uint64_t a) {
    r->lo += a;
    r->hi += r->lo < a;
 }
@@ -74,7 +74,7 @@ static SECP384K1_INLINE void secp384k1_u128_accum_u64(secp384k1_uint128 *r, uint
 /* Unsigned (logical) right shift.
  * Non-constant time in n.
  */
-static SECP384K1_INLINE void secp384k1_u128_rshift(secp384k1_uint128 *r, unsigned int n) {
+static SECP512K1_INLINE void secp512k1_u128_rshift(secp512k1_uint128 *r, unsigned int n) {
    VERIFY_CHECK(n < 128);
    if (n >= 64) {
      r->lo = r->hi >> (n-64);
@@ -90,39 +90,39 @@ static SECP384K1_INLINE void secp384k1_u128_rshift(secp384k1_uint128 *r, unsigne
    }
 }
 
-static SECP384K1_INLINE uint64_t secp384k1_u128_to_u64(const secp384k1_uint128 *a) {
+static SECP512K1_INLINE uint64_t secp512k1_u128_to_u64(const secp512k1_uint128 *a) {
    return a->lo;
 }
 
-static SECP384K1_INLINE uint64_t secp384k1_u128_hi_u64(const secp384k1_uint128 *a) {
+static SECP512K1_INLINE uint64_t secp512k1_u128_hi_u64(const secp512k1_uint128 *a) {
    return a->hi;
 }
 
-static SECP384K1_INLINE void secp384k1_u128_from_u64(secp384k1_uint128 *r, uint64_t a) {
+static SECP512K1_INLINE void secp512k1_u128_from_u64(secp512k1_uint128 *r, uint64_t a) {
    r->hi = 0;
    r->lo = a;
 }
 
-static SECP384K1_INLINE int secp384k1_u128_check_bits(const secp384k1_uint128 *r, unsigned int n) {
+static SECP512K1_INLINE int secp512k1_u128_check_bits(const secp512k1_uint128 *r, unsigned int n) {
    VERIFY_CHECK(n < 128);
    return n >= 64 ? r->hi >> (n - 64) == 0
                   : r->hi == 0 && r->lo >> n == 0;
 }
 
-static SECP384K1_INLINE void secp384k1_i128_load(secp384k1_int128 *r, int64_t hi, uint64_t lo) {
+static SECP512K1_INLINE void secp512k1_i128_load(secp512k1_int128 *r, int64_t hi, uint64_t lo) {
     r->hi = hi;
     r->lo = lo;
 }
 
-static SECP384K1_INLINE void secp384k1_i128_mul(secp384k1_int128 *r, int64_t a, int64_t b) {
+static SECP512K1_INLINE void secp512k1_i128_mul(secp512k1_int128 *r, int64_t a, int64_t b) {
    int64_t hi;
-   r->lo = (uint64_t)secp384k1_mul128(a, b, &hi);
+   r->lo = (uint64_t)secp512k1_mul128(a, b, &hi);
    r->hi = (uint64_t)hi;
 }
 
-static SECP384K1_INLINE void secp384k1_i128_accum_mul(secp384k1_int128 *r, int64_t a, int64_t b) {
+static SECP512K1_INLINE void secp512k1_i128_accum_mul(secp512k1_int128 *r, int64_t a, int64_t b) {
    int64_t hi;
-   uint64_t lo = (uint64_t)secp384k1_mul128(a, b, &hi);
+   uint64_t lo = (uint64_t)secp512k1_mul128(a, b, &hi);
    r->lo += lo;
    hi += r->lo < lo;
    /* Verify no overflow.
@@ -139,9 +139,9 @@ static SECP384K1_INLINE void secp384k1_i128_accum_mul(secp384k1_int128 *r, int64
    r->hi += hi;
 }
 
-static SECP384K1_INLINE void secp384k1_i128_dissip_mul(secp384k1_int128 *r, int64_t a, int64_t b) {
+static SECP512K1_INLINE void secp512k1_i128_dissip_mul(secp512k1_int128 *r, int64_t a, int64_t b) {
    int64_t hi;
-   uint64_t lo = (uint64_t)secp384k1_mul128(a, b, &hi);
+   uint64_t lo = (uint64_t)secp512k1_mul128(a, b, &hi);
    hi += r->lo < lo;
    /* Verify no overflow.
     * If r represents a positive value (the sign bit is not set) and the value we are subtracting is a negative value (the sign bit is set),
@@ -157,15 +157,15 @@ static SECP384K1_INLINE void secp384k1_i128_dissip_mul(secp384k1_int128 *r, int6
    r->lo -= lo;
 }
 
-static SECP384K1_INLINE void secp384k1_i128_det(secp384k1_int128 *r, int64_t a, int64_t b, int64_t c, int64_t d) {
-   secp384k1_i128_mul(r, a, d);
-   secp384k1_i128_dissip_mul(r, b, c);
+static SECP512K1_INLINE void secp512k1_i128_det(secp512k1_int128 *r, int64_t a, int64_t b, int64_t c, int64_t d) {
+   secp512k1_i128_mul(r, a, d);
+   secp512k1_i128_dissip_mul(r, b, c);
 }
 
 /* Signed (arithmetic) right shift.
  * Non-constant time in n.
  */
-static SECP384K1_INLINE void secp384k1_i128_rshift(secp384k1_int128 *r, unsigned int n) {
+static SECP512K1_INLINE void secp512k1_i128_rshift(secp512k1_int128 *r, unsigned int n) {
    VERIFY_CHECK(n < 128);
    if (n >= 64) {
      r->lo = (uint64_t)((int64_t)(r->hi) >> (n-64));
@@ -176,26 +176,26 @@ static SECP384K1_INLINE void secp384k1_i128_rshift(secp384k1_int128 *r, unsigned
    }
 }
 
-static SECP384K1_INLINE uint64_t secp384k1_i128_to_u64(const secp384k1_int128 *a) {
+static SECP512K1_INLINE uint64_t secp512k1_i128_to_u64(const secp512k1_int128 *a) {
    return a->lo;
 }
 
-static SECP384K1_INLINE int64_t secp384k1_i128_to_i64(const secp384k1_int128 *a) {
+static SECP512K1_INLINE int64_t secp512k1_i128_to_i64(const secp512k1_int128 *a) {
    /* Verify that a represents a 64 bit signed value by checking that the high bits are a sign extension of the low bits. */
    VERIFY_CHECK(a->hi == -(a->lo >> 63));
-   return (int64_t)secp384k1_i128_to_u64(a);
+   return (int64_t)secp512k1_i128_to_u64(a);
 }
 
-static SECP384K1_INLINE void secp384k1_i128_from_i64(secp384k1_int128 *r, int64_t a) {
+static SECP512K1_INLINE void secp512k1_i128_from_i64(secp512k1_int128 *r, int64_t a) {
    r->hi = (uint64_t)(a >> 63);
    r->lo = (uint64_t)a;
 }
 
-static SECP384K1_INLINE int secp384k1_i128_eq_var(const secp384k1_int128 *a, const secp384k1_int128 *b) {
+static SECP512K1_INLINE int secp512k1_i128_eq_var(const secp512k1_int128 *a, const secp512k1_int128 *b) {
    return a->hi == b->hi && a->lo == b->lo;
 }
 
-static SECP384K1_INLINE int secp384k1_i128_check_pow2(const secp384k1_int128 *r, unsigned int n, int sign) {
+static SECP512K1_INLINE int secp512k1_i128_check_pow2(const secp512k1_int128 *r, unsigned int n, int sign) {
     VERIFY_CHECK(n < 127);
     VERIFY_CHECK(sign == 1 || sign == -1);
     return n >= 64 ? r->hi == (uint64_t)sign << (n - 64) && r->lo == 0

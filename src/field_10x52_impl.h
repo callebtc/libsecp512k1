@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_FIELD_REPR_IMPL_H
-#define SECP384K1_FIELD_REPR_IMPL_H
+#ifndef SECP512K1_FIELD_REPR_IMPL_H
+#define SECP512K1_FIELD_REPR_IMPL_H
 
 #include "checkmem.h"
 #include "util.h"
@@ -18,7 +18,7 @@
  * limb 0 = 0xFFFFFF91F1BDB, limbs 1..8 = 0xFFFFFFFFFFFFF, limb 9 = 0xFFFFFFFFFFF */
 
 #ifdef VERIFY
-static void secp384k1_fe_impl_verify(const secp384k1_fe *a) {
+static void secp512k1_fe_impl_verify(const secp512k1_fe *a) {
     const uint64_t *d = a->n;
     int m = a->normalized ? 1 : 2 * a->magnitude;
     VERIFY_CHECK(d[0] <= (uint64_t)0xFFFFFFFFFFFFFULL * m);
@@ -40,7 +40,7 @@ static void secp384k1_fe_impl_verify(const secp384k1_fe *a) {
 }
 #endif
 
-static void secp384k1_fe_impl_get_bounds(secp384k1_fe *r, int m) {
+static void secp512k1_fe_impl_get_bounds(secp512k1_fe *r, int m) {
     r->n[0] = (uint64_t)0xFFFFFFFFFFFFFULL * 2 * m;
     r->n[1] = (uint64_t)0xFFFFFFFFFFFFFULL * 2 * m;
     r->n[2] = (uint64_t)0xFFFFFFFFFFFFFULL * 2 * m;
@@ -53,7 +53,7 @@ static void secp384k1_fe_impl_get_bounds(secp384k1_fe *r, int m) {
     r->n[9] = (uint64_t)0xFFFFFFFFFFFULL * 2 * m;
 }
 
-static void secp384k1_fe_impl_normalize(secp384k1_fe *r) {
+static void secp512k1_fe_impl_normalize(secp512k1_fe *r) {
     uint64_t t0 = r->n[0], t1 = r->n[1], t2 = r->n[2], t3 = r->n[3], t4 = r->n[4],
              t5 = r->n[5], t6 = r->n[6], t7 = r->n[7], t8 = r->n[8], t9 = r->n[9];
     uint64_t m;
@@ -94,7 +94,7 @@ static void secp384k1_fe_impl_normalize(secp384k1_fe *r) {
     r->n[5] = t5; r->n[6] = t6; r->n[7] = t7; r->n[8] = t8; r->n[9] = t9;
 }
 
-static void secp384k1_fe_impl_normalize_weak(secp384k1_fe *r) {
+static void secp512k1_fe_impl_normalize_weak(secp512k1_fe *r) {
     uint64_t t0 = r->n[0], t1 = r->n[1], t2 = r->n[2], t3 = r->n[3], t4 = r->n[4],
              t5 = r->n[5], t6 = r->n[6], t7 = r->n[7], t8 = r->n[8], t9 = r->n[9];
     uint64_t x = t9 >> 44; t9 &= (uint64_t)0xFFFFFFFFFFFULL;
@@ -116,7 +116,7 @@ static void secp384k1_fe_impl_normalize_weak(secp384k1_fe *r) {
     r->n[5] = t5; r->n[6] = t6; r->n[7] = t7; r->n[8] = t8; r->n[9] = t9;
 }
 
-static void secp384k1_fe_impl_normalize_var(secp384k1_fe *r) {
+static void secp512k1_fe_impl_normalize_var(secp512k1_fe *r) {
     uint64_t t0 = r->n[0], t1 = r->n[1], t2 = r->n[2], t3 = r->n[3], t4 = r->n[4],
              t5 = r->n[5], t6 = r->n[6], t7 = r->n[7], t8 = r->n[8], t9 = r->n[9];
     uint64_t m;
@@ -159,7 +159,7 @@ static void secp384k1_fe_impl_normalize_var(secp384k1_fe *r) {
     r->n[5] = t5; r->n[6] = t6; r->n[7] = t7; r->n[8] = t8; r->n[9] = t9;
 }
 
-static int secp384k1_fe_impl_normalizes_to_zero(const secp384k1_fe *r) {
+static int secp512k1_fe_impl_normalizes_to_zero(const secp512k1_fe *r) {
     uint64_t t0 = r->n[0], t1 = r->n[1], t2 = r->n[2], t3 = r->n[3], t4 = r->n[4],
              t5 = r->n[5], t6 = r->n[6], t7 = r->n[7], t8 = r->n[8], t9 = r->n[9];
     uint64_t z0, z1;
@@ -182,7 +182,7 @@ static int secp384k1_fe_impl_normalizes_to_zero(const secp384k1_fe *r) {
     return (z0 == 0) | (z1 == (uint64_t)0xFFFFFFFFFFFFFULL);
 }
 
-static int secp384k1_fe_impl_normalizes_to_zero_var(const secp384k1_fe *r) {
+static int secp512k1_fe_impl_normalizes_to_zero_var(const secp512k1_fe *r) {
     uint64_t t0, t1, t2, t3, t4, t5, t6, t7, t8, t9;
     uint64_t z0, z1;
     uint64_t x;
@@ -227,21 +227,21 @@ static int secp384k1_fe_impl_normalizes_to_zero_var(const secp384k1_fe *r) {
     return (z0 == 0) | (z1 == (uint64_t)0xFFFFFFFFFFFFFULL);
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_set_int_unchecked(secp384k1_fe *r, int a) {
+SECP512K1_INLINE static void secp512k1_fe_impl_set_int_unchecked(secp512k1_fe *r, int a) {
     r->n[0] = a;
     r->n[1] = r->n[2] = r->n[3] = r->n[4] = r->n[5] = r->n[6] = r->n[7] = r->n[8] = r->n[9] = 0;
 }
 
-SECP384K1_INLINE static int secp384k1_fe_impl_is_zero(const secp384k1_fe *a) {
+SECP512K1_INLINE static int secp512k1_fe_impl_is_zero(const secp512k1_fe *a) {
     const uint64_t *t = a->n;
     return (t[0] | t[1] | t[2] | t[3] | t[4] | t[5] | t[6] | t[7] | t[8] | t[9]) == 0;
 }
 
-SECP384K1_INLINE static int secp384k1_fe_impl_is_odd(const secp384k1_fe *a) {
+SECP512K1_INLINE static int secp512k1_fe_impl_is_odd(const secp512k1_fe *a) {
     return a->n[0] & 1;
 }
 
-static int secp384k1_fe_impl_cmp_var(const secp384k1_fe *a, const secp384k1_fe *b) {
+static int secp512k1_fe_impl_cmp_var(const secp512k1_fe *a, const secp512k1_fe *b) {
     int i;
     for (i = 9; i >= 0; i--) {
         if (a->n[i] > b->n[i]) {
@@ -254,7 +254,7 @@ static int secp384k1_fe_impl_cmp_var(const secp384k1_fe *a, const secp384k1_fe *
     return 0;
 }
 
-static void secp384k1_fe_impl_set_b64_mod(secp384k1_fe *r, const unsigned char *a) {
+static void secp512k1_fe_impl_set_b64_mod(secp512k1_fe *r, const unsigned char *a) {
     r->n[0] = (uint64_t)a[63]
             | ((uint64_t)a[62] << 8)
             | ((uint64_t)a[61] << 16)
@@ -326,25 +326,25 @@ static void secp384k1_fe_impl_set_b64_mod(secp384k1_fe *r, const unsigned char *
             | ((uint64_t)a[0] << 36);
 }
 
-static int secp384k1_fe_impl_set_b64_limit(secp384k1_fe *r, const unsigned char *a) {
-    secp384k1_fe_impl_set_b64_mod(r, a);
+static int secp512k1_fe_impl_set_b64_limit(secp512k1_fe *r, const unsigned char *a) {
+    secp512k1_fe_impl_set_b64_mod(r, a);
     return !((r->n[9] == (uint64_t)0xFFFFFFFFFFFULL) &
              ((r->n[8] & r->n[7] & r->n[6] & r->n[5] & r->n[4] & r->n[3] & r->n[2] & r->n[1]) == (uint64_t)0xFFFFFFFFFFFFFULL) &
              (r->n[0] >= (uint64_t)0xFFFFFF91F1BDBULL));
 }
 
-static void secp384k1_fe_impl_get_b64(unsigned char *r, const secp384k1_fe *a) {
-    secp384k1_write_be64(&r[0],  (a->n[9] << 20) | (a->n[8] >> 32));
-    secp384k1_write_be64(&r[8],  (a->n[8] << 32) | (a->n[7] >> 20));
-    secp384k1_write_be64(&r[16], (a->n[7] << 44) | (a->n[6] >> 8));
-    secp384k1_write_be64(&r[24], (a->n[6] << 56) | (a->n[5] << 4) | (a->n[4] >> 48));
-    secp384k1_write_be64(&r[32], (a->n[4] << 16) | (a->n[3] >> 36));
-    secp384k1_write_be64(&r[40], (a->n[3] << 28) | (a->n[2] >> 24));
-    secp384k1_write_be64(&r[48], (a->n[2] << 40) | (a->n[1] >> 12));
-    secp384k1_write_be64(&r[56], (a->n[1] << 52) | a->n[0]);
+static void secp512k1_fe_impl_get_b64(unsigned char *r, const secp512k1_fe *a) {
+    secp512k1_write_be64(&r[0],  (a->n[9] << 20) | (a->n[8] >> 32));
+    secp512k1_write_be64(&r[8],  (a->n[8] << 32) | (a->n[7] >> 20));
+    secp512k1_write_be64(&r[16], (a->n[7] << 44) | (a->n[6] >> 8));
+    secp512k1_write_be64(&r[24], (a->n[6] << 56) | (a->n[5] << 4) | (a->n[4] >> 48));
+    secp512k1_write_be64(&r[32], (a->n[4] << 16) | (a->n[3] >> 36));
+    secp512k1_write_be64(&r[40], (a->n[3] << 28) | (a->n[2] >> 24));
+    secp512k1_write_be64(&r[48], (a->n[2] << 40) | (a->n[1] >> 12));
+    secp512k1_write_be64(&r[56], (a->n[1] << 52) | a->n[0]);
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_negate_unchecked(secp384k1_fe *r, const secp384k1_fe *a, int m) {
+SECP512K1_INLINE static void secp512k1_fe_impl_negate_unchecked(secp512k1_fe *r, const secp512k1_fe *a, int m) {
     VERIFY_CHECK((uint64_t)0xFFFFFF91F1BDBULL * 2 * (m + 1) >= (uint64_t)0xFFFFFFFFFFFFFULL * 2 * m);
     VERIFY_CHECK((uint64_t)0xFFFFFFFFFFFFFULL * 2 * (m + 1) >= (uint64_t)0xFFFFFFFFFFFFFULL * 2 * m);
     VERIFY_CHECK((uint64_t)0xFFFFFFFFFFFULL * 2 * (m + 1) >= (uint64_t)0xFFFFFFFFFFFULL * 2 * m);
@@ -361,7 +361,7 @@ SECP384K1_INLINE static void secp384k1_fe_impl_negate_unchecked(secp384k1_fe *r,
     r->n[9] = (uint64_t)0xFFFFFFFFFFFULL * 2 * (m + 1) - a->n[9];
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_mul_int_unchecked(secp384k1_fe *r, int a) {
+SECP512K1_INLINE static void secp512k1_fe_impl_mul_int_unchecked(secp512k1_fe *r, int a) {
     r->n[0] *= a;
     r->n[1] *= a;
     r->n[2] *= a;
@@ -374,11 +374,11 @@ SECP384K1_INLINE static void secp384k1_fe_impl_mul_int_unchecked(secp384k1_fe *r
     r->n[9] *= a;
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_add_int(secp384k1_fe *r, int a) {
+SECP512K1_INLINE static void secp512k1_fe_impl_add_int(secp512k1_fe *r, int a) {
     r->n[0] += a;
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_add(secp384k1_fe *r, const secp384k1_fe *a) {
+SECP512K1_INLINE static void secp512k1_fe_impl_add(secp512k1_fe *r, const secp512k1_fe *a) {
     r->n[0] += a->n[0];
     r->n[1] += a->n[1];
     r->n[2] += a->n[2];
@@ -391,19 +391,19 @@ SECP384K1_INLINE static void secp384k1_fe_impl_add(secp384k1_fe *r, const secp38
     r->n[9] += a->n[9];
 }
 
-SECP384K1_FORCE_INLINE static void secp384k1_fe_impl_mul(secp384k1_fe *r, const secp384k1_fe *a, const secp384k1_fe * SECP384K1_RESTRICT b) {
-    secp384k1_fe_mul_inner(r->n, a->n, b->n);
+SECP512K1_FORCE_INLINE static void secp512k1_fe_impl_mul(secp512k1_fe *r, const secp512k1_fe *a, const secp512k1_fe * SECP512K1_RESTRICT b) {
+    secp512k1_fe_mul_inner(r->n, a->n, b->n);
 }
 
-SECP384K1_FORCE_INLINE static void secp384k1_fe_impl_sqr(secp384k1_fe *r, const secp384k1_fe *a) {
-    secp384k1_fe_sqr_inner(r->n, a->n);
+SECP512K1_FORCE_INLINE static void secp512k1_fe_impl_sqr(secp512k1_fe *r, const secp512k1_fe *a) {
+    secp512k1_fe_sqr_inner(r->n, a->n);
 }
 
-SECP384K1_INLINE static void secp384k1_fe_impl_cmov(secp384k1_fe *r, const secp384k1_fe *a, int flag) {
+SECP512K1_INLINE static void secp512k1_fe_impl_cmov(secp512k1_fe *r, const secp512k1_fe *a, int flag) {
     uint64_t mask0, mask1;
     volatile int vflag = flag;
     VERIFY_CHECK(flag == 0 || flag == 1);
-    SECP384K1_CHECKMEM_CHECK_VERIFY(r->n, sizeof(r->n));
+    SECP512K1_CHECKMEM_CHECK_VERIFY(r->n, sizeof(r->n));
     mask0 = vflag + ~((uint64_t)0);
     mask1 = ~mask0;
     r->n[0] = (r->n[0] & mask0) | (a->n[0] & mask1);
@@ -418,7 +418,7 @@ SECP384K1_INLINE static void secp384k1_fe_impl_cmov(secp384k1_fe *r, const secp3
     r->n[9] = (r->n[9] & mask0) | (a->n[9] & mask1);
 }
 
-static SECP384K1_INLINE void secp384k1_fe_impl_half(secp384k1_fe *r) {
+static SECP512K1_INLINE void secp512k1_fe_impl_half(secp512k1_fe *r) {
     uint64_t t0 = r->n[0], t1 = r->n[1], t2 = r->n[2], t3 = r->n[3], t4 = r->n[4],
              t5 = r->n[5], t6 = r->n[6], t7 = r->n[7], t8 = r->n[8], t9 = r->n[9];
     uint64_t one = (uint64_t)1;
@@ -449,11 +449,11 @@ static SECP384K1_INLINE void secp384k1_fe_impl_half(secp384k1_fe *r) {
     r->n[9] = (t9 >> 1);
 }
 
-static SECP384K1_INLINE void secp384k1_fe_storage_cmov(secp384k1_fe_storage *r, const secp384k1_fe_storage *a, int flag) {
+static SECP512K1_INLINE void secp512k1_fe_storage_cmov(secp512k1_fe_storage *r, const secp512k1_fe_storage *a, int flag) {
     uint64_t mask0, mask1;
     volatile int vflag = flag;
     VERIFY_CHECK(flag == 0 || flag == 1);
-    SECP384K1_CHECKMEM_CHECK_VERIFY(r->n, sizeof(r->n));
+    SECP512K1_CHECKMEM_CHECK_VERIFY(r->n, sizeof(r->n));
     mask0 = vflag + ~((uint64_t)0);
     mask1 = ~mask0;
     r->n[0] = (r->n[0] & mask0) | (a->n[0] & mask1);
@@ -466,7 +466,7 @@ static SECP384K1_INLINE void secp384k1_fe_storage_cmov(secp384k1_fe_storage *r, 
     r->n[7] = (r->n[7] & mask0) | (a->n[7] & mask1);
 }
 
-static void secp384k1_fe_impl_to_storage(secp384k1_fe_storage *r, const secp384k1_fe *a) {
+static void secp512k1_fe_impl_to_storage(secp512k1_fe_storage *r, const secp512k1_fe *a) {
     r->n[0] = a->n[0] | (a->n[1] << 52);
     r->n[1] = (a->n[1] >> 12) | (a->n[2] << 40);
     r->n[2] = (a->n[2] >> 24) | (a->n[3] << 28);
@@ -477,7 +477,7 @@ static void secp384k1_fe_impl_to_storage(secp384k1_fe_storage *r, const secp384k
     r->n[7] = (a->n[8] >> 32) | (a->n[9] << 20);
 }
 
-static SECP384K1_INLINE void secp384k1_fe_impl_from_storage(secp384k1_fe *r, const secp384k1_fe_storage *a) {
+static SECP512K1_INLINE void secp512k1_fe_impl_from_storage(secp512k1_fe *r, const secp512k1_fe_storage *a) {
     const uint64_t M52 = (uint64_t)0xFFFFFFFFFFFFFULL;
     r->n[0] = a->n[0] & M52;
     r->n[1] = (a->n[0] >> 52) | ((a->n[1] << 12) & M52);
@@ -491,7 +491,7 @@ static SECP384K1_INLINE void secp384k1_fe_impl_from_storage(secp384k1_fe *r, con
     r->n[9] = a->n[7] >> 20;
 }
 
-static void secp384k1_fe_from_signed62(secp384k1_fe *r, const secp384k1_modinv64_signed62 *a) {
+static void secp512k1_fe_from_signed62(secp512k1_fe *r, const secp512k1_modinv64_signed62 *a) {
     const uint64_t M52 = UINT64_MAX >> 12;
     const uint64_t a0 = a->v[0], a1 = a->v[1], a2 = a->v[2], a3 = a->v[3],
                    a4 = a->v[4], a5 = a->v[5], a6 = a->v[6], a7 = a->v[7], a8 = a->v[8];
@@ -518,7 +518,7 @@ static void secp384k1_fe_from_signed62(secp384k1_fe *r, const secp384k1_modinv64
     r->n[9] = (a7 >> 34 | a8 << 28);
 }
 
-static void secp384k1_fe_to_signed62(secp384k1_modinv64_signed62 *r, const secp384k1_fe *a) {
+static void secp512k1_fe_to_signed62(secp512k1_modinv64_signed62 *r, const secp512k1_fe *a) {
     const uint64_t M62 = UINT64_MAX >> 2;
     const uint64_t a0 = a->n[0], a1 = a->n[1], a2 = a->n[2], a3 = a->n[3], a4 = a->n[4],
                    a5 = a->n[5], a6 = a->n[6], a7 = a->n[7], a8 = a->n[8], a9 = a->n[9];
@@ -534,48 +534,48 @@ static void secp384k1_fe_to_signed62(secp384k1_modinv64_signed62 *r, const secp3
     r->v[8] =  a9 >> 28;
 }
 
-static const secp384k1_modinv64_modinfo secp384k1_const_modinfo_fe = {
+static const secp512k1_modinv64_modinfo secp512k1_const_modinfo_fe = {
     {{-(int64_t)0x6E0E425LL, 0, 0, 0, 0, 0, 0, 0, 65536}},
     (uint64_t)0x2248D5E14E9B6853ULL
 };
 
-static void secp384k1_fe_impl_inv(secp384k1_fe *r, const secp384k1_fe *x) {
-    secp384k1_fe tmp = *x;
-    secp384k1_modinv64_signed62 s;
+static void secp512k1_fe_impl_inv(secp512k1_fe *r, const secp512k1_fe *x) {
+    secp512k1_fe tmp = *x;
+    secp512k1_modinv64_signed62 s;
 
-    secp384k1_fe_normalize(&tmp);
-    secp384k1_fe_to_signed62(&s, &tmp);
-    secp384k1_modinv64(&s, &secp384k1_const_modinfo_fe);
-    secp384k1_fe_from_signed62(r, &s);
+    secp512k1_fe_normalize(&tmp);
+    secp512k1_fe_to_signed62(&s, &tmp);
+    secp512k1_modinv64(&s, &secp512k1_const_modinfo_fe);
+    secp512k1_fe_from_signed62(r, &s);
 }
 
-static void secp384k1_fe_impl_inv_var(secp384k1_fe *r, const secp384k1_fe *x) {
-    secp384k1_fe tmp = *x;
-    secp384k1_modinv64_signed62 s;
+static void secp512k1_fe_impl_inv_var(secp512k1_fe *r, const secp512k1_fe *x) {
+    secp512k1_fe tmp = *x;
+    secp512k1_modinv64_signed62 s;
 
-    secp384k1_fe_normalize_var(&tmp);
-    secp384k1_fe_to_signed62(&s, &tmp);
-    secp384k1_modinv64_var(&s, &secp384k1_const_modinfo_fe);
-    secp384k1_fe_from_signed62(r, &s);
+    secp512k1_fe_normalize_var(&tmp);
+    secp512k1_fe_to_signed62(&s, &tmp);
+    secp512k1_modinv64_var(&s, &secp512k1_const_modinfo_fe);
+    secp512k1_fe_from_signed62(r, &s);
 }
 
-static int secp384k1_fe_impl_is_square_var(const secp384k1_fe *x) {
-    secp384k1_fe tmp;
-    secp384k1_modinv64_signed62 s;
+static int secp512k1_fe_impl_is_square_var(const secp512k1_fe *x) {
+    secp512k1_fe tmp;
+    secp512k1_modinv64_signed62 s;
     int jac, ret;
 
     tmp = *x;
-    secp384k1_fe_normalize_var(&tmp);
-    if (secp384k1_fe_is_zero(&tmp)) return 1;
-    secp384k1_fe_to_signed62(&s, &tmp);
-    jac = secp384k1_jacobi64_maybe_var(&s, &secp384k1_const_modinfo_fe);
+    secp512k1_fe_normalize_var(&tmp);
+    if (secp512k1_fe_is_zero(&tmp)) return 1;
+    secp512k1_fe_to_signed62(&s, &tmp);
+    jac = secp512k1_jacobi64_maybe_var(&s, &secp512k1_const_modinfo_fe);
     if (jac == 0) {
-        secp384k1_fe dummy;
-        ret = secp384k1_fe_sqrt(&dummy, &tmp);
+        secp512k1_fe dummy;
+        ret = secp512k1_fe_sqrt(&dummy, &tmp);
     } else {
         ret = jac >= 0;
     }
     return ret;
 }
 
-#endif /* SECP384K1_FIELD_REPR_IMPL_H */
+#endif /* SECP512K1_FIELD_REPR_IMPL_H */

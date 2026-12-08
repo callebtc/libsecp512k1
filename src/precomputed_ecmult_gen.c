@@ -6,8 +6,8 @@
 #ifdef EXHAUSTIVE_TEST_ORDER
 #    error Cannot compile precomputed_ecmult_gen.c in exhaustive test mode
 #endif /* EXHAUSTIVE_TEST_ORDER */
-#define S(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,y0,y1,y2,y3,y4,y5,y6,y7,y8,y9,y10,y11,y12,y13,y14,y15) SECP384K1_GE_STORAGE_CONST(0x##x0##u,0x##x1##u,0x##x2##u,0x##x3##u,0x##x4##u,0x##x5##u,0x##x6##u,0x##x7##u,0x##x8##u,0x##x9##u,0x##x10##u,0x##x11##u,0x##x12##u,0x##x13##u,0x##x14##u,0x##x15##u,0x##y0##u,0x##y1##u,0x##y2##u,0x##y3##u,0x##y4##u,0x##y5##u,0x##y6##u,0x##y7##u,0x##y8##u,0x##y9##u,0x##y10##u,0x##y11##u,0x##y12##u,0x##y13##u,0x##y14##u,0x##y15##u)
-const secp384k1_ge_storage secp384k1_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS] = {
+#define S(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12,x13,x14,x15,y0,y1,y2,y3,y4,y5,y6,y7,y8,y9,y10,y11,y12,y13,y14,y15) SECP512K1_GE_STORAGE_CONST(0x##x0##u,0x##x1##u,0x##x2##u,0x##x3##u,0x##x4##u,0x##x5##u,0x##x6##u,0x##x7##u,0x##x8##u,0x##x9##u,0x##x10##u,0x##x11##u,0x##x12##u,0x##x13##u,0x##x14##u,0x##x15##u,0x##y0##u,0x##y1##u,0x##y2##u,0x##y3##u,0x##y4##u,0x##y5##u,0x##y6##u,0x##y7##u,0x##y8##u,0x##y9##u,0x##y10##u,0x##y11##u,0x##y12##u,0x##y13##u,0x##y14##u,0x##y15##u)
+const secp512k1_ge_storage secp512k1_ecmult_gen_prec_table[COMB_BLOCKS][COMB_POINTS] = {
 #if 0
 #elif (COMB_BLOCKS == 2) && (COMB_TEETH == 5) && (COMB_SPACING == 52)
 {S(735e35c4,32c38e82,dc1fd32c,d5a0f58e,55e17f77,6144318b,219d980e,7b8342aa,36d52a22,32008ef1,97bee2d3,88c0c4b5,86fc0af,ad20e1da,3eef3a2b,b2e6ed84,a45e37c8,1ed05dfe,a907be34,97f72df7,e8a41be7,4967d0e1,14a3c5f,96ec2319,dd802c14,10340a4c,c48b3050,738770e9,be1f17c8,7fd263e3,1a915b8e,1a4ce7bd),

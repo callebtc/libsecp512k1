@@ -4,22 +4,22 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_SCRATCH_IMPL_H
-#define SECP384K1_SCRATCH_IMPL_H
+#ifndef SECP512K1_SCRATCH_IMPL_H
+#define SECP512K1_SCRATCH_IMPL_H
 
 #include "util.h"
 #include "scratch.h"
 
-static secp384k1_scratch* secp384k1_scratch_create(const secp384k1_callback* error_callback, size_t size) {
-    const size_t base_alloc = ROUND_TO_ALIGN(sizeof(secp384k1_scratch));
+static secp512k1_scratch* secp512k1_scratch_create(const secp512k1_callback* error_callback, size_t size) {
+    const size_t base_alloc = ROUND_TO_ALIGN(sizeof(secp512k1_scratch));
     void *alloc;
-    secp384k1_scratch* ret;
+    secp512k1_scratch* ret;
     /* Reject sizes that would wrap when added to the aligned header. */
     if (size > SIZE_MAX - base_alloc) {
         return NULL;
     }
     alloc = checked_malloc(error_callback, base_alloc + size);
-    ret = (secp384k1_scratch *)alloc;
+    ret = (secp512k1_scratch *)alloc;
     if (ret != NULL) {
         memset(ret, 0, sizeof(*ret));
         memcpy(ret->magic, "scratch", 8);
@@ -29,10 +29,10 @@ static secp384k1_scratch* secp384k1_scratch_create(const secp384k1_callback* err
     return ret;
 }
 
-static void secp384k1_scratch_destroy(const secp384k1_callback* error_callback, secp384k1_scratch* scratch) {
+static void secp512k1_scratch_destroy(const secp512k1_callback* error_callback, secp512k1_scratch* scratch) {
     if (scratch != NULL) {
         if (memcmp(scratch->magic, "scratch", 8) != 0) {
-            secp384k1_callback_call(error_callback, "invalid scratch space");
+            secp512k1_callback_call(error_callback, "invalid scratch space");
             return;
         }
         VERIFY_CHECK(scratch->alloc_size == 0); /* all checkpoints should be applied */
@@ -41,29 +41,29 @@ static void secp384k1_scratch_destroy(const secp384k1_callback* error_callback, 
     }
 }
 
-static size_t secp384k1_scratch_checkpoint(const secp384k1_callback* error_callback, const secp384k1_scratch* scratch) {
+static size_t secp512k1_scratch_checkpoint(const secp512k1_callback* error_callback, const secp512k1_scratch* scratch) {
     if (memcmp(scratch->magic, "scratch", 8) != 0) {
-        secp384k1_callback_call(error_callback, "invalid scratch space");
+        secp512k1_callback_call(error_callback, "invalid scratch space");
         return 0;
     }
     return scratch->alloc_size;
 }
 
-static void secp384k1_scratch_apply_checkpoint(const secp384k1_callback* error_callback, secp384k1_scratch* scratch, size_t checkpoint) {
+static void secp512k1_scratch_apply_checkpoint(const secp512k1_callback* error_callback, secp512k1_scratch* scratch, size_t checkpoint) {
     if (memcmp(scratch->magic, "scratch", 8) != 0) {
-        secp384k1_callback_call(error_callback, "invalid scratch space");
+        secp512k1_callback_call(error_callback, "invalid scratch space");
         return;
     }
     if (checkpoint > scratch->alloc_size) {
-        secp384k1_callback_call(error_callback, "invalid checkpoint");
+        secp512k1_callback_call(error_callback, "invalid checkpoint");
         return;
     }
     scratch->alloc_size = checkpoint;
 }
 
-static size_t secp384k1_scratch_max_allocation(const secp384k1_callback* error_callback, const secp384k1_scratch* scratch, size_t objects) {
+static size_t secp512k1_scratch_max_allocation(const secp512k1_callback* error_callback, const secp512k1_scratch* scratch, size_t objects) {
     if (memcmp(scratch->magic, "scratch", 8) != 0) {
-        secp384k1_callback_call(error_callback, "invalid scratch space");
+        secp512k1_callback_call(error_callback, "invalid scratch space");
         return 0;
     }
     /* Ensure that multiplication will not wrap around */
@@ -76,7 +76,7 @@ static size_t secp384k1_scratch_max_allocation(const secp384k1_callback* error_c
     return scratch->max_size - scratch->alloc_size - objects * (ALIGNMENT - 1);
 }
 
-static void *secp384k1_scratch_alloc(const secp384k1_callback* error_callback, secp384k1_scratch* scratch, size_t size) {
+static void *secp512k1_scratch_alloc(const secp512k1_callback* error_callback, secp512k1_scratch* scratch, size_t size) {
     void *ret;
     size_t rounded_size;
 
@@ -88,7 +88,7 @@ static void *secp384k1_scratch_alloc(const secp384k1_callback* error_callback, s
     size = rounded_size;
 
     if (memcmp(scratch->magic, "scratch", 8) != 0) {
-        secp384k1_callback_call(error_callback, "invalid scratch space");
+        secp512k1_callback_call(error_callback, "invalid scratch space");
         return NULL;
     }
 

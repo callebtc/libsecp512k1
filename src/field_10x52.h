@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_FIELD_REPR_H
-#define SECP384K1_FIELD_REPR_H
+#ifndef SECP512K1_FIELD_REPR_H
+#define SECP512K1_FIELD_REPR_H
 
 #include <stdint.h>
 
@@ -25,11 +25,11 @@ typedef struct {
      *     (together these imply n[9] <= 2^44 - 1)
      */
     uint64_t n[10];
-    SECP384K1_FE_VERIFY_FIELDS
-} secp384k1_fe;
+    SECP512K1_FE_VERIFY_FIELDS
+} secp512k1_fe;
 
 /* Unpacks a 512-bit constant (16 uint32_t words) into 10 52-bit limbs. */
-#define SECP384K1_FE_CONST_INNER(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
+#define SECP512K1_FE_CONST_INNER(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
     (uint64_t)(d0) | (((uint64_t)(d1) & 0xFFFFFUL) << 32), \
     ((uint64_t)(d1) >> 20) | (((uint64_t)(d2)) << 12) | (((uint64_t)(d3) & 0xFFUL) << 44), \
     ((uint64_t)(d3) >> 8) | (((uint64_t)(d4) & 0xFFFFFFFUL) << 24), \
@@ -44,9 +44,9 @@ typedef struct {
 
 typedef struct {
     uint64_t n[8];
-} secp384k1_fe_storage;
+} secp512k1_fe_storage;
 
-#define SECP384K1_FE_STORAGE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
+#define SECP512K1_FE_STORAGE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
     (uint64_t)(d0) | (((uint64_t)(d1)) << 32), \
     (uint64_t)(d2) | (((uint64_t)(d3)) << 32), \
     (uint64_t)(d4) | (((uint64_t)(d5)) << 32), \
@@ -57,7 +57,7 @@ typedef struct {
     (uint64_t)(d14) | (((uint64_t)(d15)) << 32) \
 }}
 
-#define SECP384K1_FE_STORAGE_CONST_GET(d) \
+#define SECP512K1_FE_STORAGE_CONST_GET(d) \
     (uint32_t)((d).n[7] >> 32), (uint32_t)(d).n[7], \
     (uint32_t)((d).n[6] >> 32), (uint32_t)(d).n[6], \
     (uint32_t)((d).n[5] >> 32), (uint32_t)(d).n[5], \
@@ -67,4 +67,4 @@ typedef struct {
     (uint32_t)((d).n[1] >> 32), (uint32_t)(d).n[1], \
     (uint32_t)((d).n[0] >> 32), (uint32_t)(d).n[0]
 
-#endif /* SECP384K1_FIELD_REPR_H */
+#endif /* SECP512K1_FIELD_REPR_H */

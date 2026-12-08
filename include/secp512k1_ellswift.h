@@ -1,7 +1,7 @@
-#ifndef SECP384K1_ELLSWIFT_H
-#define SECP384K1_ELLSWIFT_H
+#ifndef SECP512K1_ELLSWIFT_H
+#define SECP512K1_ELLSWIFT_H
 
-#include "secp384k1.h"
+#include "secp512k1.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,13 +45,13 @@ extern "C" {
  * For mathematical background about the scheme, see the doc/ellswift.md file.
  */
 
-/** A pointer to a function used by secp384k1_ellswift_xdh to hash the shared X
+/** A pointer to a function used by secp512k1_ellswift_xdh to hash the shared X
  *  coordinate along with the encoded public keys to a uniform shared secret.
  *
  *  Returns: 1 if a shared secret was successfully computed.
- *           0 will cause secp384k1_ellswift_xdh to fail and return 0.
+ *           0 will cause secp512k1_ellswift_xdh to fail and return 0.
  *           Other return values are not allowed, and the behaviour of
- *           secp384k1_ellswift_xdh is undefined for other return values.
+ *           secp512k1_ellswift_xdh is undefined for other return values.
  *  Out:     output:     pointer to an array to be filled by the function
  *  In:      x64:        pointer to the 64-byte serialized X coordinate
  *                       of the resulting shared point (will not be NULL)
@@ -61,7 +61,7 @@ extern "C" {
  *                       (will not be NULL)
  *           data:       arbitrary data pointer that is passed through
  */
-typedef int (*secp384k1_ellswift_xdh_hash_function)(
+typedef int (*secp512k1_ellswift_xdh_hash_function)(
     unsigned char *output,
     const unsigned char *x64,
     const unsigned char *ell_a128,
@@ -69,25 +69,25 @@ typedef int (*secp384k1_ellswift_xdh_hash_function)(
     void *data
 );
 
-/** An implementation of an secp384k1_ellswift_xdh_hash_function which uses
+/** An implementation of an secp512k1_ellswift_xdh_hash_function which uses
  *  SHA512(prefix128 || ell_a128 || ell_b128 || x64), where prefix128 is the 128-byte
  *  array pointed to by data. */
-SECP384K1_API const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_prefix;
+SECP512K1_API const secp512k1_ellswift_xdh_hash_function secp512k1_ellswift_xdh_hash_function_prefix;
 
-/** An implementation of an secp384k1_ellswift_xdh_hash_function analogous to
+/** An implementation of an secp512k1_ellswift_xdh_hash_function analogous to
  *  BIP324 for secp512k1. It returns H_tag(ell_a128 || ell_b128 || x64), where H_tag
  *  is TaggedHash512 with tag "bip324_ellswift_xonly_ecdh_512". Equivalent to
- *  secp384k1_ellswift_xdh_hash_function_prefix with prefix128 set to
+ *  secp512k1_ellswift_xdh_hash_function_prefix with prefix128 set to
  *  SHA512("bip324_ellswift_xonly_ecdh_512")||SHA512("bip324_ellswift_xonly_ecdh_512").
  *  The data argument is ignored. */
-SECP384K1_API const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_bip324;
+SECP512K1_API const secp512k1_ellswift_xdh_hash_function secp512k1_ellswift_xdh_hash_function_bip324;
 
 /** Construct a 128-byte ElligatorSwift encoding of a given pubkey.
  *
  *  Returns: 1 always.
  *  Args:    ctx:        pointer to a context object
  *  Out:     ell128:     pointer to a 128-byte array to be filled
- *  In:      pubkey:     pointer to a secp384k1_pubkey containing an
+ *  In:      pubkey:     pointer to a secp512k1_pubkey containing an
  *                       initialized public key
  *           rnd64:      pointer to 64 bytes of randomness
  *
@@ -104,33 +104,33 @@ SECP384K1_API const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_
  *
  * This function runs in variable time.
  */
-SECP384K1_API int secp384k1_ellswift_encode(
-    const secp384k1_context *ctx,
+SECP512K1_API int secp512k1_ellswift_encode(
+    const secp512k1_context *ctx,
     unsigned char *ell128,
-    const secp384k1_pubkey *pubkey,
+    const secp512k1_pubkey *pubkey,
     const unsigned char *rnd64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4);
 
 /** Decode a 128-byte ElligatorSwift encoded public key.
  *
  *  Returns: always 1
  *  Args:    ctx:        pointer to a context object
- *  Out:     pubkey:     pointer to a secp384k1_pubkey that will be filled
+ *  Out:     pubkey:     pointer to a secp512k1_pubkey that will be filled
  *  In:      ell128:     pointer to a 128-byte array to decode
  *
  * This function runs in variable time.
  */
-SECP384K1_API int secp384k1_ellswift_decode(
-    const secp384k1_context *ctx,
-    secp384k1_pubkey *pubkey,
+SECP512K1_API int secp512k1_ellswift_decode(
+    const secp512k1_context *ctx,
+    secp512k1_pubkey *pubkey,
     const unsigned char *ell128
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Compute an ElligatorSwift public key for a secret key.
  *
  *  Returns: 1: secret was valid, public key was stored.
  *           0: secret was invalid, try again.
- *  Args:    ctx:        pointer to a context object (not secp384k1_context_static)
+ *  Args:    ctx:        pointer to a context object (not secp512k1_context_static)
  *  Out:     ell128:     pointer to a 128-byte array to receive the ElligatorSwift
  *                       public key
  *  In:      seckey64:   pointer to a 64-byte secret key
@@ -141,22 +141,22 @@ SECP384K1_API int secp384k1_ellswift_decode(
  * It is recommended that auxrnd64 contains 64 uniformly random bytes, though
  * it is optional (and does result in encodings that are indistinguishable from
  * uniform even without any auxrnd64). It differs from the (mandatory) rnd64
- * argument to secp384k1_ellswift_encode in this regard.
+ * argument to secp512k1_ellswift_encode in this regard.
  *
- * This function can be used instead of calling secp384k1_ec_pubkey_create
- * followed by secp384k1_ellswift_encode. It is safer, as it uses the secret
+ * This function can be used instead of calling secp512k1_ec_pubkey_create
+ * followed by secp512k1_ellswift_encode. It is safer, as it uses the secret
  * key as entropy for the encoding (supplemented with auxrnd64, if provided).
  *
- * Like secp384k1_ellswift_encode, this function does not guarantee that the
+ * Like secp512k1_ellswift_encode, this function does not guarantee that the
  * computed encoding is stable across versions of the library, even if all
  * arguments (including auxrnd64) are the same.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_create(
-    const secp384k1_context *ctx,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_ellswift_create(
+    const secp512k1_context *ctx,
     unsigned char *ell128,
     const unsigned char *seckey64,
     const unsigned char *auxrnd64
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3);
 
 /** Given a private key, and ElligatorSwift public keys sent in both directions,
  *  compute a shared secret using x-only Elliptic Curve Diffie-Hellman (ECDH).
@@ -182,19 +182,19 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_create(
  * This function is more efficient than decoding the public keys, and performing
  * ECDH on them.
  */
-SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_xdh(
-  const secp384k1_context *ctx,
+SECP512K1_API SECP512K1_WARN_UNUSED_RESULT int secp512k1_ellswift_xdh(
+  const secp512k1_context *ctx,
   unsigned char *output,
   const unsigned char *ell_a128,
   const unsigned char *ell_b128,
   const unsigned char *seckey64,
   int party,
-  secp384k1_ellswift_xdh_hash_function hashfp,
+  secp512k1_ellswift_xdh_hash_function hashfp,
   void *data
-) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5) SECP384K1_ARG_NONNULL(7);
+) SECP512K1_ARG_NONNULL(1) SECP512K1_ARG_NONNULL(2) SECP512K1_ARG_NONNULL(3) SECP512K1_ARG_NONNULL(4) SECP512K1_ARG_NONNULL(5) SECP512K1_ARG_NONNULL(7);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SECP384K1_ELLSWIFT_H */
+#endif /* SECP512K1_ELLSWIFT_H */

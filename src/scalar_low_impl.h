@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_SCALAR_REPR_IMPL_H
-#define SECP384K1_SCALAR_REPR_IMPL_H
+#ifndef SECP512K1_SCALAR_REPR_IMPL_H
+#define SECP512K1_SCALAR_REPR_IMPL_H
 
 #include "checkmem.h"
 #include "scalar.h"
@@ -13,20 +13,20 @@
 
 #include <string.h>
 
-SECP384K1_INLINE static int secp384k1_scalar_is_even(const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+SECP512K1_INLINE static int secp512k1_scalar_is_even(const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     return !(*a & 1);
 }
 
-SECP384K1_INLINE static void secp384k1_scalar_set_int(secp384k1_scalar *r, unsigned int v) {
+SECP512K1_INLINE static void secp512k1_scalar_set_int(secp512k1_scalar *r, unsigned int v) {
     *r = v % EXHAUSTIVE_TEST_ORDER;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_limb32(const secp384k1_scalar *a, unsigned int offset, unsigned int count) {
-    SECP384K1_SCALAR_VERIFY(a);
+SECP512K1_INLINE static uint32_t secp512k1_scalar_get_bits_limb32(const secp512k1_scalar *a, unsigned int offset, unsigned int count) {
+    SECP512K1_SCALAR_VERIFY(a);
     VERIFY_CHECK(count > 0 && count <= 32);
     VERIFY_CHECK(offset <= 512 - count);
     VERIFY_CHECK((offset + count - 1) >> 5 == offset >> 5);
@@ -38,8 +38,8 @@ SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_limb32(const secp384k
     }
 }
 
-SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_var(const secp384k1_scalar *a, unsigned int offset, unsigned int count) {
-    SECP384K1_SCALAR_VERIFY(a);
+SECP512K1_INLINE static uint32_t secp512k1_scalar_get_bits_var(const secp512k1_scalar *a, unsigned int offset, unsigned int count) {
+    SECP512K1_SCALAR_VERIFY(a);
     VERIFY_CHECK(count > 0 && count <= 32);
     VERIFY_CHECK(offset <= 512 - count);
 
@@ -50,31 +50,31 @@ SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_var(const secp384k1_s
     }
 }
 
-SECP384K1_INLINE static int secp384k1_scalar_check_overflow(const secp384k1_scalar *a) { return *a >= EXHAUSTIVE_TEST_ORDER; }
+SECP512K1_INLINE static int secp512k1_scalar_check_overflow(const secp512k1_scalar *a) { return *a >= EXHAUSTIVE_TEST_ORDER; }
 
-static int secp384k1_scalar_add(secp384k1_scalar *r, const secp384k1_scalar *a, const secp384k1_scalar *b) {
-    SECP384K1_SCALAR_VERIFY(a);
-    SECP384K1_SCALAR_VERIFY(b);
+static int secp512k1_scalar_add(secp512k1_scalar *r, const secp512k1_scalar *a, const secp512k1_scalar *b) {
+    SECP512K1_SCALAR_VERIFY(a);
+    SECP512K1_SCALAR_VERIFY(b);
 
     *r = (*a + *b) % EXHAUSTIVE_TEST_ORDER;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
     return *r < *b;
 }
 
-static void secp384k1_scalar_cadd_bit(secp384k1_scalar *r, unsigned int bit, int flag) {
-    SECP384K1_SCALAR_VERIFY(r);
+static void secp512k1_scalar_cadd_bit(secp512k1_scalar *r, unsigned int bit, int flag) {
+    SECP512K1_SCALAR_VERIFY(r);
     VERIFY_CHECK(flag == 0 || flag == 1);
 
     if (flag && bit < 32)
         *r += ((uint32_t)1 << bit);
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
     VERIFY_CHECK(bit < 32);
     VERIFY_CHECK(((uint32_t)1 << bit) - 1 <= UINT32_MAX - EXHAUSTIVE_TEST_ORDER);
 }
 
-static void secp384k1_scalar_set_b64(secp384k1_scalar *r, const unsigned char *b64, int *overflow) {
+static void secp512k1_scalar_set_b64(secp512k1_scalar *r, const unsigned char *b64, int *overflow) {
     int i;
     int over = 0;
     *r = 0;
@@ -87,24 +87,24 @@ static void secp384k1_scalar_set_b64(secp384k1_scalar *r, const unsigned char *b
     }
     if (overflow) *overflow = over;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_get_b64(unsigned char *bin, const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+static void secp512k1_scalar_get_b64(unsigned char *bin, const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     memset(bin, 0, 64);
     bin[60] = *a >> 24; bin[61] = *a >> 16; bin[62] = *a >> 8; bin[63] = *a;
 }
 
-SECP384K1_INLINE static int secp384k1_scalar_is_zero(const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+SECP512K1_INLINE static int secp512k1_scalar_is_zero(const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     return *a == 0;
 }
 
-static void secp384k1_scalar_negate(secp384k1_scalar *r, const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+static void secp512k1_scalar_negate(secp512k1_scalar *r, const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     if (*a == 0) {
         *r = 0;
@@ -112,75 +112,75 @@ static void secp384k1_scalar_negate(secp384k1_scalar *r, const secp384k1_scalar 
         *r = EXHAUSTIVE_TEST_ORDER - *a;
     }
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-SECP384K1_INLINE static int secp384k1_scalar_is_one(const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+SECP512K1_INLINE static int secp512k1_scalar_is_one(const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     return *a == 1;
 }
 
-static int secp384k1_scalar_is_high(const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+static int secp512k1_scalar_is_high(const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     return *a > EXHAUSTIVE_TEST_ORDER / 2;
 }
 
-static int secp384k1_scalar_cond_negate(secp384k1_scalar *r, int flag) {
-    SECP384K1_SCALAR_VERIFY(r);
+static int secp512k1_scalar_cond_negate(secp512k1_scalar *r, int flag) {
+    SECP512K1_SCALAR_VERIFY(r);
     VERIFY_CHECK(flag == 0 || flag == 1);
 
-    if (flag) secp384k1_scalar_negate(r, r);
+    if (flag) secp512k1_scalar_negate(r, r);
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
     return flag ? -1 : 1;
 }
 
-static void secp384k1_scalar_mul(secp384k1_scalar *r, const secp384k1_scalar *a, const secp384k1_scalar *b) {
-    SECP384K1_SCALAR_VERIFY(a);
-    SECP384K1_SCALAR_VERIFY(b);
+static void secp512k1_scalar_mul(secp512k1_scalar *r, const secp512k1_scalar *a, const secp512k1_scalar *b) {
+    SECP512K1_SCALAR_VERIFY(a);
+    SECP512K1_SCALAR_VERIFY(b);
 
     *r = (*a * *b) % EXHAUSTIVE_TEST_ORDER;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_split_256(secp384k1_scalar *r1, secp384k1_scalar *r2, const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+static void secp512k1_scalar_split_256(secp512k1_scalar *r1, secp512k1_scalar *r2, const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     *r1 = *a;
     *r2 = 0;
 
-    SECP384K1_SCALAR_VERIFY(r1);
-    SECP384K1_SCALAR_VERIFY(r2);
+    SECP512K1_SCALAR_VERIFY(r1);
+    SECP512K1_SCALAR_VERIFY(r2);
 }
 
-SECP384K1_INLINE static int secp384k1_scalar_eq(const secp384k1_scalar *a, const secp384k1_scalar *b) {
-    SECP384K1_SCALAR_VERIFY(a);
-    SECP384K1_SCALAR_VERIFY(b);
+SECP512K1_INLINE static int secp512k1_scalar_eq(const secp512k1_scalar *a, const secp512k1_scalar *b) {
+    SECP512K1_SCALAR_VERIFY(a);
+    SECP512K1_SCALAR_VERIFY(b);
 
     return *a == *b;
 }
 
-static SECP384K1_INLINE void secp384k1_scalar_cmov(secp384k1_scalar *r, const secp384k1_scalar *a, int flag) {
+static SECP512K1_INLINE void secp512k1_scalar_cmov(secp512k1_scalar *r, const secp512k1_scalar *a, int flag) {
     uint32_t mask0, mask1;
     volatile int vflag = flag;
     VERIFY_CHECK(flag == 0 || flag == 1);
-    SECP384K1_SCALAR_VERIFY(a);
-    SECP384K1_CHECKMEM_CHECK_VERIFY(r, sizeof(*r));
+    SECP512K1_SCALAR_VERIFY(a);
+    SECP512K1_CHECKMEM_CHECK_VERIFY(r, sizeof(*r));
 
     mask0 = vflag + ~((uint32_t)0);
     mask1 = ~mask0;
     *r = (*r & mask0) | (*a & mask1);
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_inverse(secp384k1_scalar *r, const secp384k1_scalar *x) {
+static void secp512k1_scalar_inverse(secp512k1_scalar *r, const secp512k1_scalar *x) {
     int i;
     uint32_t res = 0;
-    SECP384K1_SCALAR_VERIFY(x);
+    SECP512K1_SCALAR_VERIFY(x);
 
     for (i = 0; i < EXHAUSTIVE_TEST_ORDER; i++) {
         if ((i * *x) % EXHAUSTIVE_TEST_ORDER == 1) {
@@ -192,23 +192,23 @@ static void secp384k1_scalar_inverse(secp384k1_scalar *r, const secp384k1_scalar
     VERIFY_CHECK(res != 0);
     *r = res;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_inverse_var(secp384k1_scalar *r, const secp384k1_scalar *x) {
-    SECP384K1_SCALAR_VERIFY(x);
+static void secp512k1_scalar_inverse_var(secp512k1_scalar *r, const secp512k1_scalar *x) {
+    SECP512K1_SCALAR_VERIFY(x);
 
-    secp384k1_scalar_inverse(r, x);
+    secp512k1_scalar_inverse(r, x);
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_half(secp384k1_scalar *r, const secp384k1_scalar *a) {
-    SECP384K1_SCALAR_VERIFY(a);
+static void secp512k1_scalar_half(secp512k1_scalar *r, const secp512k1_scalar *a) {
+    SECP512K1_SCALAR_VERIFY(a);
 
     *r = (*a + ((-(uint32_t)(*a & 1)) & EXHAUSTIVE_TEST_ORDER)) >> 1;
 
-    SECP384K1_SCALAR_VERIFY(r);
+    SECP512K1_SCALAR_VERIFY(r);
 }
 
-#endif /* SECP384K1_SCALAR_REPR_IMPL_H */
+#endif /* SECP512K1_SCALAR_REPR_IMPL_H */

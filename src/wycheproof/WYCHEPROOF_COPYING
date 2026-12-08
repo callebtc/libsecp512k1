@@ -1,11 +1,11 @@
-* The file `ecdsa_secp384k1_sha384_bitcoin_test.h` is deterministically
-  generated for the custom `secp384k1` curve + SHA-384 + low-S DER format
+* The file `ecdsa_secp512k1_sha512_bitcoin_test.h` is deterministically
+  generated for the custom `secp512k1` curve + SHA-512 + low-S DER format
   using `tools/tests_edgecases_generate_ecdsa.py`, modeled after Project
   Wycheproof's `ecdsa_secp256k1_sha256_bitcoin_test.json` schema and attack
   classes.
 
-* The file `ecdh_secp384k1_test.h` is deterministically generated for
-  `secp384k1` using `tools/tests_edgecases_generate_ecdh.py`, modeled after
+* The file `ecdh_secp512k1_test.h` is deterministically generated for
+  `secp512k1` using `tools/tests_edgecases_generate_ecdh.py`, modeled after
   Project Wycheproof's `ecdh_secp256k1_test.json` schema and attack classes.
 
 -------------------------------------------------------------------------------

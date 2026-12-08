@@ -9,7 +9,7 @@
 
 /** This file demonstrates how to use the ElligatorSwift module to perform
  *  a key exchange according to BIP 324. Additionally, see the documentation
- *  in include/secp384k1_ellswift.h and doc/ellswift.md.
+ *  in include/secp512k1_ellswift.h and doc/ellswift.md.
  */
 
 #include <stdio.h>
@@ -17,13 +17,13 @@
 #include <assert.h>
 #include <string.h>
 
-#include <secp384k1.h>
-#include <secp384k1_ellswift.h>
+#include <secp512k1.h>
+#include <secp512k1_ellswift.h>
 
 #include "examples_util.h"
 
 int main(void) {
-    secp384k1_context* ctx;
+    secp512k1_context* ctx;
     unsigned char randomize[64];
     unsigned char auxrand1[64];
     unsigned char auxrand2[64];
@@ -35,16 +35,16 @@ int main(void) {
     unsigned char shared_secret2[64];
     int return_val;
 
-    /* Create a secp384k1 context */
-    ctx = secp384k1_context_create(SECP384K1_CONTEXT_NONE);
+    /* Create a secp512k1 context */
+    ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
     if (!fill_random(randomize, sizeof(randomize))) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
     /* Randomizing the context is recommended to protect against side-channel
-     * leakage. See `secp384k1_context_randomize` in secp384k1.h for more
+     * leakage. See `secp512k1_context_randomize` in secp512k1.h for more
      * information about it. This should never fail. */
-    return_val = secp384k1_context_randomize(ctx, randomize);
+    return_val = secp512k1_context_randomize(ctx, randomize);
     assert(return_val);
 
     /*** Generate secret keys ***/
@@ -52,10 +52,10 @@ int main(void) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
-    /* If the secret key is zero or out of range (greater than secp384k1's
+    /* If the secret key is zero or out of range (greater than secp512k1's
     * order), we fail. Note that the probability of this occurring is negligible
     * with a properly functioning random number generator. */
-    if (!secp384k1_ec_seckey_verify(ctx, seckey1) || !secp384k1_ec_seckey_verify(ctx, seckey2)) {
+    if (!secp512k1_ec_seckey_verify(ctx, seckey1) || !secp512k1_ec_seckey_verify(ctx, seckey2)) {
         printf("Generated secret key is invalid. This indicates an issue with the random number generator.\n");
         return EXIT_FAILURE;
     }
@@ -67,9 +67,9 @@ int main(void) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
     }
-    return_val = secp384k1_ellswift_create(ctx, ellswift_pubkey1, seckey1, auxrand1);
+    return_val = secp512k1_ellswift_create(ctx, ellswift_pubkey1, seckey1, auxrand1);
     assert(return_val);
-    return_val = secp384k1_ellswift_create(ctx, ellswift_pubkey2, seckey2, auxrand2);
+    return_val = secp512k1_ellswift_create(ctx, ellswift_pubkey2, seckey2, auxrand2);
     assert(return_val);
 
     /*** Create the shared secret on each side ***/
@@ -78,14 +78,14 @@ int main(void) {
      * with a verified seckey and valid pubkey. Note that both parties pass both
      * EllSwift pubkeys in the same order; the pubkey of the calling party is
      * determined by the "party" boolean (sixth parameter). */
-    return_val = secp384k1_ellswift_xdh(ctx, shared_secret1, ellswift_pubkey1, ellswift_pubkey2,
-        seckey1, 0, secp384k1_ellswift_xdh_hash_function_bip324, NULL);
+    return_val = secp512k1_ellswift_xdh(ctx, shared_secret1, ellswift_pubkey1, ellswift_pubkey2,
+        seckey1, 0, secp512k1_ellswift_xdh_hash_function_bip324, NULL);
     assert(return_val);
 
     /* Perform x-only ECDH with seckey2 and ellswift_pubkey1. Should never fail
      * with a verified seckey and valid pubkey. */
-    return_val = secp384k1_ellswift_xdh(ctx, shared_secret2, ellswift_pubkey1, ellswift_pubkey2,
-        seckey2, 1, secp384k1_ellswift_xdh_hash_function_bip324, NULL);
+    return_val = secp512k1_ellswift_xdh(ctx, shared_secret2, ellswift_pubkey1, ellswift_pubkey2,
+        seckey2, 1, secp512k1_ellswift_xdh_hash_function_bip324, NULL);
     assert(return_val);
 
     /* Both parties should end up with the same shared secret */
@@ -104,7 +104,7 @@ int main(void) {
     print_hex(shared_secret1, sizeof(shared_secret1));
 
     /* This will clear everything from the context and free the memory */
-    secp384k1_context_destroy(ctx);
+    secp512k1_context_destroy(ctx);
 
     /* It's best practice to try to clear secrets from memory after using them.
      * This is done because some bugs can allow an attacker to leak memory, for

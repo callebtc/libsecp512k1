@@ -5,9 +5,9 @@
       "name": "dev-mode",
       "displayName": "Development mode (intended only for developers of the library)",
       "cacheVariables": {
-        "SECP384K1_EXPERIMENTAL": "ON",
-        "SECP384K1_ENABLE_MODULE_RECOVERY": "ON",
-        "SECP384K1_BUILD_EXAMPLES": "ON"
+        "SECP512K1_EXPERIMENTAL": "ON",
+        "SECP512K1_ENABLE_MODULE_RECOVERY": "ON",
+        "SECP512K1_BUILD_EXAMPLES": "ON"
       },
       "warnings": {
         "dev": true,

@@ -4,17 +4,17 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_SCALAR_REPR_H
-#define SECP384K1_SCALAR_REPR_H
+#ifndef SECP512K1_SCALAR_REPR_H
+#define SECP512K1_SCALAR_REPR_H
 
 #include <stdint.h>
 
 /** A scalar modulo the group order of the secp512k1 curve. */
 typedef struct {
     uint64_t d[8];
-} secp384k1_scalar;
+} secp512k1_scalar;
 
-#define SECP384K1_SCALAR_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
+#define SECP512K1_SCALAR_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
     ((uint64_t)(d1)) << 32 | (uint64_t)(d0), \
     ((uint64_t)(d3)) << 32 | (uint64_t)(d2), \
     ((uint64_t)(d5)) << 32 | (uint64_t)(d4), \
@@ -25,4 +25,4 @@ typedef struct {
     ((uint64_t)(d15)) << 32 | (uint64_t)(d14) \
 }}
 
-#endif /* SECP384K1_SCALAR_REPR_H */
+#endif /* SECP512K1_SCALAR_REPR_H */

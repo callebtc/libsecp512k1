@@ -4,8 +4,8 @@
  * file COPYING or https://www.opensource.org/licenses/mit-license.php.*
  ***********************************************************************/
 
-#ifndef SECP384K1_ECMULT_GEN_H
-#define SECP384K1_ECMULT_GEN_H
+#ifndef SECP512K1_ECMULT_GEN_H
+#define SECP512K1_ECMULT_GEN_H
 
 #include "hash.h"
 #include "scalar.h"
@@ -26,7 +26,7 @@
  * COMB_SPACING * COMB_TEETH consecutive bits in the input.
  *
  * The size of the precomputed table is COMB_BLOCKS * (1 << (COMB_TEETH - 1))
- * secp384k1_ge_storages.
+ * secp512k1_ge_storages.
  *
  * The number of point additions equals COMB_BLOCKS * COMB_SPACING. Each point
  * addition involves a cmov from (1 << (COMB_TEETH - 1)) table entries and a
@@ -36,7 +36,7 @@
 
 #if defined(EXHAUSTIVE_TEST_ORDER)
 /* We need to control these values for exhaustive tests because
- * the table cannot have infinities in them (secp384k1_ge_storage
+ * the table cannot have infinities in them (secp512k1_ge_storage
  * doesn't support infinities) */
 #  undef COMB_BLOCKS
 #  undef COMB_TEETH
@@ -125,21 +125,21 @@ typedef struct {
      *
      * This expression lets us use scalar blinding and optimize the comb precomputation. See
      * ecmult_gen_impl.h for more details. */
-    secp384k1_scalar scalar_offset;
-    secp384k1_ge ge_offset;
+    secp512k1_scalar scalar_offset;
+    secp512k1_ge ge_offset;
 
     /* Factor used for projective blinding. This value is used to rescale the Z
      * coordinate of the first table lookup. */
-    secp384k1_fe proj_blind;
-} secp384k1_ecmult_gen_context;
+    secp512k1_fe proj_blind;
+} secp512k1_ecmult_gen_context;
 
-static void secp384k1_ecmult_gen_context_build(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx);
-static void secp384k1_ecmult_gen_context_clear(secp384k1_ecmult_gen_context *ecmult_gen_ctx);
+static void secp512k1_ecmult_gen_context_build(secp512k1_ecmult_gen_context *ecmult_gen_ctx, const secp512k1_hash_ctx *hash_ctx);
+static void secp512k1_ecmult_gen_context_clear(secp512k1_ecmult_gen_context *ecmult_gen_ctx);
 
 /** Multiply with the generator: R = a*G */
-static void secp384k1_ecmult_gen_gej(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_gej *r, const secp384k1_scalar *a);
-static void secp384k1_ecmult_gen_ge(const secp384k1_ecmult_gen_context *ecmult_gen_ctx, secp384k1_ge *r, const secp384k1_scalar *a);
+static void secp512k1_ecmult_gen_gej(const secp512k1_ecmult_gen_context *ecmult_gen_ctx, secp512k1_gej *r, const secp512k1_scalar *a);
+static void secp512k1_ecmult_gen_ge(const secp512k1_ecmult_gen_context *ecmult_gen_ctx, secp512k1_ge *r, const secp512k1_scalar *a);
 
-static void secp384k1_ecmult_gen_blind(secp384k1_ecmult_gen_context *ecmult_gen_ctx, const secp384k1_hash_ctx *hash_ctx, const unsigned char *seed64);
+static void secp512k1_ecmult_gen_blind(secp512k1_ecmult_gen_context *ecmult_gen_ctx, const secp512k1_hash_ctx *hash_ctx, const unsigned char *seed64);
 
-#endif /* SECP384K1_ECMULT_GEN_H */
+#endif /* SECP512K1_ECMULT_GEN_H */
