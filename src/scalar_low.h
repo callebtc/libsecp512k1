@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-/** A scalar modulo the group order of the secp384k1 curve. */
+/** A scalar modulo the group order of the secp512k1 curve. */
 typedef uint32_t secp384k1_scalar;
 
 /* A compile-time constant equal to 2^32 (modulo order). */
@@ -18,10 +18,10 @@ typedef uint32_t secp384k1_scalar;
 /* Compute a*2^32 + b (modulo order). */
 #define SCALAR_HORNER(a, b) (((uint64_t)(a) * SCALAR_2P32 + (b)) % EXHAUSTIVE_TEST_ORDER)
 
-/* Evaluates to the provided 384-bit constant reduced modulo order. */
-#define SECP384K1_SCALAR_CONST(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
-    SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER( \
-    SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER((d11), (d10)), (d9)), (d8)), (d7)), (d6)), \
-    (d5)), (d4)), (d3)), (d2)), (d1)), (d0))
+/* Evaluates to the provided 512-bit constant reduced modulo order. */
+#define SECP384K1_SCALAR_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
+    SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER( \
+    SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER(SCALAR_HORNER((d15), (d14)), \
+    (d13)), (d12)), (d11)), (d10)), (d9)), (d8)), (d7)), (d6)), (d5)), (d4)), (d3)), (d2)), (d1)), (d0))
 
 #endif /* SECP384K1_SCALAR_REPR_H */

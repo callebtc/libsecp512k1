@@ -9,27 +9,27 @@
 
 #include <stdint.h>
 
-/** This field implementation represents the value as 8 uint64_t limbs in base
- *  2^52 (7 * 52 + 20 = 384 bits). */
+/** This field implementation represents the value as 10 uint64_t limbs in base
+ *  2^52 (9 * 52 + 44 = 512 bits). */
 typedef struct {
-    /* A field element f represents the sum(i=0..7, f.n[i] << (i*52)) mod p,
-     * where p is the field modulus, 2^384 - 25454517.
+    /* A field element f represents the sum(i=0..9, f.n[i] << (i*52)) mod p,
+     * where p is the field modulus, 2^512 - 115401765.
      *
      * Magnitude m requires:
-     *     n[i] <= 2 * m * (2^52 - 1) for i=0..6
-     *     n[7] <= 2 * m * (2^20 - 1)
+     *     n[i] <= 2 * m * (2^52 - 1) for i=0..8
+     *     n[9] <= 2 * m * (2^44 - 1)
      *
      * Normalized requires:
-     *     n[i] <= (2^52 - 1) for i=0..6
-     *     sum(i=0..7, n[i] << (i*52)) < p
-     *     (together these imply n[7] <= 2^20 - 1)
+     *     n[i] <= (2^52 - 1) for i=0..8
+     *     sum(i=0..9, n[i] << (i*52)) < p
+     *     (together these imply n[9] <= 2^44 - 1)
      */
-    uint64_t n[8];
+    uint64_t n[10];
     SECP384K1_FE_VERIFY_FIELDS
 } secp384k1_fe;
 
-/* Unpacks a 384-bit constant (12 uint32_t words) into 8 52-bit limbs. */
-#define SECP384K1_FE_CONST_INNER(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
+/* Unpacks a 512-bit constant (16 uint32_t words) into 10 52-bit limbs. */
+#define SECP384K1_FE_CONST_INNER(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) { \
     (uint64_t)(d0) | (((uint64_t)(d1) & 0xFFFFFUL) << 32), \
     ((uint64_t)(d1) >> 20) | (((uint64_t)(d2)) << 12) | (((uint64_t)(d3) & 0xFFUL) << 44), \
     ((uint64_t)(d3) >> 8) | (((uint64_t)(d4) & 0xFFFFFFFUL) << 24), \
@@ -37,23 +37,29 @@ typedef struct {
     ((uint64_t)(d6) >> 16) | (((uint64_t)(d7)) << 16) | (((uint64_t)(d8) & 0xFUL) << 48), \
     ((uint64_t)(d8) >> 4) | (((uint64_t)(d9) & 0xFFFFFFUL) << 28), \
     ((uint64_t)(d9) >> 24) | (((uint64_t)(d10)) << 8) | (((uint64_t)(d11) & 0xFFFUL) << 40), \
-    ((uint64_t)(d11) >> 12) \
+    ((uint64_t)(d11) >> 12) | (((uint64_t)(d12)) << 20), \
+    (uint64_t)(d13) | (((uint64_t)(d14) & 0xFFFFFUL) << 32), \
+    ((uint64_t)(d14) >> 20) | (((uint64_t)(d15)) << 12) \
 }
 
 typedef struct {
-    uint64_t n[6];
+    uint64_t n[8];
 } secp384k1_fe_storage;
 
-#define SECP384K1_FE_STORAGE_CONST(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
+#define SECP384K1_FE_STORAGE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) {{ \
     (uint64_t)(d0) | (((uint64_t)(d1)) << 32), \
     (uint64_t)(d2) | (((uint64_t)(d3)) << 32), \
     (uint64_t)(d4) | (((uint64_t)(d5)) << 32), \
     (uint64_t)(d6) | (((uint64_t)(d7)) << 32), \
     (uint64_t)(d8) | (((uint64_t)(d9)) << 32), \
-    (uint64_t)(d10) | (((uint64_t)(d11)) << 32) \
+    (uint64_t)(d10) | (((uint64_t)(d11)) << 32), \
+    (uint64_t)(d12) | (((uint64_t)(d13)) << 32), \
+    (uint64_t)(d14) | (((uint64_t)(d15)) << 32) \
 }}
 
 #define SECP384K1_FE_STORAGE_CONST_GET(d) \
+    (uint32_t)((d).n[7] >> 32), (uint32_t)(d).n[7], \
+    (uint32_t)((d).n[6] >> 32), (uint32_t)(d).n[6], \
     (uint32_t)((d).n[5] >> 32), (uint32_t)(d).n[5], \
     (uint32_t)((d).n[4] >> 32), (uint32_t)(d).n[4], \
     (uint32_t)((d).n[3] >> 32), (uint32_t)(d).n[3], \

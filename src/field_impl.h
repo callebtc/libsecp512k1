@@ -11,9 +11,9 @@
 #include "util.h"
 
 #if defined(SECP384K1_WIDEMUL_INT128)
-#include "field_8x52_impl.h"
+#include "field_10x52_impl.h"
 #elif defined(SECP384K1_WIDEMUL_INT64)
-#include "field_15x26_impl.h"
+#include "field_20x26_impl.h"
 #else
 #error "Please select wide multiplication implementation"
 #endif
@@ -38,16 +38,16 @@ static int secp384k1_fe_sqrt(secp384k1_fe * SECP384K1_RESTRICT r, const secp384k
     /** Given that p is congruent to 3 mod 4, we can compute the square root of
      *  a mod p as the (p+1)/4'th power of a.
      *
-     *  For p = 2^384 - 25454517, (p + 1)/4 = 2^382 - 6363629 =
-     *  0x3fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff9ee613,
-     *  which consists of a 359-bit block of 1s followed by the 23-bit tail
-     *  0x1ee613 = 0b00_1111_0_111_00_11_0000_1_00_11.
+     *  For p = 2^512 - 115401765, (p + 1)/4 = 2^510 - 28850441 =
+     *  0x3fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe47c6f7,
+     *  which consists of a 485-bit block of 1s followed by the 25-bit tail
+     *  0x47c6f7 = 0b00_1_000_11111_000_11_0_1111_0_111.
      *
-     *  All blocks of 1s have lengths in { 1, 2, 3, 4, 359 }. We use an addition
+     *  All blocks of 1s have lengths in { 1, 2, 3, 4, 5, 485 }. We use an addition
      *  chain to calculate 2^n - 1 for each block:
-     *  [1], [2], [3], [4], 7, 11, 22, 44, 88, 176, 352, [359].
+     *  [1], [2], [3], [4], [5], 10, 20, 30, 60, 120, 240, 480, [485].
      */
-    secp384k1_fe x2, x3, x4, x7, x11, x22, x44, x88, x176, x352, x359, t1;
+    secp384k1_fe x2, x3, x4, x5, x10, x20, x30, x60, x120, x240, x480, x485, t1;
     int j, ret;
 
     VERIFY_CHECK(r != a);
@@ -63,76 +63,79 @@ static int secp384k1_fe_sqrt(secp384k1_fe * SECP384K1_RESTRICT r, const secp384k
     secp384k1_fe_sqr(&x4, &x3);
     secp384k1_fe_mul(&x4, &x4, a);
 
-    x7 = x4;
+    secp384k1_fe_sqr(&x5, &x4);
+    secp384k1_fe_mul(&x5, &x5, a);
+
+    x10 = x5;
+    for (j = 0; j < 5; j++) {
+        secp384k1_fe_sqr(&x10, &x10);
+    }
+    secp384k1_fe_mul(&x10, &x10, &x5);
+
+    x20 = x10;
+    for (j = 0; j < 10; j++) {
+        secp384k1_fe_sqr(&x20, &x20);
+    }
+    secp384k1_fe_mul(&x20, &x20, &x10);
+
+    x30 = x20;
+    for (j = 0; j < 10; j++) {
+        secp384k1_fe_sqr(&x30, &x30);
+    }
+    secp384k1_fe_mul(&x30, &x30, &x10);
+
+    x60 = x30;
+    for (j = 0; j < 30; j++) {
+        secp384k1_fe_sqr(&x60, &x60);
+    }
+    secp384k1_fe_mul(&x60, &x60, &x30);
+
+    x120 = x60;
+    for (j = 0; j < 60; j++) {
+        secp384k1_fe_sqr(&x120, &x120);
+    }
+    secp384k1_fe_mul(&x120, &x120, &x60);
+
+    x240 = x120;
+    for (j = 0; j < 120; j++) {
+        secp384k1_fe_sqr(&x240, &x240);
+    }
+    secp384k1_fe_mul(&x240, &x240, &x120);
+
+    x480 = x240;
+    for (j = 0; j < 240; j++) {
+        secp384k1_fe_sqr(&x480, &x480);
+    }
+    secp384k1_fe_mul(&x480, &x480, &x240);
+
+    x485 = x480;
+    for (j = 0; j < 5; j++) {
+        secp384k1_fe_sqr(&x485, &x485);
+    }
+    secp384k1_fe_mul(&x485, &x485, &x5);
+
+    /* Assemble the remaining 25 bits: 00_1_000_11111_000_11_0_1111_0_111 */
+    t1 = x485;
     for (j = 0; j < 3; j++) {
-        secp384k1_fe_sqr(&x7, &x7);
-    }
-    secp384k1_fe_mul(&x7, &x7, &x3);
-
-    x11 = x7;
-    for (j = 0; j < 4; j++) {
-        secp384k1_fe_sqr(&x11, &x11);
-    }
-    secp384k1_fe_mul(&x11, &x11, &x4);
-
-    x22 = x11;
-    for (j = 0; j < 11; j++) {
-        secp384k1_fe_sqr(&x22, &x22);
-    }
-    secp384k1_fe_mul(&x22, &x22, &x11);
-
-    x44 = x22;
-    for (j = 0; j < 22; j++) {
-        secp384k1_fe_sqr(&x44, &x44);
-    }
-    secp384k1_fe_mul(&x44, &x44, &x22);
-
-    x88 = x44;
-    for (j = 0; j < 44; j++) {
-        secp384k1_fe_sqr(&x88, &x88);
-    }
-    secp384k1_fe_mul(&x88, &x88, &x44);
-
-    x176 = x88;
-    for (j = 0; j < 88; j++) {
-        secp384k1_fe_sqr(&x176, &x176);
-    }
-    secp384k1_fe_mul(&x176, &x176, &x88);
-
-    x352 = x176;
-    for (j = 0; j < 176; j++) {
-        secp384k1_fe_sqr(&x352, &x352);
-    }
-    secp384k1_fe_mul(&x352, &x352, &x176);
-
-    x359 = x352;
-    for (j = 0; j < 7; j++) {
-        secp384k1_fe_sqr(&x359, &x359);
-    }
-    secp384k1_fe_mul(&x359, &x359, &x7);
-
-    /* Assemble the remaining 23 bits: 00_1111_0_111_00_11_0000_1_00_11 */
-    t1 = x359;
-    for (j = 0; j < 6; j++) {
         secp384k1_fe_sqr(&t1, &t1);
     }
-    secp384k1_fe_mul(&t1, &t1, &x4);
-    for (j = 0; j < 4; j++) {
+    secp384k1_fe_mul(&t1, &t1, a);
+    for (j = 0; j < 8; j++) {
         secp384k1_fe_sqr(&t1, &t1);
     }
-    secp384k1_fe_mul(&t1, &t1, &x3);
-    for (j = 0; j < 4; j++) {
+    secp384k1_fe_mul(&t1, &t1, &x5);
+    for (j = 0; j < 5; j++) {
         secp384k1_fe_sqr(&t1, &t1);
     }
     secp384k1_fe_mul(&t1, &t1, &x2);
     for (j = 0; j < 5; j++) {
         secp384k1_fe_sqr(&t1, &t1);
     }
-    secp384k1_fe_mul(&t1, &t1, a);
+    secp384k1_fe_mul(&t1, &t1, &x4);
     for (j = 0; j < 4; j++) {
         secp384k1_fe_sqr(&t1, &t1);
     }
-    secp384k1_fe_mul(r, &t1, &x2);
+    secp384k1_fe_mul(r, &t1, &x3);
 
     /* Check that a square root was actually calculated */
     secp384k1_fe_sqr(&t1, r);
@@ -265,18 +268,18 @@ SECP384K1_INLINE static int secp384k1_fe_cmp_var(const secp384k1_fe *a, const se
     return secp384k1_fe_impl_cmp_var(a, b);
 }
 
-static void secp384k1_fe_impl_set_b48_mod(secp384k1_fe *r, const unsigned char *a);
-SECP384K1_INLINE static void secp384k1_fe_set_b48_mod(secp384k1_fe *r, const unsigned char *a) {
-    secp384k1_fe_impl_set_b48_mod(r, a);
+static void secp384k1_fe_impl_set_b64_mod(secp384k1_fe *r, const unsigned char *a);
+SECP384K1_INLINE static void secp384k1_fe_set_b64_mod(secp384k1_fe *r, const unsigned char *a) {
+    secp384k1_fe_impl_set_b64_mod(r, a);
     r->magnitude = 1;
     r->normalized = 0;
 
     SECP384K1_FE_VERIFY(r);
 }
 
-static int secp384k1_fe_impl_set_b48_limit(secp384k1_fe *r, const unsigned char *a);
-SECP384K1_INLINE static int secp384k1_fe_set_b48_limit(secp384k1_fe *r, const unsigned char *a) {
-    if (secp384k1_fe_impl_set_b48_limit(r, a)) {
+static int secp384k1_fe_impl_set_b64_limit(secp384k1_fe *r, const unsigned char *a);
+SECP384K1_INLINE static int secp384k1_fe_set_b64_limit(secp384k1_fe *r, const unsigned char *a) {
+    if (secp384k1_fe_impl_set_b64_limit(r, a)) {
         r->magnitude = 1;
         r->normalized = 1;
         SECP384K1_FE_VERIFY(r);
@@ -288,12 +291,12 @@ SECP384K1_INLINE static int secp384k1_fe_set_b48_limit(secp384k1_fe *r, const un
     }
 }
 
-static void secp384k1_fe_impl_get_b48(unsigned char *r, const secp384k1_fe *a);
-SECP384K1_INLINE static void secp384k1_fe_get_b48(unsigned char *r, const secp384k1_fe *a) {
+static void secp384k1_fe_impl_get_b64(unsigned char *r, const secp384k1_fe *a);
+SECP384K1_INLINE static void secp384k1_fe_get_b64(unsigned char *r, const secp384k1_fe *a) {
     SECP384K1_FE_VERIFY(a);
     VERIFY_CHECK(a->normalized);
 
-    secp384k1_fe_impl_get_b48(r, a);
+    secp384k1_fe_impl_get_b64(r, a);
 }
 
 static void secp384k1_fe_impl_negate_unchecked(secp384k1_fe *r, const secp384k1_fe *a, int m);

@@ -28,7 +28,7 @@ SECP384K1_INLINE static void secp384k1_scalar_set_int(secp384k1_scalar *r, unsig
 SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_limb32(const secp384k1_scalar *a, unsigned int offset, unsigned int count) {
     SECP384K1_SCALAR_VERIFY(a);
     VERIFY_CHECK(count > 0 && count <= 32);
-    VERIFY_CHECK(offset <= 384 - count);
+    VERIFY_CHECK(offset <= 512 - count);
     VERIFY_CHECK((offset + count - 1) >> 5 == offset >> 5);
 
     if (offset < 32) {
@@ -41,7 +41,7 @@ SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_limb32(const secp384k
 SECP384K1_INLINE static uint32_t secp384k1_scalar_get_bits_var(const secp384k1_scalar *a, unsigned int offset, unsigned int count) {
     SECP384K1_SCALAR_VERIFY(a);
     VERIFY_CHECK(count > 0 && count <= 32);
-    VERIFY_CHECK(offset <= 384 - count);
+    VERIFY_CHECK(offset <= 512 - count);
 
     if (offset < 32) {
         return (*a >> offset) & (0xFFFFFFFF >> (32 - count));
@@ -74,12 +74,12 @@ static void secp384k1_scalar_cadd_bit(secp384k1_scalar *r, unsigned int bit, int
     VERIFY_CHECK(((uint32_t)1 << bit) - 1 <= UINT32_MAX - EXHAUSTIVE_TEST_ORDER);
 }
 
-static void secp384k1_scalar_set_b48(secp384k1_scalar *r, const unsigned char *b48, int *overflow) {
+static void secp384k1_scalar_set_b64(secp384k1_scalar *r, const unsigned char *b64, int *overflow) {
     int i;
     int over = 0;
     *r = 0;
-    for (i = 0; i < 48; i++) {
-        *r = (*r * 0x100) + b48[i];
+    for (i = 0; i < 64; i++) {
+        *r = (*r * 0x100) + b64[i];
         if (*r >= EXHAUSTIVE_TEST_ORDER) {
             over = 1;
             *r %= EXHAUSTIVE_TEST_ORDER;
@@ -90,11 +90,11 @@ static void secp384k1_scalar_set_b48(secp384k1_scalar *r, const unsigned char *b
     SECP384K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_get_b48(unsigned char *bin, const secp384k1_scalar *a) {
+static void secp384k1_scalar_get_b64(unsigned char *bin, const secp384k1_scalar *a) {
     SECP384K1_SCALAR_VERIFY(a);
 
-    memset(bin, 0, 48);
-    bin[44] = *a >> 24; bin[45] = *a >> 16; bin[46] = *a >> 8; bin[47] = *a;
+    memset(bin, 0, 64);
+    bin[60] = *a >> 24; bin[61] = *a >> 16; bin[62] = *a >> 8; bin[63] = *a;
 }
 
 SECP384K1_INLINE static int secp384k1_scalar_is_zero(const secp384k1_scalar *a) {
@@ -146,7 +146,7 @@ static void secp384k1_scalar_mul(secp384k1_scalar *r, const secp384k1_scalar *a,
     SECP384K1_SCALAR_VERIFY(r);
 }
 
-static void secp384k1_scalar_split_192(secp384k1_scalar *r1, secp384k1_scalar *r2, const secp384k1_scalar *a) {
+static void secp384k1_scalar_split_256(secp384k1_scalar *r1, secp384k1_scalar *r2, const secp384k1_scalar *a) {
     SECP384K1_SCALAR_VERIFY(a);
 
     *r1 = *a;

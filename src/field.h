@@ -10,10 +10,10 @@
 #include "util.h"
 
 /* This file defines the generic interface for working with secp384k1_fe
- * objects, which represent field elements (integers modulo 2^384 - 25454517).
+ * objects, which represent field elements (integers modulo 2^512 - 115401765).
  *
  * The actual definition of the secp384k1_fe type depends on the chosen field
- * implementation; see the field_8x52.h and field_15x26.h files for details.
+ * implementation; see the field_10x52.h and field_20x26.h files for details.
  *
  * All secp384k1_fe objects have implicit properties that determine what
  * operations are permitted on it. These are purely a function of what
@@ -38,40 +38,41 @@
 #endif
 
 #if defined(SECP384K1_WIDEMUL_INT128)
-#include "field_8x52.h"
+#include "field_10x52.h"
 #elif defined(SECP384K1_WIDEMUL_INT64)
-#include "field_15x26.h"
+#include "field_20x26.h"
 #else
 #error "Please select wide multiplication implementation"
 #endif
 
 #ifdef VERIFY
 /* Magnitude and normalized value for constants. */
-#define SECP384K1_FE_VERIFY_CONST(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
+#define SECP384K1_FE_VERIFY_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
     /* Magnitude is 0 for constant 0; 1 otherwise. */ \
-    , (((d11) | (d10) | (d9) | (d8) | (d7) | (d6) | (d5) | (d4) | (d3) | (d2) | (d1) | (d0)) != 0) \
-    /* Normalized is 1 unless sum(d_i<<(32*i) for i=0..11) >= field modulus p = 2^384 - 0x18467b5. */ \
-    , (!((((d11) & (d10) & (d9) & (d8) & (d7) & (d6) & (d5) & (d4) & (d3) & (d2) & (d1)) == 0xfffffffful) && ((uint32_t)(d0) >= 0xfe7b984bul)))
+    , (((d15) | (d14) | (d13) | (d12) | (d11) | (d10) | (d9) | (d8) | (d7) | (d6) | (d5) | (d4) | (d3) | (d2) | (d1) | (d0)) != 0) \
+    /* Normalized is 1 unless sum(d_i<<(32*i) for i=0..15) >= field modulus p = 2^512 - 0x6e0e425. */ \
+    , (!((((d15) & (d14) & (d13) & (d12) & (d11) & (d10) & (d9) & (d8) & (d7) & (d6) & (d5) & (d4) & (d3) & (d2) & (d1)) == 0xfffffffful) && ((uint32_t)(d0) >= 0xf91f1bdbul)))
 #else
-#define SECP384K1_FE_VERIFY_CONST(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0)
+#define SECP384K1_FE_VERIFY_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0)
 #endif
 
-/** This expands to an initializer for a secp384k1_fe valued sum(2^(i*32) * d_i, i=0..11) mod p.
+/** This expands to an initializer for a secp384k1_fe valued sum(2^(i*32) * d_i, i=0..15) mod p.
  *
  * It has magnitude 1, unless d_i are all 0, in which case the magnitude is 0.
- * It is normalized, unless sum(2^(i*32) * d_i, i=0..11) >= p.
+ * It is normalized, unless sum(2^(i*32) * d_i, i=0..15) >= p.
  *
  * SECP384K1_FE_CONST_INNER is provided by the implementation.
  */
-#define SECP384K1_FE_CONST(d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
-    {SECP384K1_FE_CONST_INNER((d11), (d10), (d9), (d8), (d7), (d6), (d5), (d4), (d3), (d2), (d1), (d0)) \
-     SECP384K1_FE_VERIFY_CONST((d11), (d10), (d9), (d8), (d7), (d6), (d5), (d4), (d3), (d2), (d1), (d0)) }
+#define SECP384K1_FE_CONST(d15, d14, d13, d12, d11, d10, d9, d8, d7, d6, d5, d4, d3, d2, d1, d0) \
+    {SECP384K1_FE_CONST_INNER((d15), (d14), (d13), (d12), (d11), (d10), (d9), (d8), (d7), (d6), (d5), (d4), (d3), (d2), (d1), (d0)) \
+     SECP384K1_FE_VERIFY_CONST((d15), (d14), (d13), (d12), (d11), (d10), (d9), (d8), (d7), (d6), (d5), (d4), (d3), (d2), (d1), (d0)) }
 
-static const secp384k1_fe secp384k1_fe_one = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+static const secp384k1_fe secp384k1_fe_one = SECP384K1_FE_CONST(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
 static const secp384k1_fe secp384k1_const_beta = SECP384K1_FE_CONST(
-    0xfd555c6aul, 0x4f68ff0cul, 0x6d755a83ul, 0x54984168ul,
-    0xedfc9a3eul, 0x962a52f1ul, 0x71bf6ebeul, 0x1418be85ul,
-    0xc51d1e52ul, 0xa9ff5c4ful, 0xdf2e6459ul, 0x20891f0dul
+    0xbdc02cf7ul, 0xb389ed8dul, 0xfb274d03ul, 0xf0bd3977ul,
+    0x8ff4b11aul, 0xb89ba4d2ul, 0xea6ece04ul, 0x733fee92ul,
+    0x96360825ul, 0x2706acecul, 0x1cd1d6eeul, 0xc030dc88ul,
+    0x1f070c01ul, 0x9485a07aul, 0xfdf6e195ul, 0xc499206dul
 );
 
 #ifndef VERIFY
@@ -87,9 +88,9 @@ static const secp384k1_fe secp384k1_const_beta = SECP384K1_FE_CONST(
 #  define secp384k1_fe_is_zero secp384k1_fe_impl_is_zero
 #  define secp384k1_fe_is_odd secp384k1_fe_impl_is_odd
 #  define secp384k1_fe_cmp_var secp384k1_fe_impl_cmp_var
-#  define secp384k1_fe_set_b48_mod secp384k1_fe_impl_set_b48_mod
-#  define secp384k1_fe_set_b48_limit secp384k1_fe_impl_set_b48_limit
-#  define secp384k1_fe_get_b48 secp384k1_fe_impl_get_b48
+#  define secp384k1_fe_set_b64_mod secp384k1_fe_impl_set_b64_mod
+#  define secp384k1_fe_set_b64_limit secp384k1_fe_impl_set_b64_limit
+#  define secp384k1_fe_get_b64 secp384k1_fe_impl_get_b64
 #  define secp384k1_fe_negate_unchecked secp384k1_fe_impl_negate_unchecked
 #  define secp384k1_fe_mul_int_unchecked secp384k1_fe_impl_mul_int_unchecked
 #  define secp384k1_fe_add secp384k1_fe_impl_add
@@ -120,27 +121,27 @@ static int secp384k1_fe_is_odd(const secp384k1_fe *a);
 static int secp384k1_fe_equal(const secp384k1_fe *a, const secp384k1_fe *b);
 static int secp384k1_fe_cmp_var(const secp384k1_fe *a, const secp384k1_fe *b);
 
-/** Set a field element equal to the element represented by a provided 48-byte big endian value
+/** Set a field element equal to the element represented by a provided 64-byte big endian value
  * interpreted modulo p.
  *
- * On input, r does not need to be initialized. a must be a pointer to an initialized 48-byte array.
+ * On input, r does not need to be initialized. a must be a pointer to an initialized 64-byte array.
  * On output, r = a (mod p). It will have magnitude 1, and not be normalized.
  */
-static void secp384k1_fe_set_b48_mod(secp384k1_fe *r, const unsigned char *a);
+static void secp384k1_fe_set_b64_mod(secp384k1_fe *r, const unsigned char *a);
 
-/** Set a field element equal to a provided 48-byte big endian value, checking for overflow.
+/** Set a field element equal to a provided 64-byte big endian value, checking for overflow.
  *
- * On input, r does not need to be initialized. a must be a pointer to an initialized 48-byte array.
+ * On input, r does not need to be initialized. a must be a pointer to an initialized 64-byte array.
  * On output, r = a if (a < p), it will be normalized with magnitude 1, and 1 is returned.
  * If a >= p, 0 is returned, and r will be made invalid (and must not be used without overwriting).
  */
-static int secp384k1_fe_set_b48_limit(secp384k1_fe *r, const unsigned char *a);
+static int secp384k1_fe_set_b64_limit(secp384k1_fe *r, const unsigned char *a);
 
-/** Convert a field element to 48-byte big endian byte array.
- * On input, a must be a valid normalized field element, and r a pointer to a 48-byte array.
+/** Convert a field element to 64-byte big endian byte array.
+ * On input, a must be a valid normalized field element, and r a pointer to a 64-byte array.
  * On output, r = a (mod p).
  */
-static void secp384k1_fe_get_b48(unsigned char *r, const secp384k1_fe *a);
+static void secp384k1_fe_get_b64(unsigned char *r, const secp384k1_fe *a);
 
 #define secp384k1_fe_negate(r, a, m) ASSERT_INT_CONST_AND_DO(m, secp384k1_fe_negate_unchecked(r, a, m))
 static void secp384k1_fe_negate_unchecked(secp384k1_fe *r, const secp384k1_fe *a, int m);

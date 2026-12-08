@@ -12,9 +12,9 @@
 #if defined(EXHAUSTIVE_TEST_ORDER)
 #include "scalar_low.h"
 #elif defined(SECP384K1_WIDEMUL_INT128)
-#include "scalar_6x64.h"
+#include "scalar_8x64.h"
 #elif defined(SECP384K1_WIDEMUL_INT64)
-#include "scalar_12x32.h"
+#include "scalar_16x32.h"
 #else
 #error "Please select wide multiplication implementation"
 #endif
@@ -25,25 +25,25 @@ static void secp384k1_scalar_clear(secp384k1_scalar *r);
 /** Access bits (1 <= count <= 32) from a scalar. All requested bits must belong to the same 32-bit limb. */
 static uint32_t secp384k1_scalar_get_bits_limb32(const secp384k1_scalar *a, unsigned int offset, unsigned int count);
 
-/** Access bits (1 <= count <= 32) from a scalar. offset + count must be <= 384. Not constant time in offset and count. */
+/** Access bits (1 <= count <= 32) from a scalar. offset + count must be <= 512. Not constant time in offset and count. */
 static uint32_t secp384k1_scalar_get_bits_var(const secp384k1_scalar *a, unsigned int offset, unsigned int count);
 
-/** Set a scalar from a big endian 48-byte array. The scalar will be reduced modulo group order `n`.
- * In:      bin:        pointer to a 48-byte array.
+/** Set a scalar from a big endian 64-byte array. The scalar will be reduced modulo group order `n`.
+ * In:      bin:        pointer to a 64-byte array.
  * Out:     r:          scalar to be set.
  *          overflow:   non-zero if the scalar was bigger or equal to `n` before reduction, zero otherwise (can be NULL).
  */
-static void secp384k1_scalar_set_b48(secp384k1_scalar *r, const unsigned char *bin, int *overflow);
+static void secp384k1_scalar_set_b64(secp384k1_scalar *r, const unsigned char *bin, int *overflow);
 
-/** Set a scalar from a big endian 48-byte array and return 1 if it is a valid
+/** Set a scalar from a big endian 64-byte array and return 1 if it is a valid
  *  seckey and 0 otherwise. */
-static int secp384k1_scalar_set_b48_seckey(secp384k1_scalar *r, const unsigned char *bin);
+static int secp384k1_scalar_set_b64_seckey(secp384k1_scalar *r, const unsigned char *bin);
 
 /** Set a scalar to an unsigned integer. */
 static void secp384k1_scalar_set_int(secp384k1_scalar *r, unsigned int v);
 
-/** Convert a scalar to a 48-byte big endian array. */
-static void secp384k1_scalar_get_b48(unsigned char *bin, const secp384k1_scalar *a);
+/** Convert a scalar to a 64-byte big endian array. */
+static void secp384k1_scalar_get_b64(unsigned char *bin, const secp384k1_scalar *a);
 
 /** Add two scalars together (modulo the group order). Returns whether it overflowed. */
 static int secp384k1_scalar_add(secp384k1_scalar *r, const secp384k1_scalar *a, const secp384k1_scalar *b);
@@ -85,14 +85,14 @@ static int secp384k1_scalar_cond_negate(secp384k1_scalar *a, int flag);
 /** Compare two scalars. */
 static int secp384k1_scalar_eq(const secp384k1_scalar *a, const secp384k1_scalar *b);
 
-/** Find r1 and r2 such that r1 + r2*2^192 = k. */
-static void secp384k1_scalar_split_192(secp384k1_scalar *r1, secp384k1_scalar *r2, const secp384k1_scalar *k);
+/** Find r1 and r2 such that r1 + r2*2^256 = k. */
+static void secp384k1_scalar_split_256(secp384k1_scalar *r1, secp384k1_scalar *r2, const secp384k1_scalar *k);
 /** Find r1 and r2 such that r1 + r2*lambda = k, where r1 and r2 or their
- *  negations are maximum 192 bits long (see secp384k1_ge_mul_lambda). It is
+ *  negations are maximum 256 bits long (see secp384k1_ge_mul_lambda). It is
  *  required that r1, r2, and k all point to different objects. */
 static void secp384k1_scalar_split_lambda(secp384k1_scalar * SECP384K1_RESTRICT r1, secp384k1_scalar * SECP384K1_RESTRICT r2, const secp384k1_scalar * SECP384K1_RESTRICT k);
 
-/** Multiply a and b (without taking the modulus!), divide by 2**shift, and round to the nearest integer. Shift must be at least 384. */
+/** Multiply a and b (without taking the modulus!), divide by 2**shift, and round to the nearest integer. Shift must be at least 512. */
 static void secp384k1_scalar_mul_shift_var(secp384k1_scalar *r, const secp384k1_scalar *a, const secp384k1_scalar *b, unsigned int shift);
 
 /** If flag is 1, set *r equal to *a; if flag is 0, leave it. Constant-time. Both *r and *a must be initialized. Flag must be 0 or 1. */
