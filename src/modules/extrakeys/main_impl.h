@@ -26,16 +26,16 @@ static SECP384K1_INLINE void secp384k1_xonly_pubkey_save(secp384k1_xonly_pubkey 
     secp384k1_pubkey_save((secp384k1_pubkey *) pubkey, ge);
 }
 
-int secp384k1_xonly_pubkey_parse(const secp384k1_context* ctx, secp384k1_xonly_pubkey *pubkey, const unsigned char *input48) {
+int secp384k1_xonly_pubkey_parse(const secp384k1_context* ctx, secp384k1_xonly_pubkey *pubkey, const unsigned char *input64) {
     secp384k1_ge pk;
     secp384k1_fe x;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(pubkey != NULL);
     memset(pubkey, 0, sizeof(*pubkey));
-    ARG_CHECK(input48 != NULL);
+    ARG_CHECK(input64 != NULL);
 
-    if (!secp384k1_fe_set_b48_limit(&x, input48)) {
+    if (!secp384k1_fe_set_b64_limit(&x, input64)) {
         return 0;
     }
     if (!secp384k1_ge_set_xo_var(&pk, &x, 0)) {
@@ -48,23 +48,23 @@ int secp384k1_xonly_pubkey_parse(const secp384k1_context* ctx, secp384k1_xonly_p
     return 1;
 }
 
-int secp384k1_xonly_pubkey_serialize(const secp384k1_context* ctx, unsigned char *output48, const secp384k1_xonly_pubkey *pubkey) {
+int secp384k1_xonly_pubkey_serialize(const secp384k1_context* ctx, unsigned char *output64, const secp384k1_xonly_pubkey *pubkey) {
     secp384k1_ge pk;
 
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(output48 != NULL);
-    memset(output48, 0, 48);
+    ARG_CHECK(output64 != NULL);
+    memset(output64, 0, 64);
     ARG_CHECK(pubkey != NULL);
 
     if (!secp384k1_xonly_pubkey_load(ctx, &pk, pubkey)) {
         return 0;
     }
-    secp384k1_fe_get_b48(output48, &pk.x);
+    secp384k1_fe_get_b64(output64, &pk.x);
     return 1;
 }
 
 int secp384k1_xonly_pubkey_cmp(const secp384k1_context* ctx, const secp384k1_xonly_pubkey* pk0, const secp384k1_xonly_pubkey* pk1) {
-    unsigned char out[2][48];
+    unsigned char out[2][64];
     const secp384k1_xonly_pubkey* pk[2];
     int i;
 
@@ -111,54 +111,54 @@ int secp384k1_xonly_pubkey_from_pubkey(const secp384k1_context* ctx, secp384k1_x
     return 1;
 }
 
-int secp384k1_xonly_pubkey_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak48) {
+int secp384k1_xonly_pubkey_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
     secp384k1_ge pk;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(output_pubkey != NULL);
     memset(output_pubkey, 0, sizeof(*output_pubkey));
     ARG_CHECK(internal_pubkey != NULL);
-    ARG_CHECK(tweak48 != NULL);
+    ARG_CHECK(tweak64 != NULL);
 
     if (!secp384k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
-        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak48)) {
+        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
         return 0;
     }
     secp384k1_pubkey_save(output_pubkey, &pk);
     return 1;
 }
 
-int secp384k1_xonly_pubkey_tweak_add_check(const secp384k1_context* ctx, const unsigned char *tweaked_pubkey48, int tweaked_pk_parity, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak48) {
+int secp384k1_xonly_pubkey_tweak_add_check(const secp384k1_context* ctx, const unsigned char *tweaked_pubkey64, int tweaked_pk_parity, const secp384k1_xonly_pubkey *internal_pubkey, const unsigned char *tweak64) {
     secp384k1_ge pk;
-    unsigned char pk_expected48[48];
+    unsigned char pk_expected64[64];
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(internal_pubkey != NULL);
-    ARG_CHECK(tweaked_pubkey48 != NULL);
-    ARG_CHECK(tweak48 != NULL);
+    ARG_CHECK(tweaked_pubkey64 != NULL);
+    ARG_CHECK(tweak64 != NULL);
 
     if (!secp384k1_xonly_pubkey_load(ctx, &pk, internal_pubkey)
-        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak48)) {
+        || !secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64)) {
         return 0;
     }
     secp384k1_fe_normalize_var(&pk.x);
     secp384k1_fe_normalize_var(&pk.y);
-    secp384k1_fe_get_b48(pk_expected48, &pk.x);
+    secp384k1_fe_get_b64(pk_expected64, &pk.x);
 
-    return memcmp(&pk_expected48, tweaked_pubkey48, 48) == 0
+    return memcmp(&pk_expected64, tweaked_pubkey64, 64) == 0
             && secp384k1_fe_is_odd(&pk.y) == tweaked_pk_parity;
 }
 
 static void secp384k1_keypair_save(secp384k1_keypair *keypair, const secp384k1_scalar *sk, secp384k1_ge *pk) {
-    secp384k1_scalar_get_b48(&keypair->data[0], sk);
-    secp384k1_pubkey_save((secp384k1_pubkey *)&keypair->data[48], pk);
+    secp384k1_scalar_get_b64(&keypair->data[0], sk);
+    secp384k1_pubkey_save((secp384k1_pubkey *)&keypair->data[64], pk);
 }
 
 
 static int secp384k1_keypair_seckey_load(const secp384k1_context* ctx, secp384k1_scalar *sk, const secp384k1_keypair *keypair) {
     int ret;
 
-    ret = secp384k1_scalar_set_b48_seckey(sk, &keypair->data[0]);
+    ret = secp384k1_scalar_set_b64_seckey(sk, &keypair->data[0]);
     /* We can declassify ret here because sk is only zero if a keypair function
      * failed (which zeroes the keypair) and its return value is ignored. */
     secp384k1_declassify(ctx, &ret, sizeof(ret));
@@ -171,7 +171,7 @@ static int secp384k1_keypair_seckey_load(const secp384k1_context* ctx, secp384k1
  * pk with dummy values. */
 static int secp384k1_keypair_load(const secp384k1_context* ctx, secp384k1_scalar *sk, secp384k1_ge *pk, const secp384k1_keypair *keypair) {
     int ret;
-    const secp384k1_pubkey *pubkey = (const secp384k1_pubkey *)&keypair->data[48];
+    const secp384k1_pubkey *pubkey = (const secp384k1_pubkey *)&keypair->data[64];
 
     /* Need to declassify the pubkey because pubkey_load ARG_CHECKs if it's
      * invalid. */
@@ -189,7 +189,7 @@ static int secp384k1_keypair_load(const secp384k1_context* ctx, secp384k1_scalar
     return ret;
 }
 
-int secp384k1_keypair_create(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *seckey48) {
+int secp384k1_keypair_create(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *seckey64) {
     secp384k1_scalar sk;
     secp384k1_ge pk;
     int ret = 0;
@@ -197,9 +197,9 @@ int secp384k1_keypair_create(const secp384k1_context* ctx, secp384k1_keypair *ke
     ARG_CHECK(keypair != NULL);
     memset(keypair, 0, sizeof(*keypair));
     ARG_CHECK(secp384k1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
-    ARG_CHECK(seckey48 != NULL);
+    ARG_CHECK(seckey64 != NULL);
 
-    ret = secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &sk, &pk, seckey48);
+    ret = secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &sk, &pk, seckey64);
     secp384k1_keypair_save(keypair, &sk, &pk);
     secp384k1_memczero(keypair, sizeof(*keypair), !ret);
 
@@ -210,10 +210,10 @@ int secp384k1_keypair_create(const secp384k1_context* ctx, secp384k1_keypair *ke
 int secp384k1_keypair_sec(const secp384k1_context* ctx, unsigned char *seckey, const secp384k1_keypair *keypair) {
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(seckey != NULL);
-    memset(seckey, 0, 48);
+    memset(seckey, 0, 64);
     ARG_CHECK(keypair != NULL);
 
-    memcpy(seckey, &keypair->data[0], 48);
+    memcpy(seckey, &keypair->data[0], 64);
     return 1;
 }
 
@@ -223,7 +223,7 @@ int secp384k1_keypair_pub(const secp384k1_context* ctx, secp384k1_pubkey *pubkey
     memset(pubkey, 0, sizeof(*pubkey));
     ARG_CHECK(keypair != NULL);
 
-    memcpy(pubkey->data, &keypair->data[48], sizeof(*pubkey));
+    memcpy(pubkey->data, &keypair->data[64], sizeof(*pubkey));
     return 1;
 }
 
@@ -248,7 +248,7 @@ int secp384k1_keypair_xonly_pub(const secp384k1_context* ctx, secp384k1_xonly_pu
     return 1;
 }
 
-int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *tweak48) {
+int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_keypair *keypair, const unsigned char *tweak64) {
     secp384k1_ge pk;
     secp384k1_scalar sk;
     int y_parity;
@@ -256,7 +256,7 @@ int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_ke
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(keypair != NULL);
-    ARG_CHECK(tweak48 != NULL);
+    ARG_CHECK(tweak64 != NULL);
 
     ret = secp384k1_keypair_load(ctx, &sk, &pk, keypair);
     memset(keypair, 0, sizeof(*keypair));
@@ -266,8 +266,8 @@ int secp384k1_keypair_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_ke
         secp384k1_scalar_negate(&sk, &sk);
     }
 
-    ret &= secp384k1_ec_seckey_tweak_add_helper(&sk, tweak48);
-    ret &= secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak48);
+    ret &= secp384k1_ec_seckey_tweak_add_helper(&sk, tweak64);
+    ret &= secp384k1_ec_pubkey_tweak_add_helper(&pk, tweak64);
 
     secp384k1_declassify(ctx, &ret, sizeof(ret));
     if (ret) {

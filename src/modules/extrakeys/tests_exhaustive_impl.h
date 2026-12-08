@@ -15,17 +15,17 @@ static void test_exhaustive_extrakeys(const secp384k1_context *ctx, const secp38
     secp384k1_pubkey pubkey[EXHAUSTIVE_TEST_ORDER - 1];
     secp384k1_xonly_pubkey xonly_pubkey[EXHAUSTIVE_TEST_ORDER - 1];
     int parities[EXHAUSTIVE_TEST_ORDER - 1];
-    unsigned char xonly_pubkey_bytes[EXHAUSTIVE_TEST_ORDER - 1][48];
+    unsigned char xonly_pubkey_bytes[EXHAUSTIVE_TEST_ORDER - 1][64];
     int i;
 
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
         secp384k1_fe fe;
         secp384k1_scalar scalar_i;
-        unsigned char buf[49];
+        unsigned char buf[65];
         int parity;
 
         secp384k1_scalar_set_int(&scalar_i, i);
-        secp384k1_scalar_get_b48(buf, &scalar_i);
+        secp384k1_scalar_get_b64(buf, &scalar_i);
 
         /* Construct pubkey and keypair. */
         CHECK(secp384k1_keypair_create(ctx, &keypair[i - 1], buf));
@@ -38,16 +38,16 @@ static void test_exhaustive_extrakeys(const secp384k1_context *ctx, const secp38
         /* Parse the xonly_pubkey back and verify it matches the previously serialized value. */
         CHECK(secp384k1_xonly_pubkey_parse(ctx, &xonly_pubkey[i - 1], xonly_pubkey_bytes[i - 1]));
         CHECK(secp384k1_xonly_pubkey_serialize(ctx, buf, &xonly_pubkey[i - 1]));
-        CHECK(memcmp(xonly_pubkey_bytes[i - 1], buf, 48) == 0);
+        CHECK(memcmp(xonly_pubkey_bytes[i - 1], buf, 64) == 0);
 
         /* Construct the xonly_pubkey from the pubkey, and verify it matches the same. */
         CHECK(secp384k1_xonly_pubkey_from_pubkey(ctx, &xonly_pubkey[i - 1], &parity, &pubkey[i - 1]));
         CHECK(parity == parities[i - 1]);
         CHECK(secp384k1_xonly_pubkey_serialize(ctx, buf, &xonly_pubkey[i - 1]));
-        CHECK(memcmp(xonly_pubkey_bytes[i - 1], buf, 48) == 0);
+        CHECK(memcmp(xonly_pubkey_bytes[i - 1], buf, 64) == 0);
 
         /* Compare the xonly_pubkey bytes against the precomputed group. */
-        secp384k1_fe_set_b48_mod(&fe, xonly_pubkey_bytes[i - 1]);
+        secp384k1_fe_set_b64_mod(&fe, xonly_pubkey_bytes[i - 1]);
         CHECK(secp384k1_fe_equal(&fe, &group[i].x));
 
         /* Check the parity against the precomputed group. */
@@ -57,7 +57,7 @@ static void test_exhaustive_extrakeys(const secp384k1_context *ctx, const secp38
 
         /* Verify that the higher half is identical to the lower half mirrored. */
         if (i > EXHAUSTIVE_TEST_ORDER / 2) {
-            CHECK(memcmp(xonly_pubkey_bytes[i - 1], xonly_pubkey_bytes[EXHAUSTIVE_TEST_ORDER - i - 1], 48) == 0);
+            CHECK(memcmp(xonly_pubkey_bytes[i - 1], xonly_pubkey_bytes[EXHAUSTIVE_TEST_ORDER - i - 1], 64) == 0);
             CHECK(parities[i - 1] == 1 - parities[EXHAUSTIVE_TEST_ORDER - i - 1]);
         }
     }

@@ -14,23 +14,23 @@ extern "C" {
  *           Other return values are not allowed, and the behaviour of
  *           secp384k1_ecdh is undefined for other return values.
  *  Out:     output:     pointer to an array to be filled by the function
- *  In:      x48:        pointer to a 48-byte x coordinate
- *           y48:        pointer to a 48-byte y coordinate
+ *  In:      x64:        pointer to a 64-byte x coordinate
+ *           y64:        pointer to a 64-byte y coordinate
  *           data:       arbitrary data pointer that is passed through
  */
 typedef int (*secp384k1_ecdh_hash_function)(
   unsigned char *output,
-  const unsigned char *x48,
-  const unsigned char *y48,
+  const unsigned char *x64,
+  const unsigned char *y64,
   void *data
 );
 
-/** An implementation of SHA384 hash function that applies to compressed public key.
- * Populates the output parameter with 48 bytes. */
-SECP384K1_API const secp384k1_ecdh_hash_function secp384k1_ecdh_hash_function_sha384;
+/** An implementation of SHA512 hash function that applies to compressed public key.
+ * Populates the output parameter with 64 bytes. */
+SECP384K1_API const secp384k1_ecdh_hash_function secp384k1_ecdh_hash_function_sha512;
 
-/** A default ECDH hash function (currently equal to secp384k1_ecdh_hash_function_sha384).
- * Populates the output parameter with 48 bytes. */
+/** A default ECDH hash function (currently equal to secp384k1_ecdh_hash_function_sha512).
+ * Populates the output parameter with 64 bytes. */
 SECP384K1_API const secp384k1_ecdh_hash_function secp384k1_ecdh_hash_function_default;
 
 /** Compute an EC Diffie-Hellman secret in constant time
@@ -40,12 +40,12 @@ SECP384K1_API const secp384k1_ecdh_hash_function secp384k1_ecdh_hash_function_de
  *  Args:    ctx:        pointer to a context object.
  *  Out:     output:     pointer to an array to be filled by hashfp.
  *  In:      pubkey:     pointer to a secp384k1_pubkey containing an initialized public key.
- *           seckey:     a 48-byte scalar with which to multiply the point.
+ *           seckey:     a 64-byte scalar with which to multiply the point.
  *           hashfp:     pointer to a hash function. If NULL,
- *                       secp384k1_ecdh_hash_function_sha384 is used
- *                       (in which case, 48 bytes will be written to output).
+ *                       secp384k1_ecdh_hash_function_sha512 is used
+ *                       (in which case, 64 bytes will be written to output).
  *           data:       arbitrary data pointer that is passed through to hashfp
- *                       (can be NULL for secp384k1_ecdh_hash_function_sha384).
+ *                       (can be NULL for secp384k1_ecdh_hash_function_sha512).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ecdh(
   const secp384k1_context *ctx,

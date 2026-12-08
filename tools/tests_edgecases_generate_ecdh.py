@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://www.opensource.org/licenses/mit-license.php.
-"""Deterministically generate Wycheproof-style ECDH edge-case test vectors for secp384k1."""
+"""Deterministically generate Wycheproof-style ECDH edge-case test vectors for secp512k1."""
 
 import hashlib
 
 from wycheproof_utils import to_c_array
 
-P = (1 << 384) - 25454517
-N = 0xfffffffffffffffffffffffffffffffffffffffffffffffe86e734718d057d608e6711619496b4993b7dddc71b3d1467
-B = 10
-Gx = 0xa7b1e206f9d3d7f8a4f19de3de57a6692a6877201701c7af742de371bcbba9c4e77634f3ff4ad0c4a2ba9c395c21b3b7
-Gy = 0xb0e851823f76687991bef698cf98c23c01a852af26ff38e5fb3bf83731a9ae40599818792cf1a1952592789ca35e1abc
+P = (1 << 512) - 115401765
+N = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1b15e6d415349d8b211d4426113d4d10351674f79d6849b3ffe147daf2637909
+B = 3
+Gx = 0x5c09747717fd1ccbc3aca3c3ef3c6d6ab648bfe2744a58dc60683c883961072cb21bc16ccc727fa042ac65dda7549f812720c1a3a5718f1918141759f7c58c5a
+Gy = 0x83f6bb3a9c287ffe6bab91dbfd2043c96840a8ee39079e51f6e56541520205ff365040ded04278ba63ad360a50dc7be78b8c0a330be59b0bceae671e6f3ebbbc
 G = (Gx, Gy)
 
 
@@ -58,15 +58,15 @@ def pt_mul(k: int, Pt):
 
 
 def enc_compressed(Pt) -> bytes:
-    return bytes([0x03 if (Pt[1] & 1) else 0x02]) + Pt[0].to_bytes(48, "big")
+    return bytes([0x03 if (Pt[1] & 1) else 0x02]) + Pt[0].to_bytes(64, "big")
 
 
 def enc_uncompressed(Pt) -> bytes:
-    return b"\x04" + Pt[0].to_bytes(48, "big") + Pt[1].to_bytes(48, "big")
+    return b"\x04" + Pt[0].to_bytes(64, "big") + Pt[1].to_bytes(64, "big")
 
 
 def enc_hybrid(Pt) -> bytes:
-    return bytes([0x07 if (Pt[1] & 1) else 0x06]) + Pt[0].to_bytes(48, "big") + Pt[1].to_bytes(48, "big")
+    return bytes([0x07 if (Pt[1] & 1) else 0x06]) + Pt[0].to_bytes(64, "big") + Pt[1].to_bytes(64, "big")
 
 
 def point_at_x(x_start: int):
@@ -91,10 +91,10 @@ def build_vectors():
     vectors = []
 
     def add(pk_bytes: bytes, sk_int: int, valid: int, comment: str):
-        sk_bytes = sk_int.to_bytes(48, "big")
+        sk_bytes = sk_int.to_bytes(64, "big")
         if valid:
             # Verify point is genuinely on E(F_p)
-            if len(pk_bytes) == 49:
+            if len(pk_bytes) == 65:
                 x = int.from_bytes(pk_bytes[1:], "big")
                 y = fp_sqrt(pow(x, 3, P) + B)
                 assert y is not None
@@ -102,18 +102,18 @@ def build_vectors():
                     y = P - y
                 Pt = (x, y)
             else:
-                assert len(pk_bytes) == 97
-                Pt = (int.from_bytes(pk_bytes[1:49], "big"), int.from_bytes(pk_bytes[49:], "big"))
+                assert len(pk_bytes) == 129
+                Pt = (int.from_bytes(pk_bytes[1:65], "big"), int.from_bytes(pk_bytes[65:], "big"))
                 assert (Pt[1] * Pt[1] - pow(Pt[0], 3, P) - B) % P == 0
             S = pt_mul(sk_int, Pt)
             assert S is not None
-            shared = S[0].to_bytes(48, "big")
+            shared = S[0].to_bytes(64, "big")
         else:
             shared = b""
         vectors.append((pk_bytes, sk_bytes, shared, valid, comment))
 
-    sk_rand1 = int.from_bytes(hashlib.sha384(b"secp384k1-wycheproof-ecdh-1").digest(), "big") % (N - 1) + 1
-    sk_rand2 = int.from_bytes(hashlib.sha384(b"secp384k1-wycheproof-ecdh-2").digest(), "big") % (N - 1) + 1
+    sk_rand1 = int.from_bytes(hashlib.sha512(b"secp512k1-wycheproof-ecdh-1").digest(), "big") % (N - 1) + 1
+    sk_rand2 = int.from_bytes(hashlib.sha512(b"secp512k1-wycheproof-ecdh-2").digest(), "big") % (N - 1) + 1
     P_rand = pt_mul(sk_rand2, G)
     P_even = P_rand if (P_rand[1] & 1) == 0 else (P_rand[0], P - P_rand[1])
     P_odd = (P_even[0], P - P_even[1])
@@ -133,53 +133,54 @@ def build_vectors():
     add(enc_hybrid(P_odd), sk_rand1, 1, "valid hybrid odd-Y public key (0x07)")
     add(enc_compressed(P_small_x), sk_rand1, 1, f"valid point with minimal x = {P_small_x[0]}")
     add(enc_uncompressed(P_large_x), sk_rand1, 1, "valid point with x in [n, p)")
-    add(enc_compressed(P_even), 1 << 192, 1, "valid GLV split boundary scalar sk = 2^192")
-    add(enc_compressed(P_even), (1 << 192) - 1, 1, "valid GLV split boundary scalar sk = 2^192 - 1")
-    add(enc_compressed(P_even), (1 << 192) + 1, 1, "valid GLV split boundary scalar sk = 2^192 + 1")
+    add(enc_compressed(P_even), 1 << 256, 1, "valid GLV split boundary scalar sk = 2^256")
+    add(enc_compressed(P_even), (1 << 256) - 1, 1, "valid GLV split boundary scalar sk = 2^256 - 1")
+    add(enc_compressed(P_even), (1 << 256) + 1, 1, "valid GLV split boundary scalar sk = 2^256 + 1")
 
     # 2. Invalid public key lengths & tags
     add(b"", sk_rand1, 0, "empty public key")
     add(b"\x00", sk_rand1, 0, "single 0x00 byte (SEC1 infinity tag)")
-    add(b"\x00" * 49, sk_rand1, 0, "49 zero bytes")
-    add(b"\x00" * 97, sk_rand1, 0, "97 zero bytes")
+    add(b"\x00" * 65, sk_rand1, 0, "65 zero bytes")
+    add(b"\x00" * 129, sk_rand1, 0, "129 zero bytes")
     add(enc_compressed(P_even)[:33], sk_rand1, 0, "truncated 33-byte secp256k1-sized compressed key")
-    add(enc_compressed(P_even)[:48], sk_rand1, 0, "truncated 48-byte compressed key")
-    add(enc_compressed(P_even) + b"\x00", sk_rand1, 0, "overlong 50-byte compressed key")
+    add(enc_compressed(P_even)[:49], sk_rand1, 0, "truncated 49-byte secp384k1-sized compressed key")
+    add(enc_compressed(P_even)[:64], sk_rand1, 0, "truncated 64-byte compressed key")
+    add(enc_compressed(P_even) + b"\x00", sk_rand1, 0, "overlong 66-byte compressed key")
     add(enc_uncompressed(P_even)[:65], sk_rand1, 0, "truncated 65-byte secp256k1-sized uncompressed key")
-    add(enc_uncompressed(P_even)[:96], sk_rand1, 0, "truncated 96-byte uncompressed key")
-    add(enc_uncompressed(P_even) + b"\x00", sk_rand1, 0, "overlong 98-byte uncompressed key")
+    add(enc_uncompressed(P_even)[:97], sk_rand1, 0, "truncated 97-byte secp384k1-sized uncompressed key")
+    add(enc_uncompressed(P_even)[:128], sk_rand1, 0, "truncated 128-byte uncompressed key")
+    add(enc_uncompressed(P_even) + b"\x00", sk_rand1, 0, "overlong 130-byte uncompressed key")
 
     for bad_tag in [0x01, 0x04, 0x05, 0x06, 0x07, 0x08, 0xff]:
-        add(bytes([bad_tag]) + P_even[0].to_bytes(48, "big"), sk_rand1, 0, f"invalid 49-byte prefix tag 0x{bad_tag:02x}")
+        add(bytes([bad_tag]) + P_even[0].to_bytes(64, "big"), sk_rand1, 0, f"invalid 65-byte prefix tag 0x{bad_tag:02x}")
     for bad_tag in [0x01, 0x02, 0x03, 0x05, 0x08, 0xff]:
-        add(bytes([bad_tag]) + P_even[0].to_bytes(48, "big") + P_even[1].to_bytes(48, "big"), sk_rand1, 0, f"invalid 97-byte prefix tag 0x{bad_tag:02x}")
+        add(bytes([bad_tag]) + P_even[0].to_bytes(64, "big") + P_even[1].to_bytes(64, "big"), sk_rand1, 0, f"invalid 129-byte prefix tag 0x{bad_tag:02x}")
 
     # 3. Hybrid parity mismatch rejections
-    add(b"\x07" + P_even[0].to_bytes(48, "big") + P_even[1].to_bytes(48, "big"), sk_rand1, 0, "hybrid prefix 0x07 with even Y rejected")
-    add(b"\x06" + P_odd[0].to_bytes(48, "big") + P_odd[1].to_bytes(48, "big"), sk_rand1, 0, "hybrid prefix 0x06 with odd Y rejected")
+    add(b"\x07" + P_even[0].to_bytes(64, "big") + P_even[1].to_bytes(64, "big"), sk_rand1, 0, "hybrid prefix 0x07 with even Y rejected")
+    add(b"\x06" + P_odd[0].to_bytes(64, "big") + P_odd[1].to_bytes(64, "big"), sk_rand1, 0, "hybrid prefix 0x06 with odd Y rejected")
 
     # 4. Quadratic twist & invalid-curve attacks
-    # x = 0 gives x^3 + 10 = 10, which is non-square mod p (corresponds to order-3 subgroup on quadratic twist h' = 3!)
+    # x = 0 gives x^3 + 3 = 3, which is non-square mod p (corresponds to order-3 subgroup on quadratic twist h' = 3!)
     assert not is_square(B)
-    add(b"\x02" + (0).to_bytes(48, "big"), sk_rand1, 0, "order-3 quadratic twist point x = 0 (compressed 0x02)")
-    add(b"\x03" + (0).to_bytes(48, "big"), sk_rand1, 0, "order-3 quadratic twist point x = 0 (compressed 0x03)")
-    add(b"\x04" + (0).to_bytes(48, "big") + (0).to_bytes(48, "big"), sk_rand1, 0, "invalid uncompressed point (0, 0)")
+    add(b"\x02" + (0).to_bytes(64, "big"), sk_rand1, 0, "order-3 quadratic twist point x = 0 (compressed 0x02)")
+    add(b"\x03" + (0).to_bytes(64, "big"), sk_rand1, 0, "order-3 quadratic twist point x = 0 (compressed 0x03)")
+    add(b"\x04" + (0).to_bytes(64, "big") + (0).to_bytes(64, "big"), sk_rand1, 0, "invalid uncompressed point (0, 0)")
 
-    tx1 = twist_x(2)
-    tx2 = twist_x(1 << 255)
-    add(b"\x02" + tx1.to_bytes(48, "big"), sk_rand1, 0, f"quadratic twist x = {tx1} (compressed 0x02)")
-    add(b"\x03" + tx1.to_bytes(48, "big"), sk_rand1, 0, f"quadratic twist x = {tx1} (compressed 0x03)")
-    add(b"\x02" + tx2.to_bytes(48, "big"), sk_rand1, 0, "quadratic twist 256-bit x (compressed 0x02)")
+    tx1 = twist_x(1)
+    tx2 = twist_x(1 << 383)
+    add(b"\x02" + tx1.to_bytes(64, "big"), sk_rand1, 0, f"quadratic twist x = {tx1} (compressed 0x02)")
+    add(b"\x03" + tx1.to_bytes(64, "big"), sk_rand1, 0, f"quadratic twist x = {tx1} (compressed 0x03)")
+    add(b"\x02" + tx2.to_bytes(64, "big"), sk_rand1, 0, "quadratic twist 384-bit x (compressed 0x02)")
 
-    # Uncompressed invalid-curve points (y^2 = x^3 + b' for b' != 10, e.g., b' = 0, b' = 7, perturbed y)
-    add(b"\x04" + P_even[0].to_bytes(48, "big") + (0).to_bytes(48, "big"), sk_rand1, 0, "invalid-curve uncompressed point (x, 0) on y^2 = x^3 + 0")
-    add(b"\x04" + (1).to_bytes(48, "big") + (1).to_bytes(48, "big"), sk_rand1, 0, "invalid-curve singular/cusp point (1, 1) on y^2 = x^3")
-    add(b"\x04" + P_even[0].to_bytes(48, "big") + ((P_even[1] + 1) % P).to_bytes(48, "big"), sk_rand1, 0, "perturbed y + 1 off-curve point")
-    # Point on y^2 = x^3 + 7 over F_p
+    # Uncompressed invalid-curve points (y^2 = x^3 + b' for b' != 3, e.g., b' = 0, b' = 7, perturbed y)
+    add(b"\x04" + P_even[0].to_bytes(64, "big") + (0).to_bytes(64, "big"), sk_rand1, 0, "invalid-curve uncompressed point (x, 0) on y^2 = x^3 + 0")
+    add(b"\x04" + (1).to_bytes(64, "big") + (1).to_bytes(64, "big"), sk_rand1, 0, "invalid-curve singular/cusp point (1, 1) on y^2 = x^3")
+    add(b"\x04" + P_even[0].to_bytes(64, "big") + ((P_even[1] + 1) % P).to_bytes(64, "big"), sk_rand1, 0, "perturbed y + 1 off-curve point")
     for x7 in range(1, 100):
         y7 = fp_sqrt(pow(x7, 3, P) + 7)
         if y7 is not None:
-            add(b"\x04" + x7.to_bytes(48, "big") + y7.to_bytes(48, "big"), sk_rand1, 0, "point on wrong curve y^2 = x^3 + 7 rejected")
+            add(b"\x04" + x7.to_bytes(64, "big") + y7.to_bytes(64, "big"), sk_rand1, 0, "point on wrong curve y^2 = x^3 + 7 rejected")
             break
 
     # 5. Unreduced field element coordinates (x >= p or y >= p)
@@ -187,20 +188,20 @@ def build_vectors():
         (P, "x = p"),
         (P + 1, "x = p + 1"),
         (P + P_small_x[0], "x = p + valid_x (unreduced alias)"),
-        ((1 << 384) - 1, "x = 2^384 - 1"),
+        ((1 << 512) - 1, "x = 2^512 - 1"),
     ]:
-        if bad_x < (1 << 384):
-            add(b"\x02" + bad_x.to_bytes(48, "big"), sk_rand1, 0, f"unreduced compressed coordinate {desc}")
-            add(b"\x04" + bad_x.to_bytes(48, "big") + P_small_x[1].to_bytes(48, "big"), sk_rand1, 0, f"unreduced uncompressed coordinate {desc}")
+        if bad_x < (1 << 512):
+            add(b"\x02" + bad_x.to_bytes(64, "big"), sk_rand1, 0, f"unreduced compressed coordinate {desc}")
+            add(b"\x04" + bad_x.to_bytes(64, "big") + P_small_x[1].to_bytes(64, "big"), sk_rand1, 0, f"unreduced uncompressed coordinate {desc}")
 
     for bad_y, desc in [
         (P, "y = p"),
         (P + 1, "y = p + 1"),
         (P + P_small_x[1], "y = p + valid_y (unreduced alias)"),
-        ((1 << 384) - 1, "y = 2^384 - 1"),
+        ((1 << 512) - 1, "y = 2^512 - 1"),
     ]:
-        if bad_y < (1 << 384):
-            add(b"\x04" + P_small_x[0].to_bytes(48, "big") + bad_y.to_bytes(48, "big"), sk_rand1, 0, f"unreduced uncompressed coordinate {desc}")
+        if bad_y < (1 << 512):
+            add(b"\x04" + P_small_x[0].to_bytes(64, "big") + bad_y.to_bytes(64, "big"), sk_rand1, 0, f"unreduced uncompressed coordinate {desc}")
 
     return vectors
 

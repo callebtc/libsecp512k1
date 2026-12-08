@@ -9,17 +9,17 @@ extern "C" {
 
 /** Opaque data structure that holds a parsed and valid "x-only" public key.
  *  An x-only pubkey encodes a point whose Y coordinate is even. It is
- *  serialized using only its X coordinate (48 bytes).
+ *  serialized using only its X coordinate (64 bytes).
  *
  *  The exact representation of data inside is implementation defined and not
  *  guaranteed to be portable between different platforms or versions. It is
- *  however guaranteed to be 96 bytes in size, and can be safely copied/moved.
+ *  however guaranteed to be 128 bytes in size, and can be safely copied/moved.
  *  If you need to convert to a format suitable for storage, transmission, use
  *  secp384k1_xonly_pubkey_serialize and secp384k1_xonly_pubkey_parse. To
  *  compare keys, use secp384k1_xonly_pubkey_cmp.
  */
 typedef struct secp384k1_xonly_pubkey {
-    unsigned char data[96];
+    unsigned char data[128];
 } secp384k1_xonly_pubkey;
 
 /** Opaque data structure that holds a keypair consisting of a secret and a
@@ -27,13 +27,13 @@ typedef struct secp384k1_xonly_pubkey {
  *
  *  The exact representation of data inside is implementation defined and not
  *  guaranteed to be portable between different platforms or versions. It is
- *  however guaranteed to be 144 bytes in size, and can be safely copied/moved.
+ *  however guaranteed to be 192 bytes in size, and can be safely copied/moved.
  */
 typedef struct secp384k1_keypair {
-    unsigned char data[144];
+    unsigned char data[192];
 } secp384k1_keypair;
 
-/** Parse a 48-byte sequence into a xonly_pubkey object.
+/** Parse a 64-byte sequence into a xonly_pubkey object.
  *
  *  Returns: 1 if the public key was fully valid.
  *           0 if the public key could not be parsed or is invalid.
@@ -41,25 +41,25 @@ typedef struct secp384k1_keypair {
  *  Args:   ctx: pointer to a context object.
  *  Out: pubkey: pointer to a pubkey object. If 1 is returned, it is set to a
  *               parsed version of input. If not, it's set to an invalid value.
- *  In: input48: pointer to a serialized xonly_pubkey.
+ *  In: input64: pointer to a serialized xonly_pubkey.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_parse(
     const secp384k1_context *ctx,
     secp384k1_xonly_pubkey *pubkey,
-    const unsigned char *input48
+    const unsigned char *input64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
-/** Serialize an xonly_pubkey object into a 48-byte sequence.
+/** Serialize an xonly_pubkey object into a 64-byte sequence.
  *
  *  Returns: 1 always.
  *
  *  Args:     ctx: pointer to a context object.
- *  Out: output48: pointer to a 48-byte array to place the serialized key in.
+ *  Out: output64: pointer to a 64-byte array to place the serialized key in.
  *  In:    pubkey: pointer to a secp384k1_xonly_pubkey containing an initialized public key.
  */
 SECP384K1_API int secp384k1_xonly_pubkey_serialize(
     const secp384k1_context *ctx,
-    unsigned char *output48,
+    unsigned char *output64,
     const secp384k1_xonly_pubkey *pubkey
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
@@ -96,7 +96,7 @@ SECP384K1_API int secp384k1_xonly_pubkey_from_pubkey(
     const secp384k1_pubkey *pubkey
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4);
 
-/** Tweak an x-only public key by adding the generator multiplied with tweak48
+/** Tweak an x-only public key by adding the generator multiplied with tweak64
  *  to it.
  *
  *  Note that the resulting point can not in general be represented by an x-only
@@ -111,22 +111,22 @@ SECP384K1_API int secp384k1_xonly_pubkey_from_pubkey(
  *  Out:  output_pubkey: pointer to a public key to store the result. Will be set
  *                       to an invalid value if this function returns 0.
  *  In: internal_pubkey: pointer to an x-only pubkey to apply the tweak to.
- *              tweak48: pointer to a 48-byte tweak, which must be valid
- *                       according to secp384k1_ec_seckey_verify or 48 zero
- *                       bytes. For uniformly random 48-byte tweaks, the chance of
- *                       being invalid is negligible (around 1 in 2^192).
+ *              tweak64: pointer to a 64-byte tweak, which must be valid
+ *                       according to secp384k1_ec_seckey_verify or 64 zero
+ *                       bytes. For uniformly random 64-byte tweaks, the chance of
+ *                       being invalid is negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add(
     const secp384k1_context *ctx,
     secp384k1_pubkey *output_pubkey,
     const secp384k1_xonly_pubkey *internal_pubkey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
 
 /** Checks that a tweaked pubkey is the result of calling
- *  secp384k1_xonly_pubkey_tweak_add with internal_pubkey and tweak48.
+ *  secp384k1_xonly_pubkey_tweak_add with internal_pubkey and tweak64.
  *
- *  The tweaked pubkey is represented by its 48-byte x-only serialization and
+ *  The tweaked pubkey is represented by its 64-byte x-only serialization and
  *  its pk_parity, which can both be obtained by converting the result of
  *  tweak_add to a secp384k1_xonly_pubkey.
  *
@@ -135,23 +135,23 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add(
  *  can easily be the result of a different internal_pubkey and tweak.
  *
  *  Returns: 0 if the arguments are invalid or the tweaked pubkey is not the
- *           result of tweaking the internal_pubkey with tweak48. 1 otherwise.
+ *           result of tweaking the internal_pubkey with tweak64. 1 otherwise.
  *  Args:            ctx: pointer to a context object.
- *  In: tweaked_pubkey48: pointer to a serialized xonly_pubkey.
+ *  In: tweaked_pubkey64: pointer to a serialized xonly_pubkey.
  *     tweaked_pk_parity: the parity of the tweaked pubkey (whose serialization
- *                        is passed in as tweaked_pubkey48). This must match the
+ *                        is passed in as tweaked_pubkey64). This must match the
  *                        pk_parity value that is returned when calling
  *                        secp384k1_xonly_pubkey_from_pubkey with the tweaked
  *                        pubkey, or this function will fail.
  *       internal_pubkey: pointer to an x-only public key object to apply the tweak to.
- *               tweak48: pointer to a 48-byte tweak.
+ *               tweak64: pointer to a 64-byte tweak.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add_check(
     const secp384k1_context *ctx,
-    const unsigned char *tweaked_pubkey48,
+    const unsigned char *tweaked_pubkey64,
     int tweaked_pk_parity,
     const secp384k1_xonly_pubkey *internal_pubkey,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4) SECP384K1_ARG_NONNULL(5);
 
 /** Compute the keypair for a valid secret key.
@@ -163,7 +163,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_xonly_pubkey_tweak_add_
  *           0: secret key is invalid
  *  Args:    ctx: pointer to a context object (not secp384k1_context_static).
  *  Out: keypair: pointer to the created keypair.
- *  In:   seckey: pointer to a 48-byte secret key.
+ *  In:   seckey: pointer to a 64-byte secret key.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_create(
     const secp384k1_context *ctx,
@@ -175,7 +175,7 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_create(
  *
  *  Returns: 1 always.
  *  Args:   ctx: pointer to a context object.
- *  Out: seckey: pointer to a 48-byte buffer for the secret key.
+ *  Out: seckey: pointer to a 64-byte buffer for the secret key.
  *  In: keypair: pointer to a keypair.
  */
 SECP384K1_API int secp384k1_keypair_sec(
@@ -217,7 +217,7 @@ SECP384K1_API int secp384k1_keypair_xonly_pub(
     const secp384k1_keypair *keypair
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(4);
 
-/** Tweak a keypair by adding tweak48 to the secret key and updating the public
+/** Tweak a keypair by adding tweak64 to the secret key and updating the public
  *  key accordingly.
  *
  *  Calling this function and then secp384k1_keypair_pub results in the same
@@ -231,15 +231,15 @@ SECP384K1_API int secp384k1_keypair_xonly_pub(
  *  Args:       ctx: pointer to a context object.
  *  In/Out: keypair: pointer to a keypair to apply the tweak to. Will be set to
  *                   an invalid value if this function returns 0.
- *  In:     tweak48: pointer to a 48-byte tweak, which must be valid according to
- *                   secp384k1_ec_seckey_verify or 48 zero bytes. For uniformly
- *                   random 48-byte tweaks, the chance of being invalid is
- *                   negligible (around 1 in 2^192).
+ *  In:     tweak64: pointer to a 64-byte tweak, which must be valid according to
+ *                   secp384k1_ec_seckey_verify or 64 zero bytes. For uniformly
+ *                   random 64-byte tweaks, the chance of being invalid is
+ *                   negligible (around 1 in 2^256).
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_keypair_xonly_tweak_add(
     const secp384k1_context *ctx,
     secp384k1_keypair *keypair,
-    const unsigned char *tweak48
+    const unsigned char *tweak64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 #ifdef __cplusplus

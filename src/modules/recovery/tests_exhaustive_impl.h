@@ -24,16 +24,16 @@ static void test_exhaustive_recovery_sign(const secp384k1_context *ctx, const se
                 secp384k1_ecdsa_recoverable_signature rsig;
                 secp384k1_ecdsa_signature sig;
                 secp384k1_scalar sk, msg, r, s, expected_r;
-                unsigned char sk48[48], msg48[48];
+                unsigned char sk64[64], msg64[64];
                 int expected_recid;
                 int recid;
                 int overflow;
                 secp384k1_scalar_set_int(&msg, i);
                 secp384k1_scalar_set_int(&sk, j);
-                secp384k1_scalar_get_b48(sk48, &sk);
-                secp384k1_scalar_get_b48(msg48, &msg);
+                secp384k1_scalar_get_b64(sk64, &sk);
+                secp384k1_scalar_get_b64(msg64, &msg);
 
-                CHECK(secp384k1_ecdsa_sign_recoverable(ctx, &rsig, msg48, sk48, secp384k1_nonce_function_smallint, &k) == 1);
+                CHECK(secp384k1_ecdsa_sign_recoverable(ctx, &rsig, msg64, sk64, secp384k1_nonce_function_smallint, &k) == 1);
 
                 /* Check directly */
                 secp384k1_ecdsa_recoverable_signature_load(ctx, &r, &s, &recid, &rsig);
@@ -85,7 +85,7 @@ static void test_exhaustive_recovery_verify(const secp384k1_context *ctx, const 
                     secp384k1_scalar s_times_k_s, msg_plus_r_times_sk_s;
                     int recid = 0;
                     int k, should_verify;
-                    unsigned char msg48[48];
+                    unsigned char msg64[64];
 
                     if (skip_section(&iter)) continue;
 
@@ -93,7 +93,7 @@ static void test_exhaustive_recovery_verify(const secp384k1_context *ctx, const 
                     secp384k1_scalar_set_int(&r_s, r);
                     secp384k1_scalar_set_int(&msg_s, msg);
                     secp384k1_scalar_set_int(&sk_s, key);
-                    secp384k1_scalar_get_b48(msg48, &msg_s);
+                    secp384k1_scalar_get_b64(msg64, &msg_s);
 
                     /* Verify by hand */
                     should_verify = 0;
@@ -117,7 +117,7 @@ static void test_exhaustive_recovery_verify(const secp384k1_context *ctx, const 
                     memcpy(&nonconst_ge, &group[sk_s], sizeof(nonconst_ge));
                     secp384k1_pubkey_save(&pk, &nonconst_ge);
                     CHECK(should_verify ==
-                          secp384k1_ecdsa_verify(ctx, &sig, msg48, &pk));
+                          secp384k1_ecdsa_verify(ctx, &sig, msg64, &pk));
                 }
             }
         }
