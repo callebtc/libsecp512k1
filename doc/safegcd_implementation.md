@@ -1,4 +1,4 @@
-# The safegcd implementation in libsecp384k1 explained
+# The safegcd implementation in libsecp512k1 explained
 
 This document explains the modular inverse and Jacobi symbol implementations in the `src/modinv*.h` files.
 It is based on the paper
@@ -403,10 +403,10 @@ depends on the input data so far?
 - the sign checks in `normalize`
 
 To make the while loop in `modinv` constant time it can be replaced with a constant number of
-iterations. The paper proves (Theorem 11.2) that *1107* divsteps are sufficient for any *384*-bit
-inputs (compared to *741* for *256*-bit inputs), and [safegcd-bounds](https://github.com/sipa/safegcd-bounds)
-shows tighter bounds (*1090* for *384*-bit inputs with initial *&delta;=1*). Given that every loop
-iteration performs *N* divsteps, it will run a total of *&lceil;1090/N&rceil;* times.
+iterations. The paper proves (Theorem 11.2) that *1479* divsteps are sufficient for any *512*-bit
+inputs (compared to *1107* for *384*-bit and *741* for *256*-bit inputs), and [safegcd-bounds](https://github.com/sipa/safegcd-bounds)
+shows tighter bounds (*1451* for *512*-bit inputs with initial *&delta;=1*). Given that every loop
+iteration performs *N* divsteps, it will run a total of *&lceil;1451/N&rceil;* times.
 
 To deal with the branches in `divsteps_n_matrix` we will replace them with constant-time bitwise
 operations (and hope the C compiler isn't smart enough to turn them back into branches; see
@@ -520,9 +520,9 @@ computation:
 ```
 
 A variant of divsteps with better worst-case performance can be used instead: starting *&delta;* at
-*1/2* instead of *1*. This reduces the worst case number of iterations to *885* for *384*-bit inputs
-(*15* batches of *N=62* in `modinv64`, or *30* batches of *N=30* giving *900* divsteps in `modinv32`,
-compared to *590* for *256*-bit inputs, which can be shown using convex hull analysis). In this case, the substitution *&zeta;=-(&delta;+1/2)*
+*1/2* instead of *1*. This reduces the worst case number of iterations to *1180* for *512*-bit inputs
+(*20* batches of *N=59* in `modinv64`, or *40* batches of *N=30* giving *1200* divsteps in `modinv32`,
+compared to *885* for *384*-bit and *590* for *256*-bit inputs, which can be shown using convex hull analysis). In this case, the substitution *&zeta;=-(&delta;+1/2)*
 is used instead to keep the variable integral. Incrementing *&delta;* by *1* still translates to
 decrementing *&zeta;* by *1*, but negating *&delta;* now corresponds to going from *&zeta;* to *-(&zeta;+1)*, or
 *~&zeta;*. Doing that conditionally based on *c3* is simply:
@@ -698,7 +698,7 @@ def update_fg(f, g, t):
 def update_de(d, e, t, M, Mi):
     """Multiply matrix t/2^N with [d, e], modulo M."""
     u, v, q, r = t
-    d_sign, e_sign = d >> 385, e >> 385
+    d_sign, e_sign = d >> 513, e >> 513
     md, me = (u & d_sign) + (v & e_sign), (q & d_sign) + (r & e_sign)
     cd, ce = (u*d + v*e) % 2**N, (q*d + r*e) % 2**N
     md -= (Mi*cd + md) % 2**N
@@ -712,13 +712,13 @@ def update_de(d, e, t, M, Mi):
 ```python
 def normalize(sign, v, M):
     """Compute sign*v mod M, where v in (-2*M,M); output in [0,M)."""
-    v_sign = v >> 385
+    v_sign = v >> 513
     # Conditionally add M to v.
     v += M & v_sign
     c = (sign - 1) >> 1
     # Conditionally negate v.
     v = (v ^ c) - c
-    v_sign = v >> 385
+    v_sign = v >> 513
     # Conditionally add M to v again.
     v += M & v_sign
     return v
@@ -731,7 +731,7 @@ def normalize(sign, v, M):
 def modinv(M, Mi, x):
     """Compute the modular inverse of x mod M, given Mi=1/M mod 2^N."""
     zeta, f, g, d, e = -1, M, x, 0, 1
-    for _ in range((885 + N - 1) // N):
+    for _ in range((1180 + N - 1) // N):
         zeta, t = divsteps_n_matrix(zeta, f % 2**N, g % 2**N)
         f, g = update_fg(f, g, t)
         d, e = update_de(d, e, t, M, Mi)

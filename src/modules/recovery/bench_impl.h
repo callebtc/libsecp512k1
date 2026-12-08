@@ -11,25 +11,25 @@
 
 typedef struct {
     secp512k1_context *ctx;
-    unsigned char msg[48];
-    unsigned char sig[96];
+    unsigned char msg[64];
+    unsigned char sig[128];
 } bench_recover_data;
 
 static void bench_recover(void* arg, int iters) {
     int i;
     bench_recover_data *data = (bench_recover_data*)arg;
     secp512k1_pubkey pubkey;
-    unsigned char pubkeyc[49];
+    unsigned char pubkeyc[65];
 
     for (i = 0; i < iters; i++) {
         int j;
-        size_t pubkeylen = 49;
+        size_t pubkeylen = 65;
         secp512k1_ecdsa_recoverable_signature sig;
         CHECK(secp512k1_ecdsa_recoverable_signature_parse_compact(data->ctx, &sig, data->sig, i % 2));
         CHECK(secp512k1_ecdsa_recover(data->ctx, &pubkey, &sig, data->msg));
         CHECK(secp512k1_ec_pubkey_serialize(data->ctx, pubkeyc, &pubkeylen, &pubkey, SECP512K1_EC_COMPRESSED));
-        for (j = 0; j < 48; j++) {
-            data->sig[j + 48] = data->msg[j];    /* Move former message to S. */
+        for (j = 0; j < 64; j++) {
+            data->sig[j + 64] = data->msg[j];    /* Move former message to S. */
             data->msg[j] = data->sig[j];         /* Move former R to message. */
             data->sig[j] = pubkeyc[j + 1];       /* Move recovered pubkey X coordinate to R (which must be a valid X coordinate). */
         }
@@ -40,10 +40,10 @@ static void bench_recover_setup(void* arg) {
     int i;
     bench_recover_data *data = (bench_recover_data*)arg;
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data->msg[i] = 1 + i;
     }
-    for (i = 0; i < 96; i++) {
+    for (i = 0; i < 128; i++) {
         data->sig[i] = 66 + i;
     }
 }

@@ -19,23 +19,23 @@
 typedef struct {
     secp512k1_context *ctx;
     secp512k1_pubkey spend_pubkey;
-    unsigned char scan_key[48];
+    unsigned char scan_key[64];
     secp512k1_xonly_pubkey *tx_outputs;
     secp512k1_xonly_pubkey **tx_outputs_ptrs;
     secp512k1_xonly_pubkey tx_inputs[SP_BENCH_MAX_INPUTS];
     const secp512k1_xonly_pubkey *tx_inputs_ptrs[SP_BENCH_MAX_INPUTS];
     secp512k1_silentpayments_found_output *found_outputs;
     secp512k1_silentpayments_found_output **found_outputs_ptrs;
-    unsigned char smallest_outpoint[52];
-    unsigned char label[49];
-    unsigned char label_tweak[48];
+    unsigned char smallest_outpoint[68];
+    unsigned char label[65];
+    unsigned char label_tweak[64];
     int num_outputs;
     int num_matches;
 } bench_silentpayments_data;
 
 const unsigned char* label_lookup(const unsigned char* key, const void* cache_ptr) {
     bench_silentpayments_data *data = (bench_silentpayments_data*)cache_ptr;
-    if (memcmp(key, data->label, 49) == 0) {
+    if (memcmp(key, data->label, 65) == 0) {
         return data->label_tweak;
     }
     return NULL;
@@ -44,34 +44,41 @@ const unsigned char* label_lookup(const unsigned char* key, const void* cache_pt
 static void bench_silentpayments_scan_setup(void* arg) {
     int i;
     bench_silentpayments_data *data = (bench_silentpayments_data*)arg;
-    const unsigned char smallest_outpoint[52] = {
-        0x16, 0x9e, 0x1e, 0x83, 0xe9, 0x30, 0x85, 0x33, 0x91,
-        0xbc, 0x6f, 0x35, 0xf6, 0x05, 0xc6, 0x75, 0x4c, 0xfe,
-        0xad, 0x57, 0xcf, 0x83, 0x87, 0x63, 0x9d, 0x3b, 0x40,
-        0x96, 0xc5, 0x4f, 0x18, 0xf4, 0x16, 0x9e, 0x1e, 0x83,
-        0xe9, 0x30, 0x85, 0x33, 0x91, 0xbc, 0x6f, 0x35, 0xf6,
-        0x05, 0xc6, 0x75, 0x00, 0x00, 0x00, 0x00,
+    const unsigned char smallest_outpoint[68] = {
+        0x16, 0x9e, 0x1e, 0x83, 0xe9, 0x30, 0x85, 0x33,
+        0x91, 0xbc, 0x6f, 0x35, 0xf6, 0x05, 0xc6, 0x75,
+        0x4c, 0xfe, 0xad, 0x57, 0xcf, 0x83, 0x87, 0x63,
+        0x9d, 0x3b, 0x40, 0x96, 0xc5, 0x4f, 0x18, 0xf4,
+        0x16, 0x9e, 0x1e, 0x83, 0xe9, 0x30, 0x85, 0x33,
+        0x91, 0xbc, 0x6f, 0x35, 0xf6, 0x05, 0xc6, 0x75,
+        0x4c, 0xfe, 0xad, 0x57, 0xcf, 0x83, 0x87, 0x63,
+        0x9d, 0x3b, 0x40, 0x96, 0xc5, 0x4f, 0x18, 0xf4,
+        0x00, 0x00, 0x00, 0x00
     };
-    const unsigned char spend_seckey[48] = {
+    const unsigned char spend_seckey[64] = {
         0x55,0x90,0x54,0xc9,0x5b,0xe3,0xc3,0x01,
         0x56,0x65,0x74,0xf2,0xaa,0x93,0xad,0xe0,
         0x51,0x85,0x09,0x03,0xa6,0x9c,0xbd,0xd1,
         0xd4,0x7e,0xae,0x26,0x3d,0x7b,0xc0,0x31,
         0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,
-        0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x01
+        0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x01,
+        0x23,0x45,0x67,0x89,0xab,0xcd,0xef,0x10,
+        0x32,0x54,0x76,0x98,0xba,0xdc,0xfe,0x11
     };
-    const unsigned char scan_key[48] = {
+    const unsigned char scan_key[64] = {
         0xa8,0x90,0x54,0xc9,0x5b,0xe3,0xc3,0x01,
         0x56,0x65,0x74,0xf2,0xaa,0x93,0xad,0xe0,
         0x51,0x85,0x09,0x03,0xa6,0x9c,0xbd,0xd1,
         0xd4,0x7e,0xae,0x26,0x3d,0x7b,0xc0,0x31,
         0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,
-        0x09,0x0a,0x0b,0x0c,0x0d,0x0e,0x0f,0x10
+        0x09,0x0a,0x0b,0x0c,0x0d,0x0e,0x0f,0x10,
+        0x11,0x12,0x13,0x14,0x15,0x16,0x17,0x18,
+        0x19,0x1a,0x1b,0x1c,0x1d,0x1e,0x1f,0x20
     };
-    unsigned char scalar[48];
+    unsigned char scalar[64];
     secp512k1_keypair input_keypair;
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         scalar[i] = i + 1;
     }
     /* Create the first input public key for the full scan from the scalar. */
@@ -79,15 +86,15 @@ static void bench_silentpayments_scan_setup(void* arg) {
     CHECK(secp512k1_keypair_xonly_pub(data->ctx, &data->tx_inputs[0], NULL, &input_keypair));
     data->tx_inputs_ptrs[0] = &data->tx_inputs[0];
     CHECK(secp512k1_ec_pubkey_create(data->ctx, &data->spend_pubkey, spend_seckey));
-    memcpy(data->scan_key, scan_key, 48);
-    memcpy(data->smallest_outpoint, smallest_outpoint, 52);
+    memcpy(data->scan_key, scan_key, 64);
+    memcpy(data->smallest_outpoint, smallest_outpoint, 68);
 
     {
         secp512k1_silentpayments_recipient *recipients = malloc(sizeof(secp512k1_silentpayments_recipient) * data->num_outputs);
         const secp512k1_silentpayments_recipient **recipients_ptrs = malloc(sizeof(secp512k1_silentpayments_recipient*) * data->num_outputs);
         const secp512k1_keypair *keypairs_ptrs[SP_BENCH_MAX_INPUTS];
         secp512k1_pubkey scan_pubkey, other_scan_pubkey;
-        unsigned char other_scan_seckey[48] = {99};
+        unsigned char other_scan_seckey[64] = {99};
         secp512k1_silentpayments_label label;
         secp512k1_pubkey labeled_spend_pubkey;
         int index_first_k;
@@ -117,8 +124,8 @@ static void bench_silentpayments_scan_setup(void* arg) {
             if (i >= index_first_k) {
                 recipients[i].scan_pubkey = scan_pubkey;
             } else {
-                unsigned char tweak[48] = {0};
-                tweak[47] = 1;
+                unsigned char tweak[64] = {0};
+                tweak[63] = 1;
                 CHECK(secp512k1_ec_pubkey_tweak_add(data->ctx, &other_scan_pubkey, tweak));
                 recipients[i].scan_pubkey = other_scan_pubkey;
             }

@@ -260,18 +260,18 @@ static void bench_ecmult_multi_teardown(void* arg, int iters) {
 }
 
 static void generate_scalar(const secp512k1_context *ctx, uint32_t num, secp512k1_scalar* scalar) {
-    secp512k1_sha384 sha384;
+    secp512k1_sha512 sha512;
     unsigned char c[10] = {'e', 'c', 'm', 'u', 'l', 't', 0, 0, 0, 0};
-    unsigned char buf[48];
+    unsigned char buf[64];
     int overflow = 0;
     c[6] = num;
     c[7] = num >> 8;
     c[8] = num >> 16;
     c[9] = num >> 24;
-    secp512k1_sha384_initialize(&sha384);
-    secp512k1_sha384_write(&ctx->hash_ctx, &sha384, c, sizeof(c));
-    secp512k1_sha384_finalize(&ctx->hash_ctx, &sha384, buf);
-    secp512k1_scalar_set_b48(scalar, buf, &overflow);
+    secp512k1_sha512_initialize(&sha512);
+    secp512k1_sha512_write(&ctx->hash_ctx, &sha512, c, sizeof(c));
+    secp512k1_sha512_finalize(&ctx->hash_ctx, &sha512, buf);
+    secp512k1_scalar_set_b64(scalar, buf, &overflow);
     CHECK(!overflow);
 }
 

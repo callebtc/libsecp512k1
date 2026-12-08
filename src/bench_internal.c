@@ -32,7 +32,7 @@ static void help(const char *executable_path, int default_iters) {
     printf("    field      : all field operations (half, inverse, issquare, mul, normalize, sqr, sqrt)\n");
     printf("    group      : all group operations (add, double, to_affine)\n");
     printf("    ecmult     : all point multiplication operations (ecmult_wnaf) \n");
-    printf("    hash       : all hash algorithms (hmac, rng6979, sha384)\n");
+    printf("    hash       : all hash algorithms (hmac, rng6979, sha512)\n");
     printf("    context    : all context object operations (context_create)\n");
     printf("\n");
 }
@@ -43,71 +43,79 @@ typedef struct {
     secp512k1_fe fe[4];
     secp512k1_ge ge[2];
     secp512k1_gej gej[2];
-    unsigned char data[96];
-    int wnaf[384];
+    unsigned char data[128];
+    int wnaf[512];
 } bench_inv;
 
 static void bench_setup(void* arg) {
     bench_inv *data = (bench_inv*)arg;
 
-    static const unsigned char init[4][48] = {
+    static const unsigned char init[4][64] = {
         /* Initializer for scalar[0], fe[0], first half of data, the X coordinate of ge[0],
            and the (implied affine) X coordinate of gej[0]. */
         {
-            0xe6, 0x06, 0x88, 0xe0, 0xa0, 0x19, 0x0d, 0xc9,
-            0x75, 0x74, 0x5e, 0xf2, 0x64, 0xb7, 0x98, 0x55,
-            0x68, 0xf9, 0x00, 0x81, 0x0a, 0x76, 0x30, 0x2a,
-            0x78, 0x12, 0xfd, 0x35, 0x98, 0xdc, 0xc4, 0x36,
-            0x94, 0x59, 0xf9, 0xe7, 0x38, 0x20, 0x30, 0xd6,
-            0xa0, 0xd7, 0x1d, 0xa7, 0x18, 0x52, 0xcb, 0x4a
+            0xd5, 0xfe, 0xb7, 0x03, 0xac, 0xa9, 0x5c, 0x2c,
+            0xf2, 0xd8, 0xb4, 0x4a, 0x30, 0xef, 0x64, 0xd6,
+            0x76, 0x80, 0x62, 0x98, 0x98, 0x2d, 0x29, 0xaa,
+            0xaa, 0xe7, 0xb1, 0xeb, 0xdd, 0xf2, 0x9f, 0xc6,
+            0x8a, 0x1c, 0xb0, 0xb1, 0xa6, 0x87, 0xac, 0x5e,
+            0x26, 0x5c, 0xae, 0x72, 0xd2, 0xe4, 0xf5, 0x27,
+            0xcc, 0xd5, 0x20, 0x7f, 0x2e, 0x1b, 0x03, 0x98,
+            0xd4, 0x12, 0x35, 0xf3, 0x72, 0x64, 0xde, 0x13
         },
         /* Initializer for scalar[1], fe[1], second half of data, the X coordinate of ge[1],
            and the (implied affine) X coordinate of gej[1]. */
         {
-            0xf5, 0x3e, 0x84, 0x6d, 0xae, 0x26, 0x54, 0x8f,
-            0x4b, 0xcc, 0xd3, 0x48, 0xe5, 0x66, 0xa2, 0x7f,
-            0xe2, 0x62, 0x51, 0xf8, 0xc6, 0x44, 0x67, 0x40,
-            0x3c, 0x85, 0xcb, 0xc5, 0x12, 0x9c, 0x93, 0xc3,
-            0x72, 0x4d, 0xa5, 0xc6, 0x4f, 0xf9, 0x52, 0xd1,
-            0x27, 0xc6, 0xe5, 0x96, 0x16, 0xe8, 0x0c, 0x54
+            0xef, 0xe7, 0x0e, 0x08, 0xf8, 0x38, 0xe3, 0x98,
+            0xaf, 0x7e, 0xa5, 0xaa, 0xf9, 0x36, 0x35, 0xde,
+            0xe4, 0x35, 0x64, 0x9f, 0x56, 0xed, 0x01, 0x8e,
+            0xbc, 0x61, 0xe7, 0x89, 0x97, 0x42, 0x39, 0xe4,
+            0x3c, 0xcc, 0x36, 0x4e, 0xe3, 0x7b, 0x02, 0x45,
+            0x49, 0x2e, 0x68, 0x24, 0x26, 0xfd, 0xcf, 0xbf,
+            0x31, 0xf5, 0x48, 0x20, 0xb0, 0x32, 0xed, 0x02,
+            0x78, 0x17, 0x33, 0x34, 0x7f, 0xcd, 0xe9, 0x5c
         },
         /* Initializer for fe[2] and the Z coordinate of gej[0]. */
         {
-            0xb5, 0xfd, 0xcc, 0x9b, 0xb2, 0x34, 0x8d, 0xab,
-            0xf2, 0x6e, 0xd6, 0x16, 0x04, 0xf0, 0x2f, 0x4b,
-            0xb9, 0xfa, 0xc0, 0xb6, 0x84, 0x81, 0x82, 0xfb,
-            0xd3, 0x6f, 0x1a, 0xb4, 0xa8, 0x84, 0x40, 0x11,
-            0x82, 0x7c, 0x0f, 0xd4, 0x25, 0xc0, 0xde, 0xe7,
-            0x39, 0xfc, 0x1c, 0x37, 0x5f, 0x01, 0xd5, 0x02
+            0x7b, 0xd2, 0xf9, 0x22, 0xf8, 0x55, 0x68, 0xfc,
+            0xaf, 0x33, 0xe4, 0xd6, 0x89, 0x3b, 0xb4, 0xf9,
+            0x1e, 0xb4, 0x77, 0x33, 0x33, 0x9b, 0x6f, 0x37,
+            0x37, 0xd3, 0x92, 0x6b, 0x02, 0x71, 0xb9, 0x2c,
+            0x30, 0xb7, 0x9c, 0x4b, 0x4f, 0x12, 0x0e, 0xd2,
+            0x38, 0xf1, 0xf6, 0x3e, 0x41, 0x2e, 0x84, 0x92,
+            0xbe, 0xe5, 0x37, 0x06, 0x7b, 0xf5, 0x35, 0x9b,
+            0x8f, 0xaa, 0x2c, 0x84, 0x8a, 0x09, 0xdd, 0xa7
         },
         /* Initializer for fe[3] and the Z coordinate of gej[1]. */
         {
-            0xb8, 0xa2, 0x37, 0xbd, 0x6a, 0xbc, 0xe1, 0x88,
-            0x89, 0x32, 0x1e, 0x94, 0xd1, 0xb4, 0x37, 0x59,
-            0xd0, 0x11, 0x7c, 0xb6, 0x9c, 0xff, 0xb2, 0x2f,
-            0x4f, 0xe3, 0xaa, 0xf5, 0x1f, 0x67, 0x54, 0xc0,
-            0x1b, 0x1f, 0x9b, 0xd6, 0x77, 0x76, 0x11, 0xb2,
-            0x0d, 0x84, 0x63, 0x49, 0xf3, 0x37, 0xf0, 0xb8
+            0x61, 0x03, 0x8f, 0x73, 0x91, 0x5f, 0xf1, 0x4d,
+            0xaf, 0x47, 0x9f, 0x3a, 0x6d, 0xe1, 0x7d, 0xec,
+            0x35, 0x28, 0x63, 0x16, 0x34, 0x4a, 0x4c, 0xed,
+            0x14, 0x7a, 0x92, 0x3a, 0xb0, 0x93, 0x3a, 0xee,
+            0x5d, 0xc9, 0x0d, 0x1a, 0x81, 0x88, 0x93, 0xbf,
+            0xeb, 0xc7, 0xaf, 0x30, 0x6c, 0x1c, 0xab, 0xc4,
+            0xc9, 0xe5, 0x7b, 0xba, 0xd5, 0xb4, 0x02, 0x13,
+            0x08, 0x50, 0x78, 0xac, 0xcb, 0xc4, 0x5f, 0x1b
         }
     };
 
     /* Customize context if needed */
     data->ctx = secp512k1_context_static;
 
-    secp512k1_scalar_set_b48(&data->scalar[0], init[0], NULL);
-    secp512k1_scalar_set_b48(&data->scalar[1], init[1], NULL);
-    secp512k1_fe_set_b48_limit(&data->fe[0], init[0]);
-    secp512k1_fe_set_b48_limit(&data->fe[1], init[1]);
-    secp512k1_fe_set_b48_limit(&data->fe[2], init[2]);
-    secp512k1_fe_set_b48_limit(&data->fe[3], init[3]);
+    secp512k1_scalar_set_b64(&data->scalar[0], init[0], NULL);
+    secp512k1_scalar_set_b64(&data->scalar[1], init[1], NULL);
+    secp512k1_fe_set_b64_limit(&data->fe[0], init[0]);
+    secp512k1_fe_set_b64_limit(&data->fe[1], init[1]);
+    secp512k1_fe_set_b64_limit(&data->fe[2], init[2]);
+    secp512k1_fe_set_b64_limit(&data->fe[3], init[3]);
     CHECK(secp512k1_ge_set_xo_var(&data->ge[0], &data->fe[0], 0));
     CHECK(secp512k1_ge_set_xo_var(&data->ge[1], &data->fe[1], 1));
     secp512k1_gej_set_ge(&data->gej[0], &data->ge[0]);
     secp512k1_gej_rescale(&data->gej[0], &data->fe[2]);
     secp512k1_gej_set_ge(&data->gej[1], &data->ge[1]);
     secp512k1_gej_rescale(&data->gej[1], &data->fe[3]);
-    memcpy(data->data, init[0], 48);
-    memcpy(data->data + 48, init[1], 48);
+    memcpy(data->data, init[0], 64);
+    memcpy(data->data + 64, init[1], 64);
 }
 
 static void bench_scalar_add(void* arg, int iters) {
@@ -356,48 +364,48 @@ static void bench_ecmult_wnaf(void* arg, int iters) {
     bench_inv *data = (bench_inv*)arg;
 
     for (i = 0; i < iters; i++) {
-        bits += secp512k1_ecmult_wnaf(data->wnaf, 384, &data->scalar[0], WINDOW_A);
+        bits += secp512k1_ecmult_wnaf(data->wnaf, 512, &data->scalar[0], WINDOW_A);
         overflow += secp512k1_scalar_add(&data->scalar[0], &data->scalar[0], &data->scalar[1]);
     }
     CHECK(overflow >= 0);
-    CHECK(bits <= 384*iters);
+    CHECK(bits <= 512*iters);
 }
 
-static void bench_sha384(void* arg, int iters) {
+static void bench_sha512(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp512k1_sha384 sha;
+    secp512k1_sha512 sha;
     const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp512k1_sha384_initialize(&sha);
-        secp512k1_sha384_write(hash_ctx, &sha, data->data, 48);
-        secp512k1_sha384_finalize(hash_ctx, &sha, data->data);
+        secp512k1_sha512_initialize(&sha);
+        secp512k1_sha512_write(hash_ctx, &sha, data->data, 64);
+        secp512k1_sha512_finalize(hash_ctx, &sha, data->data);
     }
 }
 
-static void bench_hmac_sha384(void* arg, int iters) {
+static void bench_hmac_sha512(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp512k1_hmac_sha384 hmac;
+    secp512k1_hmac_sha512 hmac;
     const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp512k1_hmac_sha384_initialize(hash_ctx, &hmac, data->data, 48);
-        secp512k1_hmac_sha384_write(hash_ctx, &hmac, data->data, 48);
-        secp512k1_hmac_sha384_finalize(hash_ctx, &hmac, data->data);
+        secp512k1_hmac_sha512_initialize(hash_ctx, &hmac, data->data, 64);
+        secp512k1_hmac_sha512_write(hash_ctx, &hmac, data->data, 64);
+        secp512k1_hmac_sha512_finalize(hash_ctx, &hmac, data->data);
     }
 }
 
-static void bench_rfc6979_hmac_sha384(void* arg, int iters) {
+static void bench_rfc6979_hmac_sha512(void* arg, int iters) {
     int i;
     bench_inv *data = (bench_inv*)arg;
-    secp512k1_rfc6979_hmac_sha384 rng;
+    secp512k1_rfc6979_hmac_sha512 rng;
     const secp512k1_hash_ctx *hash_ctx = &data->ctx->hash_ctx;
 
     for (i = 0; i < iters; i++) {
-        secp512k1_rfc6979_hmac_sha384_initialize(hash_ctx, &rng, data->data, 96);
-        secp512k1_rfc6979_hmac_sha384_generate(hash_ctx, &rng, data->data, 48);
+        secp512k1_rfc6979_hmac_sha512_initialize(hash_ctx, &rng, data->data, 128);
+        secp512k1_rfc6979_hmac_sha512_generate(hash_ctx, &rng, data->data, 64);
     }
 }
 
@@ -458,9 +466,9 @@ int main(int argc, char **argv) {
 
     if (d || have_flag(argc, argv, "ecmult") || have_flag(argc, argv, "wnaf")) run_benchmark("ecmult_wnaf", bench_ecmult_wnaf, bench_setup, NULL, &data, 10, iters);
 
-    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "sha384")) run_benchmark("hash_sha384", bench_sha384, bench_setup, NULL, &data, 10, iters);
-    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "hmac")) run_benchmark("hash_hmac_sha384", bench_hmac_sha384, bench_setup, NULL, &data, 10, iters);
-    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "rng6979")) run_benchmark("hash_rfc6979_hmac_sha384", bench_rfc6979_hmac_sha384, bench_setup, NULL, &data, 10, iters);
+    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "sha512")) run_benchmark("hash_sha512", bench_sha512, bench_setup, NULL, &data, 10, iters);
+    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "hmac")) run_benchmark("hash_hmac_sha512", bench_hmac_sha512, bench_setup, NULL, &data, 10, iters);
+    if (d || have_flag(argc, argv, "hash") || have_flag(argc, argv, "rng6979")) run_benchmark("hash_rfc6979_hmac_sha512", bench_rfc6979_hmac_sha512, bench_setup, NULL, &data, 10, iters);
 
     if (d || have_flag(argc, argv, "context")) run_benchmark("context_create", bench_context, bench_setup, NULL, &data, 10, iters);
 

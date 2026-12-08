@@ -45,9 +45,9 @@
 
 static int label_lookups;
 
-static const unsigned char *label_lookup_none(const unsigned char *label49, const void *label_context) {
+static const unsigned char *label_lookup_none(const unsigned char *label65, const void *label_context) {
     (void)label_context;
-    SECP512K1_CHECKMEM_CHECK(label49, 49);
+    SECP512K1_CHECKMEM_CHECK(label65, 65);
     label_lookups++;
     return NULL;
 }
@@ -59,8 +59,8 @@ static const unsigned char *label_lookup_none(const unsigned char *label49, cons
 #endif
 
 #ifdef ENABLE_MODULE_SCHNORRSIG
-static int nonce_function_custom(unsigned char *nonce48, const unsigned char *msg, size_t msglen, const unsigned char *key48, const unsigned char *xonly_pk48, const unsigned char *algo, size_t algolen, void *data) {
-    return secp512k1_nonce_function_bip340(nonce48, msg, msglen, key48, xonly_pk48, algo, algolen, data);
+static int nonce_function_custom(unsigned char *nonce64, const unsigned char *msg, size_t msglen, const unsigned char *key64, const unsigned char *xonly_pk64, const unsigned char *algo, size_t algolen, void *data) {
+    return secp512k1_nonce_function_bip340(nonce64, msg, msglen, key64, xonly_pk64, algo, algolen, data);
 }
 #endif
 
@@ -68,7 +68,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key);
 
 int main(void) {
     secp512k1_context* ctx;
-    unsigned char key[48];
+    unsigned char key[64];
     int ret, i;
 
     if (!SECP512K1_CHECKMEM_RUNNING()) {
@@ -80,7 +80,7 @@ int main(void) {
     /** In theory, testing with a single secret input should be sufficient:
      *  If control flow depended on secrets the tool would generate an error.
      */
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         key[i] = i + 65;
     }
 
@@ -88,7 +88,7 @@ int main(void) {
 
     /* Test context randomisation. Do this last because it leaves the context
      * tainted. */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_context_randomize(ctx, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret);
@@ -100,13 +100,13 @@ int main(void) {
 static void run_tests(secp512k1_context *ctx, unsigned char *key) {
     secp512k1_ecdsa_signature signature;
     secp512k1_pubkey pubkey;
-    size_t siglen = 106;
-    size_t outputlen = 49;
+    size_t siglen = 139;
+    size_t outputlen = 65;
     int i;
     int ret;
-    unsigned char msg[48];
-    unsigned char sig[106];
-    unsigned char spubkey[49];
+    unsigned char msg[64];
+    unsigned char sig[139];
+    unsigned char spubkey[65];
 #ifdef ENABLE_MODULE_RECOVERY
     secp512k1_ecdsa_recoverable_signature recoverable_signature;
     int recid;
@@ -116,11 +116,11 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 #endif
 #ifdef ENABLE_MODULE_SCHNORRSIG
     secp512k1_schnorrsig_extraparams extraparams = SECP512K1_SCHNORRSIG_EXTRAPARAMS_INIT;
-    unsigned char aux_rand[48] = { 0 };
+    unsigned char aux_rand[64] = { 0 };
 #endif
 #ifdef ENABLE_MODULE_ELLSWIFT
-    unsigned char ellswift[96];
-    static const unsigned char prefix[96] = {'t', 'e', 's', 't'};
+    unsigned char ellswift[128];
+    static const unsigned char prefix[128] = {'t', 'e', 's', 't'};
 #endif
 #ifdef ENABLE_MODULE_SILENTPAYMENTS
     secp512k1_xonly_pubkey generated_output;
@@ -128,7 +128,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
     secp512k1_silentpayments_recipient recipient;
     secp512k1_silentpayments_label label;
     const secp512k1_silentpayments_recipient *recipients[1];
-    unsigned char outpoint_smallest[52] = { 0 };
+    unsigned char outpoint_smallest[68] = { 0 };
     secp512k1_keypair sp_keypair;
     const secp512k1_keypair *sp_keypairs[1];
     const unsigned char *sp_seckeys[1];
@@ -137,19 +137,19 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
     uint32_t n_found_outputs;
     const secp512k1_xonly_pubkey *tx_outputs[2];
     secp512k1_silentpayments_prevouts_summary prevouts_summary;
-    unsigned char label_tweak[48] = { 0 };
+    unsigned char label_tweak[64] = { 0 };
     secp512k1_xonly_pubkey sp_xonly_pubkey;
     const secp512k1_xonly_pubkey *sp_xonly_pubkeys[1];
     secp512k1_pubkey sp_pubkey;
     const secp512k1_pubkey *sp_pubkeys[1];
 #endif
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         msg[i] = i + 1;
     }
 
     /* Test keygen. */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ec_pubkey_create(ctx, &pubkey, key);
     SECP512K1_CHECKMEM_DEFINE(&pubkey, sizeof(secp512k1_pubkey));
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
@@ -157,7 +157,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
     CHECK(secp512k1_ec_pubkey_serialize(ctx, spubkey, &outputlen, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
 
     /* Test signing. */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ecdsa_sign(ctx, &signature, msg, key, NULL, NULL);
     SECP512K1_CHECKMEM_DEFINE(&signature, sizeof(secp512k1_ecdsa_signature));
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
@@ -166,7 +166,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 
 #ifdef ENABLE_MODULE_ECDH
     /* Test ECDH. */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ecdh(ctx, msg, &pubkey, key, NULL, NULL);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
@@ -174,7 +174,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 
 #ifdef ENABLE_MODULE_RECOVERY
     /* Test signing a recoverable signature. */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ecdsa_sign_recoverable(ctx, &recoverable_signature, msg, key, NULL, NULL);
     SECP512K1_CHECKMEM_DEFINE(&recoverable_signature, sizeof(recoverable_signature));
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
@@ -183,42 +183,42 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
     CHECK(recid >= 0 && recid <= 3);
 #endif
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ec_seckey_verify(ctx, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ec_seckey_negate(ctx, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
-    SECP512K1_CHECKMEM_UNDEFINE(msg, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
+    SECP512K1_CHECKMEM_UNDEFINE(msg, 64);
     ret = secp512k1_ec_seckey_tweak_add(ctx, key, msg);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
-    SECP512K1_CHECKMEM_UNDEFINE(msg, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
+    SECP512K1_CHECKMEM_UNDEFINE(msg, 64);
     ret = secp512k1_ec_seckey_tweak_mul(ctx, key, msg);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
     /* Test keypair_create and keypair_xonly_tweak_add. */
 #ifdef ENABLE_MODULE_EXTRAKEYS
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
     /* The tweak is not treated as a secret in keypair_tweak_add */
-    SECP512K1_CHECKMEM_DEFINE(msg, 48);
+    SECP512K1_CHECKMEM_DEFINE(msg, 64);
     ret = secp512k1_keypair_xonly_tweak_add(ctx, &keypair, msg);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     SECP512K1_CHECKMEM_UNDEFINE(&keypair, sizeof(keypair));
     ret = secp512k1_keypair_sec(ctx, key, &keypair);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
@@ -226,37 +226,37 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 #endif
 
 #ifdef ENABLE_MODULE_SCHNORRSIG
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
-    ret = secp512k1_schnorrsig_sign48(ctx, sig, msg, &keypair, NULL);
+    ret = secp512k1_schnorrsig_sign64(ctx, sig, msg, &keypair, NULL);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
     SECP512K1_CHECKMEM_UNDEFINE(&keypair, sizeof(keypair));
-    ret = secp512k1_schnorrsig_sign_custom(ctx, sig, msg, 48, &keypair, NULL);
+    ret = secp512k1_schnorrsig_sign_custom(ctx, sig, msg, 64, &keypair, NULL);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
     extraparams.noncefp = NULL;
     extraparams.ndata = aux_rand;
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
     SECP512K1_CHECKMEM_UNDEFINE(&keypair, sizeof(keypair));
-    ret = secp512k1_schnorrsig_sign_custom(ctx, sig, msg, 48, &keypair, &extraparams);
+    ret = secp512k1_schnorrsig_sign_custom(ctx, sig, msg, 64, &keypair, &extraparams);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
     extraparams.noncefp = nonce_function_custom;
     extraparams.ndata = aux_rand;
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
@@ -271,7 +271,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
         secp512k1_pubkey pk;
         const secp512k1_pubkey *pk_ptr[1];
         secp512k1_xonly_pubkey agg_pk;
-        unsigned char session_secrand[48];
+        unsigned char session_secrand[64];
         uint64_t nonrepeating_cnt = 0;
         secp512k1_musig_secnonce secnonce;
         secp512k1_musig_pubnonce pubnonce;
@@ -280,11 +280,11 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
         secp512k1_musig_keyagg_cache cache;
         secp512k1_musig_session session;
         secp512k1_musig_partial_sig partial_sig;
-        unsigned char extra_input[48];
+        unsigned char extra_input[64];
 
         pk_ptr[0] = &pk;
         pubnonce_ptr[0] = &pubnonce;
-        SECP512K1_CHECKMEM_DEFINE(key, 48);
+        SECP512K1_CHECKMEM_DEFINE(key, 64);
         memcpy(session_secrand, key, sizeof(session_secrand));
         session_secrand[0] = session_secrand[0] + 1;
         memcpy(extra_input, key, sizeof(extra_input));
@@ -294,7 +294,7 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
         CHECK(secp512k1_keypair_pub(ctx, &pk, &keypair));
         CHECK(secp512k1_musig_pubkey_agg(ctx, &agg_pk, &cache, pk_ptr, 1));
 
-        SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+        SECP512K1_CHECKMEM_UNDEFINE(key, 64);
         SECP512K1_CHECKMEM_UNDEFINE(session_secrand, sizeof(session_secrand));
         SECP512K1_CHECKMEM_UNDEFINE(extra_input, sizeof(extra_input));
         ret = secp512k1_musig_nonce_gen(ctx, &secnonce, &pubnonce, session_secrand, key, &pk, msg, &cache, extra_input);
@@ -320,24 +320,24 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 #endif
 
 #ifdef ENABLE_MODULE_ELLSWIFT
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ellswift_create(ctx, ellswift, key, NULL);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_ellswift_create(ctx, ellswift, key, ellswift);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 
     for (i = 0; i < 2; i++) {
-        SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+        SECP512K1_CHECKMEM_UNDEFINE(key, 64);
         SECP512K1_CHECKMEM_DEFINE(&ellswift, sizeof(ellswift));
         ret = secp512k1_ellswift_xdh(ctx, msg, ellswift, ellswift, key, i, secp512k1_ellswift_xdh_hash_function_bip324, NULL);
         SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
         CHECK(ret == 1);
 
-        SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+        SECP512K1_CHECKMEM_UNDEFINE(key, 64);
         SECP512K1_CHECKMEM_DEFINE(&ellswift, sizeof(ellswift));
         ret = secp512k1_ellswift_xdh(ctx, msg, ellswift, ellswift, key, i, secp512k1_ellswift_xdh_hash_function_prefix, (void *)prefix);
         SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
@@ -347,28 +347,28 @@ static void run_tests(secp512k1_context *ctx, unsigned char *key) {
 #endif
 
 #ifdef ENABLE_MODULE_SILENTPAYMENTS
-    SECP512K1_CHECKMEM_DEFINE(key, 48);
+    SECP512K1_CHECKMEM_DEFINE(key, 64);
 
     generated_outputs[0] = &generated_output;
 
     /* Initialize recipient */
-    key[47] ^= 1;
+    key[63] ^= 1;
     CHECK(secp512k1_ec_pubkey_create(ctx, &recipient.spend_pubkey, key));
-    key[47] ^= (1 << 1);
+    key[63] ^= (1 << 1);
     recipient.index = 0;
     recipients[0] = &recipient;
 
     /* Set up secret keys */
-    SECP512K1_CHECKMEM_UNDEFINE(key, 48);
+    SECP512K1_CHECKMEM_UNDEFINE(key, 64);
     ret = secp512k1_keypair_create(ctx, &sp_keypair, key);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret);
-    key[47] ^= (1 << 2);
+    key[63] ^= (1 << 2);
     sp_keypairs[0] = &sp_keypair;
     sp_seckeys[0] = key;
 
     ret = secp512k1_silentpayments_recipient_label_create(ctx, &label, label_tweak, key, 0);
-    key[47] ^= (1 << 3);
+    key[63] ^= (1 << 3);
     SECP512K1_CHECKMEM_DEFINE(&ret, sizeof(ret));
     CHECK(ret == 1);
 

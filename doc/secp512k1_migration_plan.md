@@ -308,11 +308,11 @@ Because $\operatorname{SHA512}(\text{tag}) \parallel \operatorname{SHA512}(\text
 
 ## 8. Staged Implementation Roadmap (Milestone Order)
 
-1. **[ ] M1 — Parameter Generation, Primality Certificates & Security Proofs (`doc/`, `tools/`, `sage/`)**
-2. **[ ] M2 — 512-Bit SafeGCD & `SHA-512` Hash Layer (`src/modinv*`, `src/hash*`, `src/selftest.h`, `src/testrand*`)**
-3. **[ ] M3 — 512-Bit Field (`10x52` / `20x26`) & Scalar (`8x64` / `16x32` / 768-bit GLV) Layers**
-4. **[ ] M4 — Group, `ecmult*`, Precomputed Tables, X.690 Long-Form DER ECDSA & Core/Exhaustive Tests**
-5. **[ ] M5 — Optional Modules Tier 1 (`ecdh`, `recovery`, `extrakeys`, `schnorrsig`)**
-6. **[ ] M6 — Optional Modules Tier 2 (`musig`, `ellswift`, `silentpayments`) & `examples/`**
-7. **[ ] M7 — Isolated Mechanical Global Rename (`secp384k1` $\rightarrow$ `secp512k1`)**
-8. **[ ] M8 — Edge-Case Vectors, `ctime_tests`, Apple M5 Max Benchmarks & Documentation**
+1. **[x] M1 — Parameter Generation, Primality Certificates & Security Proofs (`doc/`, `tools/`, `sage/`)**
+2. **[x] M2 — 512-Bit SafeGCD & `SHA-512` Hash Layer (`src/modinv*`, `src/hash*`, `src/selftest.h`, `src/testrand*`)**
+3. **[x] M3 — 512-Bit Field (`10x52` / `20x26`) & Scalar (`8x64` / `16x32` / 768-bit GLV) Layers**
+4. **[x] M4 — Group, `ecmult*`, Precomputed Tables, X.690 Long-Form DER ECDSA & Core/Exhaustive Tests**
+5. **[x] M5 — Optional Modules Tier 1 (`ecdh`, `recovery`, `extrakeys`, `schnorrsig`)**
+6. **[x] M6 — Optional Modules Tier 2 (`musig`, `ellswift`, `silentpayments`) & `examples/`**
+7. **[x] M7 — Isolated Mechanical Global Rename (`secp384k1` $\rightarrow$ `secp512k1`)**
+8. **[x] M8 — Edge-Case Vectors, `ctime_tests`, Apple M5 Max Benchmarks & Documentation**

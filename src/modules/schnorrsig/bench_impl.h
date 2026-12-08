@@ -9,7 +9,7 @@
 
 #include "../../../include/secp512k1_schnorrsig.h"
 
-#define MSGLEN 48
+#define MSGLEN 64
 
 typedef struct {
     secp512k1_context *ctx;
@@ -25,7 +25,7 @@ static void bench_schnorrsig_sign(void* arg, int iters) {
     bench_schnorrsig_data *data = (bench_schnorrsig_data *)arg;
     int i;
     unsigned char msg[MSGLEN] = {0};
-    unsigned char sig[96];
+    unsigned char sig[128];
 
     for (i = 0; i < iters; i++) {
         msg[0] = i;
@@ -58,18 +58,18 @@ static void run_schnorrsig_bench(int iters, int argc, char** argv) {
 
     CHECK(MSGLEN >= 4);
     for (i = 0; i < iters; i++) {
-        unsigned char sk[48];
+        unsigned char sk[64];
         unsigned char *msg = malloc(MSGLEN);
-        unsigned char *sig = malloc(96);
+        unsigned char *sig = malloc(128);
         secp512k1_keypair *keypair = malloc(sizeof(*keypair));
-        unsigned char *pk_char = malloc(48);
+        unsigned char *pk_char = malloc(64);
         secp512k1_xonly_pubkey pk;
         msg[0] = sk[0] = i;
         msg[1] = sk[1] = i >> 8;
         msg[2] = sk[2] = i >> 16;
         msg[3] = sk[3] = i >> 24;
         memset(&msg[4], 'm', MSGLEN - 4);
-        memset(&sk[4], 's', 44);
+        memset(&sk[4], 's', 60);
 
         data.keypairs[i] = keypair;
         data.pk[i] = pk_char;

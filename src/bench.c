@@ -83,11 +83,11 @@ static void help(const char *executable_path, int default_iters) {
 
 typedef struct {
     secp512k1_context *ctx;
-    unsigned char msg[48];
-    unsigned char key[48];
-    unsigned char sig[106];
+    unsigned char msg[64];
+    unsigned char key[64];
+    unsigned char sig[139];
     size_t siglen;
-    unsigned char pubkey[49];
+    unsigned char pubkey[65];
     size_t pubkeylen;
 } bench_data;
 
@@ -114,10 +114,10 @@ static void bench_sign_setup(void* arg) {
     int i;
     bench_data *data = (bench_data*)arg;
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data->msg[i] = i + 1;
     }
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data->key[i] = i + 65;
     }
 }
@@ -126,16 +126,16 @@ static void bench_sign_run(void* arg, int iters) {
     int i;
     bench_data *data = (bench_data*)arg;
 
-    unsigned char sig[106] = { 0 };
+    unsigned char sig[139] = { 0 };
     for (i = 0; i < iters; i++) {
-        size_t siglen = 106;
+        size_t siglen = 139;
         int j;
         secp512k1_ecdsa_signature signature;
         CHECK(secp512k1_ecdsa_sign(data->ctx, &signature, data->msg, data->key, NULL, NULL));
         CHECK(secp512k1_ecdsa_signature_serialize_der(data->ctx, sig, &siglen, &signature));
-        for (j = 0; j < 48; j++) {
+        for (j = 0; j < 64; j++) {
             data->msg[j] = sig[j];
-            data->key[j] = sig[j + 48];
+            data->key[j] = sig[j + 64];
         }
     }
 }
@@ -144,7 +144,7 @@ static void bench_keygen_setup(void* arg) {
     int i;
     bench_data *data = (bench_data*)arg;
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data->key[i] = i + 65;
     }
 }
@@ -154,12 +154,12 @@ static void bench_keygen_run(void *arg, int iters) {
     bench_data *data = (bench_data*)arg;
 
     for (i = 0; i < iters; i++) {
-        unsigned char pub49[49];
-        size_t len = 49;
+        unsigned char pub65[65];
+        size_t len = 65;
         secp512k1_pubkey pubkey;
         CHECK(secp512k1_ec_pubkey_create(data->ctx, &pubkey, data->key));
-        CHECK(secp512k1_ec_pubkey_serialize(data->ctx, pub49, &len, &pubkey, SECP512K1_EC_COMPRESSED));
-        memcpy(data->key, pub49 + 1, 48);
+        CHECK(secp512k1_ec_pubkey_serialize(data->ctx, pub65, &len, &pubkey, SECP512K1_EC_COMPRESSED));
+        memcpy(data->key, pub65 + 1, 64);
     }
 }
 
@@ -267,17 +267,17 @@ int main(int argc, char** argv) {
     /* ECDSA benchmark */
     data.ctx = secp512k1_context_create(SECP512K1_CONTEXT_NONE);
 
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data.msg[i] = 1 + i;
     }
-    for (i = 0; i < 48; i++) {
+    for (i = 0; i < 64; i++) {
         data.key[i] = 33 + i;
     }
-    data.siglen = 106;
+    data.siglen = 139;
     CHECK(secp512k1_ecdsa_sign(data.ctx, &sig, data.msg, data.key, NULL, NULL));
     CHECK(secp512k1_ecdsa_signature_serialize_der(data.ctx, data.sig, &data.siglen, &sig));
     CHECK(secp512k1_ec_pubkey_create(data.ctx, &pubkey, data.key));
-    data.pubkeylen = 49;
+    data.pubkeylen = 65;
     CHECK(secp512k1_ec_pubkey_serialize(data.ctx, data.pubkey, &data.pubkeylen, &pubkey, SECP512K1_EC_COMPRESSED) == 1);
 
     print_output_table_header_row();

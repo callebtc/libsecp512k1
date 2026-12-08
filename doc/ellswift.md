@@ -1,4 +1,4 @@
-# ElligatorSwift for secp384k1 explained
+# ElligatorSwift for secp512k1 explained
 
 In this document we explain how the `ellswift` module implementation is related to the
 construction in the
@@ -7,25 +7,25 @@ paper by Jorge Chávez-Saab, Francisco Rodríguez-Henríquez, and Mehdi Tibouchi
 
 * [1. Introduction](#1-introduction)
 * [2. The decoding function](#2-the-decoding-function)
-  + [2.1 Decoding for `secp384k1`](#21-decoding-for-secp384k1)
+  + [2.1 Decoding for `secp512k1`](#21-decoding-for-secp512k1)
 * [3. The encoding function](#3-the-encoding-function)
   + [3.1 Switching to *v, w* coordinates](#31-switching-to-v-w-coordinates)
   + [3.2 Avoiding computing all inverses](#32-avoiding-computing-all-inverses)
   + [3.3 Finding the inverse](#33-finding-the-inverse)
   + [3.4 Dealing with special cases](#34-dealing-with-special-cases)
-  + [3.5 Encoding for `secp384k1`](#35-encoding-for-secp384k1)
+  + [3.5 Encoding for `secp512k1`](#35-encoding-for-secp512k1)
 * [4. Encoding and decoding full *(x, y)* coordinates](#4-encoding-and-decoding-full-x-y-coordinates)
-  + [4.1 Full *(x, y)* coordinates for `secp384k1`](#41-full-x-y-coordinates-for-secp384k1)
+  + [4.1 Full *(x, y)* coordinates for `secp512k1`](#41-full-x-y-coordinates-for-secp512k1)
 
 ## 1. Introduction
 
-The `ellswift` module effectively introduces a new 96-byte public key format, with the property
-that (uniformly random) public keys can be encoded as 96-byte arrays which are computationally
+The `ellswift` module effectively introduces a new 128-byte public key format, with the property
+that (uniformly random) public keys can be encoded as 128-byte arrays which are computationally
 indistinguishable from uniform byte arrays. The module provides functions to convert public keys
 from and to this format, as well as convenience functions for key generation and ECDH that operate
 directly on ellswift-encoded keys.
 
-The encoding consists of the concatenation of two (48-byte big endian) encoded field elements $u$
+The encoding consists of the concatenation of two (64-byte big endian) encoded field elements $u$
 and $t.$ Together they encode an x-coordinate on the curve $x$, or (see further) a full point $(x, y)$ on
 the curve.
 
@@ -51,12 +51,12 @@ almost all x-coordinates on the curve (all but at most 39) is close to two times
 
 First some definitions:
 * $\mathbb{F}$ is the finite field of size $q$, of characteristic 5 or more, and $q \equiv 1 \mod 3.$
-  * For `secp384k1`, $q = 2^{384} - 25454517$, which satisfies that requirement ($q \equiv 7 \pmod{12}$).
+  * For `secp512k1`, $q = 2^{512} - 115401765$, which satisfies that requirement ($q \equiv 7 \pmod{12}$).
 * Let $E$ be the elliptic curve of points $(x, y) \in \mathbb{F}^2$ for which $y^2 = x^3 + ax + b$, with $a$ and $b$
   public constants, for which $\Delta_E = -16(4a^3 + 27b^2)$ is a square, and at least one of $(-b \pm \sqrt{-3 \Delta_E} / 36)/2$ is a square.
   This implies that the order of $E$ is either odd, or a multiple of *4*.
   If $a=0$, this condition is always fulfilled.
-  * For `secp384k1`, $a=0$ and $b=10.$
+  * For `secp512k1`, $a=0$ and $b=3.$
 * Let the function $g(x) = x^3 + ax + b$, so the $E$ curve equation is also $y^2 = g(x).$
 * Let the function $h(x) = 3x^3 + 4a.$
 * Define $V$ as the set of solutions $(x_1, x_2, x_3, z)$ to $z^2 = g(x_1)g(x_2)g(x_3).$
@@ -118,7 +118,7 @@ $$
 \end{array}
 $$
 
-### 2.1 Decoding for `secp384k1`
+### 2.1 Decoding for `secp512k1`
 
 Put together and specialized for $a=0$ curves, decoding $(u, t)$ to an x-coordinate is:
 
@@ -144,8 +144,8 @@ but the approach here is simple enough and gives fairly uniform output even in t
 **Note**: in the paper these conditions result in $\infty$ as output, due to the use of projective coordinates there.
 We wish to avoid the need for callers to deal with this special case.
 
-This is implemented in `secp384k1_ellswift_xswiftec_frac_var` (which decodes to an x-coordinate represented as a fraction), and
-in `secp384k1_ellswift_xswiftec_var` (which outputs the actual x-coordinate).
+This is implemented in `secp512k1_ellswift_xswiftec_frac_var` (which decodes to an x-coordinate represented as a fraction), and
+in `secp512k1_ellswift_xswiftec_var` (which outputs the actual x-coordinate).
 
 ## 3. The encoding function
 
@@ -247,7 +247,7 @@ the loop can be simplified to only compute one of the inverses instead of all of
   * Let $t = G_{c,u}(x).$
   * If $t \neq \bot$, return $(u, t)$; restart loop otherwise.
 
-This is implemented in `secp384k1_ellswift_xelligatorswift_var`.
+This is implemented in `secp512k1_ellswift_xelligatorswift_var`.
 
 ### 3.3 Finding the inverse
 
@@ -365,7 +365,7 @@ for an $x$ for which $F_u(t) = x$ holds, except for these cases that will not be
 
 These cases form a negligible subset of all $(u, t)$ for cryptographically sized curves.
 
-### 3.5 Encoding for `secp384k1`
+### 3.5 Encoding for `secp512k1`
 
 Specialized for odd-ordered $a=0$ curves:
 
@@ -388,7 +388,7 @@ Specialized for odd-ordered $a=0$ curves:
   * If $c \in \\{4, 6\\}:$ return $w(\frac{-\sqrt{-3}+1}{2}u + v).$
   * If $c \in \\{5, 7\\}:$ return $w(\frac{-\sqrt{-3}-1}{2}u - v).$
 
-This is implemented in `secp384k1_ellswift_xswiftec_inv_var`.
+This is implemented in `secp512k1_ellswift_xswiftec_inv_var`.
 
 And the x-only ElligatorSwift encoding algorithm is still:
 
@@ -454,7 +454,7 @@ In the above logic, $sign$ can be implemented in several ways, such as parity of
 of the input field element (for prime-sized fields) or the quadratic residuosity (for fields where
 $-1$ is not square). The choice does not matter, as long as it only takes on two possible values, and for $x \neq 0$ it holds that $sign(x) \neq sign(-x)$.
 
-### 4.1 Full *(x, y)* coordinates for `secp384k1`
+### 4.1 Full *(x, y)* coordinates for `secp512k1`
 
 For $a=0$ curves, there is another option. Note that for those,
 the $P_u(t)$ function translates negations of $t$ to negations of (both) $X$ and $Y.$ Thus, we can use $sign(t)$ to
@@ -471,13 +471,13 @@ as decoder:
 * Let $y = \sqrt{g(x)}.$
 * Return $(x, y)$ if $sign(y) = sign(t)$; $(x, -y)$ otherwise.
 
-This is implemented in `secp384k1_ellswift_swiftec_var`. The used $sign(x)$ function is the parity of $x$ when represented as in integer in $[0,q).$
+This is implemented in `secp512k1_ellswift_swiftec_var`. The used $sign(x)$ function is the parity of $x$ when represented as in integer in $[0,q).$
 
 The corresponding encoder would invoke the x-only one, but negating the output $t$ if $sign(t) \neq sign(y).$
 
-This is implemented in `secp384k1_ellswift_elligatorswift_var`.
+This is implemented in `secp512k1_ellswift_elligatorswift_var`.
 
 Note that this is only intended for encoding points where both the x-coordinate and y-coordinate are unpredictable. When encoding x-only points
 where the y-coordinate is implicitly even (or implicitly square, or implicitly in $[0,q/2]$), the encoder in
-[Section 3.5](#35-encoding-for-secp384k1) must be used, or a bias is reintroduced that undoes all the benefit of using ElligatorSwift
+[Section 3.5](#35-encoding-for-secp512k1) must be used, or a bias is reintroduced that undoes all the benefit of using ElligatorSwift
 in the first place.

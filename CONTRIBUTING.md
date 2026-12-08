@@ -1,35 +1,35 @@
-# Contributing to libsecp384k1
+# Contributing to libsecp512k1
 
 ## Scope
 
-`libsecp384k1` is a high-assurance C library for elliptic curve cryptography on the custom 384-bit GLV curve `secp384k1` ($y^2 = x^3 + 10$ over $\mathbb{F}_p$, $p = 2^{384} - 25454517$), not a general-purpose cryptography library.
+`libsecp512k1` is a high-assurance C library for elliptic curve cryptography on the custom 512-bit GLV curve `secp512k1` ($y^2 = x^3 + 3$ over $\mathbb{F}_p$, $p = 2^{512} - 115401765$), not a general-purpose cryptography library.
 
 ## Adding new functionality or modules
 
-The `libsecp384k1` project welcomes contributions in the form of bug fixes, optimizations, or modules within the project's scope.
+The `libsecp512k1` project welcomes contributions in the form of bug fixes, optimizations, or modules within the project's scope.
 
 Contributors are recommended to provide the following in addition to new code:
 
 * **Specification:**
     A specification helps significantly in reviewing new code as it provides documentation and context.
     It may justify design decisions, give motivation, and outline security goals.
-    If the specification contains pseudocode, a reference implementation, or test vectors, these can be used to compare with the proposed `libsecp384k1` code.
+    If the specification contains pseudocode, a reference implementation, or test vectors, these can be used to compare with the proposed `libsecp512k1` code.
 * **Security Arguments:**
-    In addition to defining the security goals, it should be argued that the new functionality meets these goals while preserving the minimal-deviation and constant-time principles of `libsecp384k1`.
+    In addition to defining the security goals, it should be argued that the new functionality meets these goals while preserving the minimal-deviation and constant-time principles of `libsecp512k1`.
 
 The proposed code must be of high quality, including API documentation and tests, as well as featuring a misuse-resistant API design.
 
 ## Communication channels
 
-Communication about `libsecp384k1` occurs on the GitHub repository: https://github.com/callebtc/secp384k1 (issues and pull requests).
+Communication about `libsecp512k1` occurs on the GitHub repository: https://github.com/callebtc/libsecp512k1 (issues and pull requests).
 
 ## Contributor workflow & peer review
 
 ### Coding conventions
 
-`libsecp384k1` maintains the following coding conventions:
+`libsecp512k1` maintains the following coding conventions:
 
-* No runtime heap allocation (e.g., no `malloc`) unless explicitly requested by the caller (via `secp384k1_context_create` or `secp384k1_scratch_space_create`, for example). Moreover, it should be possible to use the library without any heap allocations.
+* No runtime heap allocation (e.g., no `malloc`) unless explicitly requested by the caller (via `secp512k1_context_create` or `secp512k1_scratch_space_create`, for example). Moreover, it should be possible to use the library without any heap allocations.
 * The tests should cover all lines and branches of the library (see [Test coverage](#coverage)).
 * Operations involving secret data should be tested for being constant time with respect to the secrets (see [src/ctime_tests.c](src/ctime_tests.c)).
 * Local variables containing secret data should be cleared explicitly to try to delete secrets from memory.
@@ -41,22 +41,22 @@ Communication about `libsecp384k1` occurs on the GitHub repository: https://gith
 * New code should adhere to the style of surrounding code.
 * The code conforms to C89/C90. Most notably, only `/* ... */` comments are allowed (no `//` line comments), and any declarations in a `{ ... }` block must appear at the beginning of the block before any statements:
     ```C
-    void secp384k1_foo(void) {
+    void secp512k1_foo(void) {
         unsigned int x;              /* declaration */
         int y = 2*x;                 /* declaration */
         x = 17;                      /* statement */
         {
             int a, b;                /* declaration */
             a = x + y;               /* statement */
-            secp384k1_bar(x, &b);    /* statement */
+            secp512k1_bar(x, &b);    /* statement */
         }
     }
     ```
 * Use `unsigned int` instead of just `unsigned`.
 * Use `void *ptr` instead of `void* ptr`.
-* Arguments of the publicly-facing API must follow the order defined in [include/secp384k1.h](include/secp384k1.h).
+* Arguments of the publicly-facing API must follow the order defined in [include/secp512k1.h](include/secp512k1.h).
 * User-facing comment lines in headers should be limited to 80 chars if possible.
-* All identifiers in file scope should start with `secp384k1_`.
+* All identifiers in file scope should start with `secp512k1_`.
 * Avoid trailing whitespace.
 * Use `EXIT_SUCCESS`/`EXIT_FAILURE` (defined in `stdlib.h`) to indicate program execution status for examples and other binaries.
 
@@ -85,7 +85,7 @@ To create an HTML report with annotated source code:
 
 #### Exhaustive tests
 
-There are tests of several functions in which a small prime-order GLV subgroup over $\mathbb{F}_p$ replaces `secp384k1`.
+There are tests of several functions in which a small prime-order GLV subgroup over $\mathbb{F}_p$ replaces `secp512k1`.
 These tests are *exhaustive* since they provide all elements and scalars of the small group as input arguments (see [src/tests_exhaustive.c](src/tests_exhaustive.c)).
 
 ### Benchmarks
