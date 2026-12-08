@@ -12,19 +12,19 @@
 #include "../../hash.h"
 
 /** c1 = (sqrt(-3)-1)/2 */
-static const secp384k1_fe secp384k1_ellswift_c1 = SECP384K1_FE_CONST(0xfd555c6a, 0x4f68ff0c, 0x6d755a83, 0x54984168, 0xedfc9a3e, 0x962a52f1, 0x71bf6ebe, 0x1418be85, 0xc51d1e52, 0xa9ff5c4f, 0xdf2e6459, 0x20891f0d);
+static const secp384k1_fe secp384k1_ellswift_c1 = SECP384K1_FE_CONST(0xbdc02cf7, 0xb389ed8d, 0xfb274d03, 0xf0bd3977, 0x8ff4b11a, 0xb89ba4d2, 0xea6ece04, 0x733fee92, 0x96360825, 0x2706acec, 0x1cd1d6ee, 0xc030dc88, 0x1f070c01, 0x9485a07a, 0xfdf6e195, 0xc499206d);
 /** c2 = (-sqrt(-3)-1)/2 = -(c1+1) */
-static const secp384k1_fe secp384k1_ellswift_c2 = SECP384K1_FE_CONST(0x02aaa395, 0xb09700f3, 0x928aa57c, 0xab67be97, 0x120365c1, 0x69d5ad0e, 0x8e409141, 0xebe7417a, 0x3ae2e1ad, 0x5600a3b0, 0x20d19ba6, 0xddf2793d);
+static const secp384k1_fe secp384k1_ellswift_c2 = SECP384K1_FE_CONST(0x423fd308, 0x4c761272, 0x04d8b2fc, 0x0f42c688, 0x700b4ee5, 0x47645b2d, 0x159131fb, 0x8cc0116d, 0x69c9f7da, 0xd8f95313, 0xe32e2911, 0x3fcf2377, 0xe0f8f3fe, 0x6b7a5f85, 0x02091e6a, 0x3485fb6d);
 /** c3 = (-sqrt(-3)+1)/2 = -c1 = c2+1 */
-static const secp384k1_fe secp384k1_ellswift_c3 = SECP384K1_FE_CONST(0x02aaa395, 0xb09700f3, 0x928aa57c, 0xab67be97, 0x120365c1, 0x69d5ad0e, 0x8e409141, 0xebe7417a, 0x3ae2e1ad, 0x5600a3b0, 0x20d19ba6, 0xddf2793e);
+static const secp384k1_fe secp384k1_ellswift_c3 = SECP384K1_FE_CONST(0x423fd308, 0x4c761272, 0x04d8b2fc, 0x0f42c688, 0x700b4ee5, 0x47645b2d, 0x159131fb, 0x8cc0116d, 0x69c9f7da, 0xd8f95313, 0xe32e2911, 0x3fcf2377, 0xe0f8f3fe, 0x6b7a5f85, 0x02091e6a, 0x3485fb6e);
 /** c4 = (sqrt(-3)+1)/2 = -c2 = c1+1 */
-static const secp384k1_fe secp384k1_ellswift_c4 = SECP384K1_FE_CONST(0xfd555c6a, 0x4f68ff0c, 0x6d755a83, 0x54984168, 0xedfc9a3e, 0x962a52f1, 0x71bf6ebe, 0x1418be85, 0xc51d1e52, 0xa9ff5c4f, 0xdf2e6459, 0x20891f0e);
+static const secp384k1_fe secp384k1_ellswift_c4 = SECP384K1_FE_CONST(0xbdc02cf7, 0xb389ed8d, 0xfb274d03, 0xf0bd3977, 0x8ff4b11a, 0xb89ba4d2, 0xea6ece04, 0x733fee92, 0x96360825, 0x2706acec, 0x1cd1d6ee, 0xc030dc88, 0x1f070c01, 0x9485a07a, 0xfdf6e195, 0xc499206e);
 
 /** Decode ElligatorSwift encoding (u, t) to a fraction xn/xd representing a curve X coordinate. */
 static void secp384k1_ellswift_xswiftec_frac_var(secp384k1_fe *xn, secp384k1_fe *xd, const secp384k1_fe *u, const secp384k1_fe *t) {
     /* The implemented algorithm is the following (all operations in GF(p)):
      *
-     * - Let c0 = sqrt(-3) = 0xfaaab8d49ed1fe18daeab506a93082d1dbf9347d2c54a5e2e37edd7c28317d0b8a3a3ca553feb89fbe5cc8b24296a5d0.
+     * - Let c0 = sqrt(-3) = 0x7b8059ef6713db1bf64e9a07e17a72ef1fe96235713749a5d4dd9c08e67fdd252c6c104a4e0d59d839a3addd8061b9103e0e1803290b40f5fbedc32b90132500.
      * - If u = 0, set u = 1.
      * - If t = 0, set t = 1.
      * - If u^3+B+t^2 = 0, set t = 2*t.
@@ -265,13 +265,13 @@ static int secp384k1_ellswift_xswiftec_inv_var(secp384k1_fe *t, const secp384k1_
     return 1;
 }
 
-/** Use SHA384 as a PRNG, returning SHA384(hasher || cnt).
+/** Use SHA512 as a PRNG, returning SHA512(hasher || cnt).
  *
- * hasher is a SHA384 object to which an incrementing 4-byte counter is written to generate randomness.
- * Writing 21 minimum bytes (4 bytes for counter, plus >= 17 bytes for the SHA384 padding) cannot cross
- * a 128-byte block size boundary (to make sure it only triggers a single SHA384 compression). */
-static void secp384k1_ellswift_prng(const secp384k1_hash_ctx *hash_ctx, unsigned char* out48, const secp384k1_sha384 *hasher, uint32_t cnt) {
-    secp384k1_sha384 hash = *hasher;
+ * hasher is a SHA512 object to which an incrementing 4-byte counter is written to generate randomness.
+ * Writing 21 minimum bytes (4 bytes for counter, plus >= 17 bytes for the SHA512 padding) cannot cross
+ * a 128-byte block size boundary (to make sure it only triggers a single SHA512 compression). */
+static void secp384k1_ellswift_prng(const secp384k1_hash_ctx *hash_ctx, unsigned char* out64, const secp384k1_sha512 *hasher, uint32_t cnt) {
+    secp384k1_sha512 hash = *hasher;
     unsigned char buf4[4];
 #ifdef VERIFY
     size_t blocks = hash.bytes >> 7;
@@ -280,27 +280,27 @@ static void secp384k1_ellswift_prng(const secp384k1_hash_ctx *hash_ctx, unsigned
     buf4[1] = cnt >> 8;
     buf4[2] = cnt >> 16;
     buf4[3] = cnt >> 24;
-    secp384k1_sha384_write(hash_ctx, &hash, buf4, 4);
-    secp384k1_sha384_finalize(hash_ctx, &hash, out48);
+    secp384k1_sha512_write(hash_ctx, &hash, buf4, 4);
+    secp384k1_sha512_finalize(hash_ctx, &hash, out64);
 
-    /* Writing and finalizing together should trigger exactly one SHA384 compression. */
+    /* Writing and finalizing together should trigger exactly one SHA512 compression. */
     VERIFY_CHECK(((hash.bytes) >> 7) == (blocks + 1));
 }
 
 /** Find an ElligatorSwift encoding (u, t) for X coordinate x, and random Y coordinate.
  *
- * u48 is the 48-byte big endian encoding of u; t is the output field element t that still
+ * u64 is the 64-byte big endian encoding of u; t is the output field element t that still
  * needs encoding.
  *
  * hasher is a hasher in the secp384k1_ellswift_prng sense, with the same restrictions. */
-static void secp384k1_ellswift_xelligatorswift_var(const secp384k1_context *ctx, unsigned char *u48, secp384k1_fe *t, const secp384k1_fe *x, const secp384k1_sha384 *hasher) {
+static void secp384k1_ellswift_xelligatorswift_var(const secp384k1_context *ctx, unsigned char *u64, secp384k1_fe *t, const secp384k1_fe *x, const secp384k1_sha512 *hasher) {
     /* Pool of 3-bit branch values. */
-    unsigned char branch_hash[48];
+    unsigned char branch_hash[64];
     /* Number of 3-bit values in branch_hash left. */
     int branches_left = 0;
     /* Field elements u and branch values are extracted from RNG based on hasher for consecutive
-     * values of cnt. cnt==0 is first used to populate a pool of 96 4-bit branch values. The 96
-     * cnt values that follow are used to generate field elements u. cnt==97 (and multiples
+     * values of cnt. cnt==0 is first used to populate a pool of 128 4-bit branch values. The 128
+     * cnt values that follow are used to generate field elements u. cnt==129 (and multiples
      * thereof) are used to repopulate the pool and start over, if that were ever necessary.
      * On average, 4 iterations are needed. */
     uint32_t cnt = 0;
@@ -310,15 +310,15 @@ static void secp384k1_ellswift_xelligatorswift_var(const secp384k1_context *ctx,
         /* If the pool of branch values is empty, populate it. */
         if (branches_left == 0) {
             secp384k1_ellswift_prng(&ctx->hash_ctx, branch_hash, hasher, cnt++);
-            branches_left = 96;
+            branches_left = 128;
         }
         /* Take a 3-bit branch value from the branch pool (top bit is discarded). */
         --branches_left;
         branch = (branch_hash[branches_left >> 1] >> ((branches_left & 1) << 2)) & 7;
         /* Compute a new u value by hashing. */
-        secp384k1_ellswift_prng(&ctx->hash_ctx, u48, hasher, cnt++);
-        /* overflow is not a problem (we prefer uniform u48 over uniform u). */
-        secp384k1_fe_set_b48_mod(&u, u48);
+        secp384k1_ellswift_prng(&ctx->hash_ctx, u64, hasher, cnt++);
+        /* overflow is not a problem (we prefer uniform u64 over uniform u). */
+        secp384k1_fe_set_b64_mod(&u, u64);
         /* Since u is the output of a hash, it should practically never be 0. We could apply the
          * u=0 to u=1 correction here too to deal with that case still, but it's such a low
          * probability event that we do not bother. */
@@ -335,8 +335,8 @@ static void secp384k1_ellswift_xelligatorswift_var(const secp384k1_context *ctx,
  * as input, and returns an encoding that matches the provided Y coordinate rather than a random
  * one.
  */
-static void secp384k1_ellswift_elligatorswift_var(const secp384k1_context *ctx, unsigned char *u48, secp384k1_fe *t, const secp384k1_ge *p, const secp384k1_sha384 *hasher) {
-    secp384k1_ellswift_xelligatorswift_var(ctx, u48, t, &p->x, hasher);
+static void secp384k1_ellswift_elligatorswift_var(const secp384k1_context *ctx, unsigned char *u64, secp384k1_fe *t, const secp384k1_ge *p, const secp384k1_sha512 *hasher) {
+    secp384k1_ellswift_xelligatorswift_var(ctx, u64, t, &p->x, hasher);
     secp384k1_fe_normalize_var(t);
     if (secp384k1_fe_is_odd(t) != secp384k1_fe_is_odd(&p->y)) {
         secp384k1_fe_negate(t, t, 1);
@@ -344,225 +344,201 @@ static void secp384k1_ellswift_elligatorswift_var(const secp384k1_context *ctx, 
     }
 }
 
-/** Set hash state to the TaggedHash384 prefix for "secp384k1_ellswift_encode". */
-static void secp384k1_ellswift_sha384_init_encode(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0xa0, 0x98, 0x12, 0xa5, 0x86, 0x0c, 0xe7, 0x46,
-        0x18, 0x23, 0x81, 0x7c, 0xdb, 0x2a, 0xbd, 0xf0,
-        0x0b, 0x86, 0x1b, 0xb0, 0x78, 0xdb, 0x83, 0x03,
-        0x76, 0x47, 0xa1, 0x43, 0x04, 0x48, 0x6e, 0xaa,
-        0x90, 0xc1, 0x48, 0xe4, 0x21, 0x29, 0xbf, 0x91,
-        0x1b, 0x99, 0x5c, 0x3e, 0xf5, 0x00, 0x52, 0x99,
-        0xa0, 0x98, 0x12, 0xa5, 0x86, 0x0c, 0xe7, 0x46,
-        0x18, 0x23, 0x81, 0x7c, 0xdb, 0x2a, 0xbd, 0xf0,
-        0x0b, 0x86, 0x1b, 0xb0, 0x78, 0xdb, 0x83, 0x03,
-        0x76, 0x47, 0xa1, 0x43, 0x04, 0x48, 0x6e, 0xaa,
-        0x90, 0xc1, 0x48, 0xe4, 0x21, 0x29, 0xbf, 0x91,
-        0x1b, 0x99, 0x5c, 0x3e, 0xf5, 0x00, 0x52, 0x99
+/** Set hash state to the TaggedHash512 midstate for "secp512k1_ellswift_encode". */
+static void secp384k1_ellswift_sha512_init_encode(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0xb03fa79d4821a3b9ULL, (uint64_t)0xc1fda9a327277978ULL,
+        (uint64_t)0xa8bc77f8922b588bULL, (uint64_t)0x2f414114df24e72fULL,
+        (uint64_t)0x1b7479712ddc159dULL, (uint64_t)0xacd6fb5a14e41df9ULL,
+        (uint64_t)0x7ce5db5eb63a0492ULL, (uint64_t)0x66f046f2367a7ab1ULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
-int secp384k1_ellswift_encode(const secp384k1_context *ctx, unsigned char *ell96, const secp384k1_pubkey *pubkey, const unsigned char *rnd48) {
+int secp384k1_ellswift_encode(const secp384k1_context *ctx, unsigned char *ell128, const secp384k1_pubkey *pubkey, const unsigned char *rnd64) {
     secp384k1_ge p;
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(ell96 != NULL);
+    ARG_CHECK(ell128 != NULL);
     ARG_CHECK(pubkey != NULL);
-    ARG_CHECK(rnd48 != NULL);
+    ARG_CHECK(rnd64 != NULL);
 
     if (secp384k1_pubkey_load(ctx, &p, pubkey)) {
         secp384k1_fe t;
-        unsigned char p160[160] = {0};
-        secp384k1_sha384 hash;
+        unsigned char p128[128] = {0};
+        secp384k1_sha512 hash;
 
-        /* Set up hasher state; the used RNG is H(pubkey || "\x00"*111 || rnd48 || cnt++), using
-         * TaggedHash384 with tag "secp384k1_ellswift_encode" (96+160 = 256 bytes = 2 SHA384 blocks). */
-        secp384k1_ellswift_sha384_init_encode(&hash);
-        secp384k1_ge_serialize49(&p, p160);
-        secp384k1_sha384_write(&ctx->hash_ctx, &hash, p160, sizeof(p160));
-        secp384k1_sha384_write(&ctx->hash_ctx, &hash, rnd48, 48);
+        /* Set up hasher state; the used RNG is H(pubkey || "\x00"*63 || rnd64 || cnt++), using
+         * TaggedHash512 with tag "secp512k1_ellswift_encode" (128+128 = 256 bytes = 2 SHA512 blocks). */
+        secp384k1_ellswift_sha512_init_encode(&hash);
+        secp384k1_ge_serialize65(&p, p128);
+        secp384k1_sha512_write(&ctx->hash_ctx, &hash, p128, sizeof(p128));
+        secp384k1_sha512_write(&ctx->hash_ctx, &hash, rnd64, 64);
 
         /* Compute ElligatorSwift encoding and construct output. */
-        secp384k1_ellswift_elligatorswift_var(ctx, ell96, &t, &p, &hash); /* puts u in ell96[0..48] */
-        secp384k1_fe_get_b48(ell96 + 48, &t); /* puts t in ell96[48..96] */
+        secp384k1_ellswift_elligatorswift_var(ctx, ell128, &t, &p, &hash); /* puts u in ell128[0..64] */
+        secp384k1_fe_get_b64(ell128 + 64, &t); /* puts t in ell128[64..128] */
         return 1;
     }
     /* Only reached in case the provided pubkey is invalid. */
-    memset(ell96, 0, 96);
+    memset(ell128, 0, 128);
     return 0;
 }
 
-/** Set hash state to the TaggedHash384 prefix for "secp384k1_ellswift_create". */
-static void secp384k1_ellswift_sha384_init_create(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0xc2, 0xe2, 0x41, 0xc6, 0x0e, 0x38, 0x6c, 0xf2,
-        0xbd, 0x7d, 0x1b, 0xc8, 0x62, 0x72, 0x40, 0x6b,
-        0x8c, 0x5c, 0x84, 0x70, 0x5c, 0x67, 0x1a, 0xac,
-        0x7b, 0xb4, 0x43, 0x5b, 0x9b, 0xc5, 0xf4, 0x3f,
-        0x79, 0x80, 0x79, 0x7c, 0xd2, 0x66, 0x20, 0xc4,
-        0x9c, 0x15, 0x99, 0xf9, 0x15, 0x46, 0x4f, 0x33,
-        0xc2, 0xe2, 0x41, 0xc6, 0x0e, 0x38, 0x6c, 0xf2,
-        0xbd, 0x7d, 0x1b, 0xc8, 0x62, 0x72, 0x40, 0x6b,
-        0x8c, 0x5c, 0x84, 0x70, 0x5c, 0x67, 0x1a, 0xac,
-        0x7b, 0xb4, 0x43, 0x5b, 0x9b, 0xc5, 0xf4, 0x3f,
-        0x79, 0x80, 0x79, 0x7c, 0xd2, 0x66, 0x20, 0xc4,
-        0x9c, 0x15, 0x99, 0xf9, 0x15, 0x46, 0x4f, 0x33
+/** Set hash state to the TaggedHash512 midstate for "secp512k1_ellswift_create". */
+static void secp384k1_ellswift_sha512_init_create(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0xe5bda7679565aa64ULL, (uint64_t)0xe79b3b69ba80c437ULL,
+        (uint64_t)0xf68e38fd11871aceULL, (uint64_t)0x180b880983e41d63ULL,
+        (uint64_t)0xd347804f269add8dULL, (uint64_t)0x15aed13495eff821ULL,
+        (uint64_t)0x4da9aa2e4891b2e7ULL, (uint64_t)0xa5a875eb7dbc4c1bULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
-int secp384k1_ellswift_create(const secp384k1_context *ctx, unsigned char *ell96, const unsigned char *seckey48, const unsigned char *auxrnd48) {
+int secp384k1_ellswift_create(const secp384k1_context *ctx, unsigned char *ell128, const unsigned char *seckey64, const unsigned char *auxrnd64) {
     secp384k1_ge p;
     secp384k1_fe t;
-    secp384k1_sha384 hash;
+    secp384k1_sha512 hash;
     secp384k1_scalar seckey_scalar;
     int ret;
-    static const unsigned char zero112[112] = {0};
+    static const unsigned char zero64[64] = {0};
 
     /* Sanity check inputs. */
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(ell96 != NULL);
-    memset(ell96, 0, 96);
+    ARG_CHECK(ell128 != NULL);
+    memset(ell128, 0, 128);
     ARG_CHECK(secp384k1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
-    ARG_CHECK(seckey48 != NULL);
+    ARG_CHECK(seckey64 != NULL);
 
     /* Compute (affine) public key */
-    ret = secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &seckey_scalar, &p, seckey48);
+    ret = secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &seckey_scalar, &p, seckey64);
     secp384k1_declassify(ctx, &p, sizeof(p)); /* not constant time in produced pubkey */
     secp384k1_fe_normalize_var(&p.x);
     secp384k1_fe_normalize_var(&p.y);
 
-    /* Set up hasher state. The used RNG is H(seckey48 || "\x00"*112 [|| auxrnd48] || cnt++),
-     * using TaggedHash384 with tag "secp384k1_ellswift_create" (96+48+112 = 256 bytes = 2 SHA384 blocks). */
-    secp384k1_ellswift_sha384_init_create(&hash);
-    secp384k1_sha384_write(&ctx->hash_ctx, &hash, seckey48, 48);
-    secp384k1_sha384_write(&ctx->hash_ctx, &hash, zero112, sizeof(zero112));
-    /* Declassify only hash state. All 48 bytes of seckey48 have been compressed into hash.s. */
+    /* Set up hasher state. The used RNG is H(seckey64 || "\x00"*64 [|| auxrnd64] || cnt++),
+     * using TaggedHash512 with tag "secp512k1_ellswift_create" (128+64+64 = 256 bytes = 2 SHA512 blocks). */
+    secp384k1_ellswift_sha512_init_create(&hash);
+    secp384k1_sha512_write(&ctx->hash_ctx, &hash, seckey64, 64);
+    secp384k1_sha512_write(&ctx->hash_ctx, &hash, zero64, sizeof(zero64));
+    /* Declassify only hash state. All 64 bytes of seckey64 have been compressed into hash.s. */
     secp384k1_declassify(ctx, &hash.s, sizeof(hash.s));
-    if (auxrnd48) secp384k1_sha384_write(&ctx->hash_ctx, &hash, auxrnd48, 48);
+    if (auxrnd64) secp384k1_sha512_write(&ctx->hash_ctx, &hash, auxrnd64, 64);
 
     /* Compute ElligatorSwift encoding and construct output. */
-    secp384k1_ellswift_elligatorswift_var(ctx, ell96, &t, &p, &hash); /* puts u in ell96[0..48] */
-    secp384k1_fe_get_b48(ell96 + 48, &t); /* puts t in ell96[48..96] */
+    secp384k1_ellswift_elligatorswift_var(ctx, ell128, &t, &p, &hash); /* puts u in ell128[0..64] */
+    secp384k1_fe_get_b64(ell128 + 64, &t); /* puts t in ell128[64..128] */
 
-    secp384k1_memczero(ell96, 96, !ret);
+    secp384k1_memczero(ell128, 128, !ret);
     secp384k1_scalar_clear(&seckey_scalar);
-    secp384k1_sha384_clear(&hash);
+    secp384k1_sha512_clear(&hash);
 
     return ret;
 }
 
-int secp384k1_ellswift_decode(const secp384k1_context *ctx, secp384k1_pubkey *pubkey, const unsigned char *ell96) {
+int secp384k1_ellswift_decode(const secp384k1_context *ctx, secp384k1_pubkey *pubkey, const unsigned char *ell128) {
     secp384k1_fe u, t;
     secp384k1_ge p;
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(pubkey != NULL);
-    ARG_CHECK(ell96 != NULL);
+    ARG_CHECK(ell128 != NULL);
 
-    secp384k1_fe_set_b48_mod(&u, ell96);
-    secp384k1_fe_set_b48_mod(&t, ell96 + 48);
+    secp384k1_fe_set_b64_mod(&u, ell128);
+    secp384k1_fe_set_b64_mod(&t, ell128 + 64);
     secp384k1_fe_normalize_var(&t);
     secp384k1_ellswift_swiftec_var(&p, &u, &t);
     secp384k1_pubkey_save(pubkey, &p);
     return 1;
 }
 
-static int ellswift_xdh_hash_function_prefix_impl(const secp384k1_hash_ctx *hash_ctx, unsigned char *output, const unsigned char *x48, const unsigned char *ell_a96, const unsigned char *ell_b96, void *data) {
-    secp384k1_sha384 sha;
+static int ellswift_xdh_hash_function_prefix_impl(const secp384k1_hash_ctx *hash_ctx, unsigned char *output, const unsigned char *x64, const unsigned char *ell_a128, const unsigned char *ell_b128, void *data) {
+    secp384k1_sha512 sha;
 
-    secp384k1_sha384_initialize(&sha);
-    secp384k1_sha384_write(hash_ctx, &sha, data, 96);
-    secp384k1_sha384_write(hash_ctx, &sha, ell_a96, 96);
-    secp384k1_sha384_write(hash_ctx, &sha, ell_b96, 96);
-    secp384k1_sha384_write(hash_ctx, &sha, x48, 48);
-    secp384k1_sha384_finalize(hash_ctx, &sha, output);
-    secp384k1_sha384_clear(&sha);
+    secp384k1_sha512_initialize(&sha);
+    secp384k1_sha512_write(hash_ctx, &sha, data, 128);
+    secp384k1_sha512_write(hash_ctx, &sha, ell_a128, 128);
+    secp384k1_sha512_write(hash_ctx, &sha, ell_b128, 128);
+    secp384k1_sha512_write(hash_ctx, &sha, x64, 64);
+    secp384k1_sha512_finalize(hash_ctx, &sha, output);
+    secp384k1_sha512_clear(&sha);
 
     return 1;
 }
 
-static int ellswift_xdh_hash_function_prefix(unsigned char *output, const unsigned char *x48, const unsigned char *ell_a96, const unsigned char *ell_b96, void *data) {
-    return ellswift_xdh_hash_function_prefix_impl(&secp384k1_context_static->hash_ctx, output, x48, ell_a96, ell_b96, data);
+static int ellswift_xdh_hash_function_prefix(unsigned char *output, const unsigned char *x64, const unsigned char *ell_a128, const unsigned char *ell_b128, void *data) {
+    return ellswift_xdh_hash_function_prefix_impl(&secp384k1_context_static->hash_ctx, output, x64, ell_a128, ell_b128, data);
 }
 
-/** Set hash state to the TaggedHash384 prefix for "bip324_ellswift_xonly_ecdh_384". */
-static void secp384k1_ellswift_sha384_init_bip324(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0xd6, 0xa7, 0x30, 0xc6, 0xf8, 0x1c, 0xa9, 0x05,
-        0x69, 0x2e, 0x65, 0x78, 0x60, 0xcb, 0x08, 0x28,
-        0x52, 0x50, 0x7a, 0xcb, 0x72, 0xb5, 0x84, 0xe7,
-        0x24, 0xe7, 0xd5, 0x13, 0x86, 0x96, 0x8d, 0x4f,
-        0xba, 0x4e, 0x71, 0xae, 0x4f, 0xcd, 0x40, 0x32,
-        0x97, 0x1b, 0x5b, 0x09, 0x39, 0x3a, 0x86, 0x08,
-        0xd6, 0xa7, 0x30, 0xc6, 0xf8, 0x1c, 0xa9, 0x05,
-        0x69, 0x2e, 0x65, 0x78, 0x60, 0xcb, 0x08, 0x28,
-        0x52, 0x50, 0x7a, 0xcb, 0x72, 0xb5, 0x84, 0xe7,
-        0x24, 0xe7, 0xd5, 0x13, 0x86, 0x96, 0x8d, 0x4f,
-        0xba, 0x4e, 0x71, 0xae, 0x4f, 0xcd, 0x40, 0x32,
-        0x97, 0x1b, 0x5b, 0x09, 0x39, 0x3a, 0x86, 0x08
+/** Set hash state to the TaggedHash512 midstate for "bip324_ellswift_xonly_ecdh_512". */
+static void secp384k1_ellswift_sha512_init_bip324(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x53751c91cf667b1eULL, (uint64_t)0xe4e12e9677e60d64ULL,
+        (uint64_t)0xe75626aa29245f94ULL, (uint64_t)0xa866f6fd4e503e36ULL,
+        (uint64_t)0x6de9921f330fa05dULL, (uint64_t)0xbc79fbef461da3e4ULL,
+        (uint64_t)0xe843adf62bdca670ULL, (uint64_t)0xd883fe54ac15b3fbULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
-static int ellswift_xdh_hash_function_bip324_impl(const secp384k1_hash_ctx *hash_ctx, unsigned char* output, const unsigned char *x48, const unsigned char *ell_a96, const unsigned char *ell_b96, void *data) {
-    secp384k1_sha384 sha;
+static int ellswift_xdh_hash_function_bip324_impl(const secp384k1_hash_ctx *hash_ctx, unsigned char* output, const unsigned char *x64, const unsigned char *ell_a128, const unsigned char *ell_b128, void *data) {
+    secp384k1_sha512 sha;
 
     (void)data;
 
-    secp384k1_ellswift_sha384_init_bip324(&sha);
-    secp384k1_sha384_write(hash_ctx, &sha, ell_a96, 96);
-    secp384k1_sha384_write(hash_ctx, &sha, ell_b96, 96);
-    secp384k1_sha384_write(hash_ctx, &sha, x48, 48);
-    secp384k1_sha384_finalize(hash_ctx, &sha, output);
-    secp384k1_sha384_clear(&sha);
+    secp384k1_ellswift_sha512_init_bip324(&sha);
+    secp384k1_sha512_write(hash_ctx, &sha, ell_a128, 128);
+    secp384k1_sha512_write(hash_ctx, &sha, ell_b128, 128);
+    secp384k1_sha512_write(hash_ctx, &sha, x64, 64);
+    secp384k1_sha512_finalize(hash_ctx, &sha, output);
+    secp384k1_sha512_clear(&sha);
 
     return 1;
 }
 
-static int ellswift_xdh_hash_function_bip324(unsigned char* output, const unsigned char *x48, const unsigned char *ell_a96, const unsigned char *ell_b96, void *data) {
-    return ellswift_xdh_hash_function_bip324_impl(&secp384k1_context_static->hash_ctx, output, x48, ell_a96, ell_b96, data);
+static int ellswift_xdh_hash_function_bip324(unsigned char* output, const unsigned char *x64, const unsigned char *ell_a128, const unsigned char *ell_b128, void *data) {
+    return ellswift_xdh_hash_function_bip324_impl(&secp384k1_context_static->hash_ctx, output, x64, ell_a128, ell_b128, data);
 }
 
 const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_prefix = ellswift_xdh_hash_function_prefix;
 const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_bip324 = ellswift_xdh_hash_function_bip324;
 
-int secp384k1_ellswift_xdh(const secp384k1_context *ctx, unsigned char *output, const unsigned char *ell_a96, const unsigned char *ell_b96, const unsigned char *seckey48, int party, secp384k1_ellswift_xdh_hash_function hashfp, void *data) {
+int secp384k1_ellswift_xdh(const secp384k1_context *ctx, unsigned char *output, const unsigned char *ell_a128, const unsigned char *ell_b128, const unsigned char *seckey64, int party, secp384k1_ellswift_xdh_hash_function hashfp, void *data) {
     int ret = 0;
     int is_sec_valid;
     secp384k1_scalar s;
     secp384k1_fe xn, xd, px, u, t;
-    unsigned char sx[48];
-    const unsigned char* theirs96;
+    unsigned char sx[64];
+    const unsigned char* theirs128;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(output != NULL);
-    ARG_CHECK(ell_a96 != NULL);
-    ARG_CHECK(ell_b96 != NULL);
-    ARG_CHECK(seckey48 != NULL);
+    ARG_CHECK(ell_a128 != NULL);
+    ARG_CHECK(ell_b128 != NULL);
+    ARG_CHECK(seckey64 != NULL);
     ARG_CHECK(hashfp != NULL);
 
     /* Load remote public key (as fraction). */
-    theirs96 = party ? ell_a96 : ell_b96;
-    secp384k1_fe_set_b48_mod(&u, theirs96);
-    secp384k1_fe_set_b48_mod(&t, theirs96 + 48);
+    theirs128 = party ? ell_a128 : ell_b128;
+    secp384k1_fe_set_b64_mod(&u, theirs128);
+    secp384k1_fe_set_b64_mod(&t, theirs128 + 64);
     secp384k1_ellswift_xswiftec_frac_var(&xn, &xd, &u, &t);
 
     /* Load private key (using one if invalid). */
-    is_sec_valid = secp384k1_scalar_set_b48_seckey(&s, seckey48);
+    is_sec_valid = secp384k1_scalar_set_b64_seckey(&s, seckey64);
     secp384k1_scalar_cmov(&s, &secp384k1_scalar_one, !is_sec_valid);
 
     /* Compute shared X coordinate. */
     secp384k1_ecmult_const_xonly(&px, &xn, &xd, &s, 1);
     secp384k1_fe_normalize(&px);
-    secp384k1_fe_get_b48(sx, &px);
+    secp384k1_fe_get_b64(sx, &px);
 
     /* Invoke hasher. Use ctx-aware function by default */
     if (hashfp == secp384k1_ellswift_xdh_hash_function_bip324) {
-        ret = ellswift_xdh_hash_function_bip324_impl(&ctx->hash_ctx, output, sx, ell_a96, ell_b96, data);
+        ret = ellswift_xdh_hash_function_bip324_impl(&ctx->hash_ctx, output, sx, ell_a128, ell_b128, data);
     } else if (hashfp == secp384k1_ellswift_xdh_hash_function_prefix) {
-        ret = ellswift_xdh_hash_function_prefix_impl(&ctx->hash_ctx, output, sx, ell_a96, ell_b96, data);
+        ret = ellswift_xdh_hash_function_prefix_impl(&ctx->hash_ctx, output, sx, ell_a128, ell_b128, data);
     } else {
-        ret = hashfp(output, sx, ell_a96, ell_b96, data);
+        ret = hashfp(output, sx, ell_a128, ell_b128, data);
     }
 
     secp384k1_memclear_explicit(sx, sizeof(sx));

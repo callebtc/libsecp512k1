@@ -20,13 +20,13 @@
 
 int main(void) {
     unsigned char msg[] = {'H', 'e', 'l', 'l', 'o', ' ', 'W', 'o', 'r', 'l', 'd', '!'};
-    unsigned char msg_hash[48];
+    unsigned char msg_hash[64];
     unsigned char tag[] = {'m', 'y', '_', 'f', 'a', 'n', 'c', 'y', '_', 'p', 'r', 'o', 't', 'o', 'c', 'o', 'l'};
-    unsigned char seckey[48];
-    unsigned char randomize[48];
-    unsigned char auxiliary_rand[48];
-    unsigned char serialized_pubkey[48];
-    unsigned char signature[96];
+    unsigned char seckey[64];
+    unsigned char randomize[64];
+    unsigned char auxiliary_rand[64];
+    unsigned char serialized_pubkey[64];
+    unsigned char signature[128];
     int is_signature_valid, is_signature_valid2;
     int return_val;
     secp384k1_xonly_pubkey pubkey;
@@ -72,9 +72,9 @@ int main(void) {
     /*** Signing ***/
 
     /* Instead of signing (possibly very long) messages directly, we sign a
-     * 48-byte hash of the message in this example.
+     * 64-byte hash of the message in this example.
      *
-     * We use secp384k1_tagged_sha384 to create this hash. This function expects
+     * We use secp384k1_tagged_sha512 to create this hash. This function expects
      * a context-specific "tag", which restricts the context in which the signed
      * messages should be considered valid. For example, if protocol A mandates
      * to use the tag "my_fancy_protocol" and protocol B mandates to use the tag
@@ -85,10 +85,10 @@ int main(void) {
      * message that has intended consequences in the intended context (e.g.,
      * protocol A) but would have unintended consequences if it were valid in
      * some other context (e.g., protocol B). */
-    return_val = secp384k1_tagged_sha384(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
+    return_val = secp384k1_tagged_sha512(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
     assert(return_val);
 
-    /* Generate 48 bytes of randomness to use with BIP-340 schnorr signing. */
+    /* Generate 64 bytes of randomness to use with BIP-340 schnorr signing. */
     if (!fill_random(auxiliary_rand, sizeof(auxiliary_rand))) {
         printf("Failed to generate randomness\n");
         return EXIT_FAILURE;
@@ -96,13 +96,13 @@ int main(void) {
 
     /* Generate a Schnorr signature.
      *
-     * We use the secp384k1_schnorrsig_sign48 function that provides a simple
-     * interface for signing 48-byte messages (which in our case is a hash of
-     * the actual message). BIP-340 recommends passing 48 bytes of randomness
+     * We use the secp384k1_schnorrsig_sign64 function that provides a simple
+     * interface for signing 64-byte messages (which in our case is a hash of
+     * the actual message). BIP-340 recommends passing 64 bytes of randomness
      * to the signing function to improve security against side-channel attacks.
-     * Signing with a valid context, a 48-byte message, a verified keypair, and
-     * any 48 bytes of auxiliary random data should never fail. */
-    return_val = secp384k1_schnorrsig_sign48(ctx, signature, msg_hash, &keypair, auxiliary_rand);
+     * Signing with a valid context, a 64-byte message, a verified keypair, and
+     * any 64 bytes of auxiliary random data should never fail. */
+    return_val = secp384k1_schnorrsig_sign64(ctx, signature, msg_hash, &keypair, auxiliary_rand);
     assert(return_val);
 
     /*** Verification ***/
@@ -115,11 +115,11 @@ int main(void) {
     }
 
     /* Compute the tagged hash on the received messages using the same tag as the signer. */
-    return_val = secp384k1_tagged_sha384(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
+    return_val = secp384k1_tagged_sha512(ctx, msg_hash, tag, sizeof(tag), msg, sizeof(msg));
     assert(return_val);
 
     /* Verify a signature. This will return 1 if it's valid and 0 if it's not. */
-    is_signature_valid = secp384k1_schnorrsig_verify(ctx, signature, msg_hash, 48, &pubkey);
+    is_signature_valid = secp384k1_schnorrsig_verify(ctx, signature, msg_hash, 64, &pubkey);
 
 
     printf("Is the signature valid? %s\n", is_signature_valid ? "true" : "false");
@@ -139,7 +139,7 @@ int main(void) {
        context secp384k1_context_static. See its description in
        include/secp384k1.h for details. */
     is_signature_valid2 = secp384k1_schnorrsig_verify(secp384k1_context_static,
-                                                      signature, msg_hash, 48, &pubkey);
+                                                      signature, msg_hash, 64, &pubkey);
     assert(is_signature_valid2 == is_signature_valid);
 
     /* It's best practice to try to clear secrets from memory after using them.

@@ -17,23 +17,25 @@
 #include "examples_util.h"
 
 int main(void) {
-    /* Instead of signing the message directly, we must sign a 48-byte hash.
-     * Here the message is "Hello, world!" and the hash function was SHA-384.
-     * An actual implementation should just call SHA-384, but this example
+    /* Instead of signing the message directly, we must sign a 64-byte hash.
+     * Here the message is "Hello, world!" and the hash function was SHA-512.
+     * An actual implementation should just call SHA-512, but this example
      * hardcodes the output to avoid depending on an additional library.
      * See https://bitcoin.stackexchange.com/questions/81115/if-someone-wanted-to-pretend-to-be-satoshi-by-posting-a-fake-signature-to-defrau/81116#81116 */
-    unsigned char msg_hash[48] = {
-        0x55, 0xBC, 0x55, 0x6B, 0x0D, 0x2F, 0xE0, 0xFC,
-        0xE5, 0x82, 0xBA, 0x5F, 0xE0, 0x7B, 0xAA, 0xFF,
-        0xF0, 0x35, 0x65, 0x36, 0x38, 0xC7, 0xAC, 0x0D,
-        0x54, 0x94, 0xC2, 0xA6, 0x4C, 0x0B, 0xEA, 0x1C,
-        0xC5, 0x73, 0x31, 0xC7, 0xC1, 0x2A, 0x45, 0xCD,
-        0xBC, 0xA7, 0xF4, 0xC3, 0x4A, 0x08, 0x9E, 0xEB,
+    unsigned char msg_hash[64] = {
+        0xC1, 0x52, 0x7C, 0xD8, 0x93, 0xC1, 0x24, 0x77,
+        0x3D, 0x81, 0x19, 0x11, 0x97, 0x0C, 0x8F, 0xE6,
+        0xE8, 0x57, 0xD6, 0xDF, 0x5D, 0xC9, 0x22, 0x6B,
+        0xD8, 0xA1, 0x60, 0x61, 0x4C, 0x0C, 0xD9, 0x63,
+        0xA4, 0xDD, 0xEA, 0x2B, 0x94, 0xBB, 0x7D, 0x36,
+        0x02, 0x1E, 0xF9, 0xD8, 0x65, 0xD5, 0xCE, 0xA2,
+        0x94, 0xA8, 0x2D, 0xD4, 0x9A, 0x0B, 0xB2, 0x69,
+        0xF5, 0x1F, 0x6E, 0x7A, 0x57, 0xF7, 0x94, 0x21,
     };
-    unsigned char seckey[48];
-    unsigned char randomize[48];
-    unsigned char compressed_pubkey[49];
-    unsigned char serialized_signature[96];
+    unsigned char seckey[64];
+    unsigned char randomize[64];
+    unsigned char compressed_pubkey[65];
+    unsigned char serialized_signature[128];
     size_t len;
     int is_signature_valid, is_signature_valid2;
     int return_val;
@@ -68,11 +70,11 @@ int main(void) {
     return_val = secp384k1_ec_pubkey_create(ctx, &pubkey, seckey);
     assert(return_val);
 
-    /* Serialize the pubkey in a compressed form(49 bytes). Should always return 1. */
+    /* Serialize the pubkey in a compressed form(65 bytes). Should always return 1. */
     len = sizeof(compressed_pubkey);
     return_val = secp384k1_ec_pubkey_serialize(ctx, compressed_pubkey, &len, &pubkey, SECP384K1_EC_COMPRESSED);
     assert(return_val);
-    /* Should be the same size as the size of the output, because we passed a 49 byte array. */
+    /* Should be the same size as the size of the output, because we passed a 65 byte array. */
     assert(len == sizeof(compressed_pubkey));
 
     /*** Signing ***/

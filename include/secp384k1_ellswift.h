@@ -8,27 +8,27 @@ extern "C" {
 #endif
 
 /* This module provides an implementation of ElligatorSwift as well as a
- * version of x-only ECDH using it (including a 384-bit SHA-384 analog of BIP324).
+ * version of x-only ECDH using it (including a 512-bit SHA-512 analog of BIP324).
  *
  * ElligatorSwift is described in https://eprint.iacr.org/2022/759 by
  * Chavez-Saab, Rodriguez-Henriquez, and Tibouchi. It permits encoding
- * uniformly chosen public keys as 96-byte arrays which are indistinguishable
+ * uniformly chosen public keys as 128-byte arrays which are indistinguishable
  * from uniformly random arrays.
  *
  * Let f be the function from pairs of field elements to point X coordinates,
- * defined as follows (all operations modulo p = 2^384 - 25454517)
+ * defined as follows (all operations modulo p = 2^512 - 115401765)
  * f(u,t):
- * - Let C = 0xfaaab8d49ed1fe18daeab506a93082d1dbf9347d2c54a5e2e37edd7c28317d0b8a3a3ca553feb89fbe5cc8b24296a5d0,
+ * - Let C = 0x7b8059ef6713db1bf64e9a07e17a72ef1fe96235713749a5d4dd9c08e67fdd252c6c104a4e0d59d839a3addd8061b9103e0e1803290b40f5fbedc32b90132500,
  *   a square root of -3.
  * - If u=0, set u=1 instead.
  * - If t=0, set t=1 instead.
- * - If u^3 + t^2 + 10 = 0, multiply t by 2.
- * - Let X = (u^3 + 10 - t^2) / (2 * t)
+ * - If u^3 + t^2 + 3 = 0, multiply t by 2.
+ * - Let X = (u^3 + 3 - t^2) / (2 * t)
  * - Let Y = (X + t) / (C * u)
  * - Return the first in [u + 4 * Y^2, (-X/Y - u) / 2, (X/Y - u) / 2] that is an
  *   X coordinate on the curve (at least one of them is, for any u and t).
  *
- * Then an ElligatorSwift encoding of x consists of the 48-byte big-endian
+ * Then an ElligatorSwift encoding of x consists of the 64-byte big-endian
  * encodings of field elements u and t concatenated, where f(u,t) = x.
  * The encoding algorithm is described in the paper, and effectively picks a
  * uniformly random pair (u,t) among those which encode x.
@@ -36,7 +36,7 @@ extern "C" {
  * If the Y coordinate is relevant, it is given the same parity as t.
  *
  * Changes w.r.t. the paper:
- * - The u=0, t=0, and u^3+t^2+10=0 conditions result in decoding to the point
+ * - The u=0, t=0, and u^3+t^2+3=0 conditions result in decoding to the point
  *   at infinity in the paper. Here they are remapped to finite points.
  * - The paper uses an additional encoding bit for the parity of y. Here the
  *   parity of t is used (negating t does not affect the decoded x coordinate,
@@ -53,77 +53,77 @@ extern "C" {
  *           Other return values are not allowed, and the behaviour of
  *           secp384k1_ellswift_xdh is undefined for other return values.
  *  Out:     output:     pointer to an array to be filled by the function
- *  In:      x48:        pointer to the 48-byte serialized X coordinate
+ *  In:      x64:        pointer to the 64-byte serialized X coordinate
  *                       of the resulting shared point (will not be NULL)
- *           ell_a96:    pointer to the 96-byte encoded public key of party A
+ *           ell_a128:   pointer to the 128-byte encoded public key of party A
  *                       (will not be NULL)
- *           ell_b96:    pointer to the 96-byte encoded public key of party B
+ *           ell_b128:   pointer to the 128-byte encoded public key of party B
  *                       (will not be NULL)
  *           data:       arbitrary data pointer that is passed through
  */
 typedef int (*secp384k1_ellswift_xdh_hash_function)(
     unsigned char *output,
-    const unsigned char *x48,
-    const unsigned char *ell_a96,
-    const unsigned char *ell_b96,
+    const unsigned char *x64,
+    const unsigned char *ell_a128,
+    const unsigned char *ell_b128,
     void *data
 );
 
 /** An implementation of an secp384k1_ellswift_xdh_hash_function which uses
- *  SHA384(prefix96 || ell_a96 || ell_b96 || x48), where prefix96 is the 96-byte
+ *  SHA512(prefix128 || ell_a128 || ell_b128 || x64), where prefix128 is the 128-byte
  *  array pointed to by data. */
 SECP384K1_API const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_prefix;
 
 /** An implementation of an secp384k1_ellswift_xdh_hash_function analogous to
- *  BIP324 for secp384k1. It returns H_tag(ell_a96 || ell_b96 || x48), where H_tag
- *  is TaggedHash384 with tag "bip324_ellswift_xonly_ecdh_384". Equivalent to
- *  secp384k1_ellswift_xdh_hash_function_prefix with prefix96 set to
- *  SHA384("bip324_ellswift_xonly_ecdh_384")||SHA384("bip324_ellswift_xonly_ecdh_384").
+ *  BIP324 for secp512k1. It returns H_tag(ell_a128 || ell_b128 || x64), where H_tag
+ *  is TaggedHash512 with tag "bip324_ellswift_xonly_ecdh_512". Equivalent to
+ *  secp384k1_ellswift_xdh_hash_function_prefix with prefix128 set to
+ *  SHA512("bip324_ellswift_xonly_ecdh_512")||SHA512("bip324_ellswift_xonly_ecdh_512").
  *  The data argument is ignored. */
 SECP384K1_API const secp384k1_ellswift_xdh_hash_function secp384k1_ellswift_xdh_hash_function_bip324;
 
-/** Construct a 96-byte ElligatorSwift encoding of a given pubkey.
+/** Construct a 128-byte ElligatorSwift encoding of a given pubkey.
  *
  *  Returns: 1 always.
  *  Args:    ctx:        pointer to a context object
- *  Out:     ell96:      pointer to a 96-byte array to be filled
+ *  Out:     ell128:     pointer to a 128-byte array to be filled
  *  In:      pubkey:     pointer to a secp384k1_pubkey containing an
  *                       initialized public key
- *           rnd48:      pointer to 48 bytes of randomness
+ *           rnd64:      pointer to 64 bytes of randomness
  *
- * It is recommended that rnd48 consists of 48 uniformly random bytes, not
+ * It is recommended that rnd64 consists of 64 uniformly random bytes, not
  * known to any adversary trying to detect whether public keys are being
- * encoded, though 24 bytes of randomness (padded to an array of 48 bytes,
+ * encoded, though 32 bytes of randomness (padded to an array of 64 bytes,
  * e.g., with zeros) suffice to make the result indistinguishable from
- * uniform. The randomness in rnd48 must not be a deterministic function of
+ * uniform. The randomness in rnd64 must not be a deterministic function of
  * the pubkey (it can be derived from the private key, though).
  *
  * It is not guaranteed that the computed encoding is stable across versions
- * of the library, even if all arguments to this function (including rnd48)
+ * of the library, even if all arguments to this function (including rnd64)
  * are the same.
  *
  * This function runs in variable time.
  */
 SECP384K1_API int secp384k1_ellswift_encode(
     const secp384k1_context *ctx,
-    unsigned char *ell96,
+    unsigned char *ell128,
     const secp384k1_pubkey *pubkey,
-    const unsigned char *rnd48
+    const unsigned char *rnd64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3) SECP384K1_ARG_NONNULL(4);
 
-/** Decode a 96-byte ElligatorSwift encoded public key.
+/** Decode a 128-byte ElligatorSwift encoded public key.
  *
  *  Returns: always 1
  *  Args:    ctx:        pointer to a context object
  *  Out:     pubkey:     pointer to a secp384k1_pubkey that will be filled
- *  In:      ell96:      pointer to a 96-byte array to decode
+ *  In:      ell128:     pointer to a 128-byte array to decode
  *
  * This function runs in variable time.
  */
 SECP384K1_API int secp384k1_ellswift_decode(
     const secp384k1_context *ctx,
     secp384k1_pubkey *pubkey,
-    const unsigned char *ell96
+    const unsigned char *ell128
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Compute an ElligatorSwift public key for a secret key.
@@ -131,31 +131,31 @@ SECP384K1_API int secp384k1_ellswift_decode(
  *  Returns: 1: secret was valid, public key was stored.
  *           0: secret was invalid, try again.
  *  Args:    ctx:        pointer to a context object (not secp384k1_context_static)
- *  Out:     ell96:      pointer to a 96-byte array to receive the ElligatorSwift
+ *  Out:     ell128:     pointer to a 128-byte array to receive the ElligatorSwift
  *                       public key
- *  In:      seckey48:   pointer to a 48-byte secret key
- *           auxrnd48:   (optional) pointer to 48 bytes of randomness
+ *  In:      seckey64:   pointer to a 64-byte secret key
+ *           auxrnd64:   (optional) pointer to 64 bytes of randomness
  *
- * Constant time in seckey and auxrnd48, but not in the resulting public key.
+ * Constant time in seckey and auxrnd64, but not in the resulting public key.
  *
- * It is recommended that auxrnd48 contains 48 uniformly random bytes, though
+ * It is recommended that auxrnd64 contains 64 uniformly random bytes, though
  * it is optional (and does result in encodings that are indistinguishable from
- * uniform even without any auxrnd48). It differs from the (mandatory) rnd48
+ * uniform even without any auxrnd64). It differs from the (mandatory) rnd64
  * argument to secp384k1_ellswift_encode in this regard.
  *
  * This function can be used instead of calling secp384k1_ec_pubkey_create
  * followed by secp384k1_ellswift_encode. It is safer, as it uses the secret
- * key as entropy for the encoding (supplemented with auxrnd48, if provided).
+ * key as entropy for the encoding (supplemented with auxrnd64, if provided).
  *
  * Like secp384k1_ellswift_encode, this function does not guarantee that the
  * computed encoding is stable across versions of the library, even if all
- * arguments (including auxrnd48) are the same.
+ * arguments (including auxrnd64) are the same.
  */
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_create(
     const secp384k1_context *ctx,
-    unsigned char *ell96,
-    const unsigned char *seckey48,
-    const unsigned char *auxrnd48
+    unsigned char *ell128,
+    const unsigned char *seckey64,
+    const unsigned char *auxrnd64
 ) SECP384K1_ARG_NONNULL(1) SECP384K1_ARG_NONNULL(2) SECP384K1_ARG_NONNULL(3);
 
 /** Given a private key, and ElligatorSwift public keys sent in both directions,
@@ -165,19 +165,19 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_create(
  *           0: secret was invalid or hashfp returned 0
  *  Args:    ctx:       pointer to a context object.
  *  Out:     output:    pointer to an array to be filled by hashfp.
- *  In:      ell_a96:   pointer to the 96-byte encoded public key of party A
+ *  In:      ell_a128:  pointer to the 128-byte encoded public key of party A
  *                      (will not be NULL)
- *           ell_b96:   pointer to the 96-byte encoded public key of party B
+ *           ell_b128:  pointer to the 128-byte encoded public key of party B
  *                      (will not be NULL)
- *           seckey48:  pointer to our 48-byte secret key
+ *           seckey64:  pointer to our 64-byte secret key
  *           party:     boolean indicating which party we are: zero if we are
- *                      party A, non-zero if we are party B. seckey48 must be
- *                      the private key corresponding to that party's ell_?96.
+ *                      party A, non-zero if we are party B. seckey64 must be
+ *                      the private key corresponding to that party's ell_?128.
  *                      This correspondence is not checked.
  *           hashfp:    pointer to a hash function.
  *           data:      arbitrary data pointer passed through to hashfp.
  *
- * Constant time in seckey48.
+ * Constant time in seckey64.
  *
  * This function is more efficient than decoding the public keys, and performing
  * ECDH on them.
@@ -185,9 +185,9 @@ SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_create(
 SECP384K1_API SECP384K1_WARN_UNUSED_RESULT int secp384k1_ellswift_xdh(
   const secp384k1_context *ctx,
   unsigned char *output,
-  const unsigned char *ell_a96,
-  const unsigned char *ell_b96,
-  const unsigned char *seckey48,
+  const unsigned char *ell_a128,
+  const unsigned char *ell_b128,
+  const unsigned char *seckey64,
   int party,
   secp384k1_ellswift_xdh_hash_function hashfp,
   void *data

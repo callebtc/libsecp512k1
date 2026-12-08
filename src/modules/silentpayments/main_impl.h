@@ -47,42 +47,34 @@ static void secp384k1_silentpayments_recipient_sort(const secp384k1_context* ctx
     #endif
 }
 
-/** Set hash state to the TaggedHash384 prefix for "BIP0352-384/Inputs". */
-static void secp384k1_silentpayments_sha384_init_inputs(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0x24, 0x9a, 0xfd, 0x15, 0x8b, 0x43, 0x06, 0x63,
-        0x3c, 0x53, 0x98, 0x71, 0x3e, 0x84, 0xa0, 0x1e,
-        0x95, 0x33, 0x7a, 0xe9, 0x4c, 0x8d, 0xc9, 0xbb,
-        0x2f, 0x57, 0x14, 0x96, 0xfd, 0x50, 0xce, 0x27,
-        0x34, 0x5a, 0xf1, 0xd3, 0xf9, 0xd7, 0x57, 0x2f,
-        0x05, 0xb1, 0x4d, 0x8b, 0x0f, 0xa6, 0xe2, 0xb8,
-        0x24, 0x9a, 0xfd, 0x15, 0x8b, 0x43, 0x06, 0x63,
-        0x3c, 0x53, 0x98, 0x71, 0x3e, 0x84, 0xa0, 0x1e,
-        0x95, 0x33, 0x7a, 0xe9, 0x4c, 0x8d, 0xc9, 0xbb,
-        0x2f, 0x57, 0x14, 0x96, 0xfd, 0x50, 0xce, 0x27,
-        0x34, 0x5a, 0xf1, 0xd3, 0xf9, 0xd7, 0x57, 0x2f,
-        0x05, 0xb1, 0x4d, 0x8b, 0x0f, 0xa6, 0xe2, 0xb8
+/** Set hash state to the TaggedHash512 midstate for "BIP0352-512/Inputs". */
+static void secp384k1_silentpayments_sha512_init_inputs(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x98e3ab138341a2cdULL, (uint64_t)0x997178a4e5b13c93ULL,
+        (uint64_t)0x565d2c38476afef5ULL, (uint64_t)0x244f398fbcf6bb4dULL,
+        (uint64_t)0x4f6f6d3e34148f2aULL, (uint64_t)0x76f2e3589c068d6fULL,
+        (uint64_t)0x60654f040430b61eULL, (uint64_t)0xbcfc83c285cc690dULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
 /** Callers must ensure that pubkey_sum is not the point at infinity before calling this function. */
-static int secp384k1_silentpayments_calculate_input_hash_scalar(const secp384k1_hash_ctx *hash_ctx, secp384k1_scalar *input_hash_scalar, const unsigned char *outpoint_smallest52, secp384k1_ge *pubkey_sum) {
-    secp384k1_sha384 hash;
-    unsigned char pubkey_sum_ser[49];
-    unsigned char input_hash[48];
+static int secp384k1_silentpayments_calculate_input_hash_scalar(const secp384k1_hash_ctx *hash_ctx, secp384k1_scalar *input_hash_scalar, const unsigned char *outpoint_smallest68, secp384k1_ge *pubkey_sum) {
+    secp384k1_sha512 hash;
+    unsigned char pubkey_sum_ser[65];
+    unsigned char input_hash[64];
     int overflow;
 
-    secp384k1_silentpayments_sha384_init_inputs(&hash);
-    secp384k1_sha384_write(hash_ctx, &hash, outpoint_smallest52, 52);
-    secp384k1_ge_serialize49(pubkey_sum, pubkey_sum_ser);
-    secp384k1_sha384_write(hash_ctx, &hash, pubkey_sum_ser, sizeof(pubkey_sum_ser));
-    secp384k1_sha384_finalize(hash_ctx, &hash, input_hash);
-    secp384k1_scalar_set_b48(input_hash_scalar, input_hash, &overflow);
+    secp384k1_silentpayments_sha512_init_inputs(&hash);
+    secp384k1_sha512_write(hash_ctx, &hash, outpoint_smallest68, 68);
+    secp384k1_ge_serialize65(pubkey_sum, pubkey_sum_ser);
+    secp384k1_sha512_write(hash_ctx, &hash, pubkey_sum_ser, sizeof(pubkey_sum_ser));
+    secp384k1_sha512_finalize(hash_ctx, &hash, input_hash);
+    secp384k1_scalar_set_b64(input_hash_scalar, input_hash, &overflow);
     return (!secp384k1_scalar_is_zero(input_hash_scalar)) & (!overflow);
 }
 
-static void secp384k1_silentpayments_create_shared_secret(unsigned char *shared_secret49, const secp384k1_ge *public_component, const secp384k1_scalar *secret_component) {
+static void secp384k1_silentpayments_create_shared_secret(unsigned char *shared_secret65, const secp384k1_ge *public_component, const secp384k1_scalar *secret_component) {
     secp384k1_ge ss;
 
     VERIFY_CHECK(!secp384k1_ge_is_infinity(public_component));
@@ -93,59 +85,51 @@ static void secp384k1_silentpayments_create_shared_secret(unsigned char *shared_
     /* serialize shared secret in constant-time */
     secp384k1_fe_normalize(&ss.x);
     secp384k1_fe_normalize(&ss.y);
-    shared_secret49[0] = SECP384K1_TAG_PUBKEY_EVEN | secp384k1_fe_is_odd(&ss.y);
-    secp384k1_fe_get_b48(&shared_secret49[1], &ss.x);
+    shared_secret65[0] = SECP384K1_TAG_PUBKEY_EVEN | secp384k1_fe_is_odd(&ss.y);
+    secp384k1_fe_get_b64(&shared_secret65[1], &ss.x);
 
     /* Leaking these values would break indistinguishability of the transaction, so clear them. */
     secp384k1_ge_clear(&ss);
 }
 
-/** Set hash state to the TaggedHash384 prefix for "BIP0352-384/SharedSecret". */
-static void secp384k1_silentpayments_sha384_init_sharedsecret(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0xf6, 0x1d, 0xe3, 0x92, 0x77, 0x3e, 0xc5, 0x41,
-        0x0a, 0x32, 0xbe, 0x4a, 0xc8, 0xf2, 0xb4, 0x65,
-        0xfe, 0x19, 0x00, 0xf3, 0x6f, 0x01, 0x6b, 0x9a,
-        0x44, 0x39, 0xa2, 0x7c, 0x0d, 0x93, 0x30, 0xda,
-        0x57, 0x32, 0xbf, 0x8c, 0xd6, 0xa4, 0x7b, 0xe6,
-        0xed, 0xf6, 0x3b, 0x28, 0xe0, 0x30, 0x3e, 0x3d,
-        0xf6, 0x1d, 0xe3, 0x92, 0x77, 0x3e, 0xc5, 0x41,
-        0x0a, 0x32, 0xbe, 0x4a, 0xc8, 0xf2, 0xb4, 0x65,
-        0xfe, 0x19, 0x00, 0xf3, 0x6f, 0x01, 0x6b, 0x9a,
-        0x44, 0x39, 0xa2, 0x7c, 0x0d, 0x93, 0x30, 0xda,
-        0x57, 0x32, 0xbf, 0x8c, 0xd6, 0xa4, 0x7b, 0xe6,
-        0xed, 0xf6, 0x3b, 0x28, 0xe0, 0x30, 0x3e, 0x3d
+/** Set hash state to the TaggedHash512 midstate for "BIP0352-512/SharedSecret". */
+static void secp384k1_silentpayments_sha512_init_sharedsecret(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x9a20f14051c56e1cULL, (uint64_t)0x35823729f3a7a995ULL,
+        (uint64_t)0xfb743558df1daf78ULL, (uint64_t)0x42fd36c90dd304fdULL,
+        (uint64_t)0xefee60bde174a234ULL, (uint64_t)0x51ec2e3cbd178e78ULL,
+        (uint64_t)0x95868853db80f90aULL, (uint64_t)0x176eb2f2071c056cULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
-static int secp384k1_silentpayments_create_output_tweak(const secp384k1_context *ctx, secp384k1_scalar *t_k_scalar, const unsigned char *shared_secret49, uint32_t k) {
+static int secp384k1_silentpayments_create_output_tweak(const secp384k1_context *ctx, secp384k1_scalar *t_k_scalar, const unsigned char *shared_secret65, uint32_t k) {
     const secp384k1_hash_ctx *hash_ctx = &ctx->hash_ctx;
-    secp384k1_sha384 hash;
-    unsigned char hash_ser[48];
+    secp384k1_sha512 hash;
+    unsigned char hash_ser[64];
     unsigned char k_serialized[4];
     int overflow;
 
-    /* Compute hash(shared_secret || ser_32(k))  [sha384 with tag "BIP0352-384/SharedSecret"] */
-    secp384k1_silentpayments_sha384_init_sharedsecret(&hash);
-    secp384k1_sha384_write(hash_ctx, &hash, shared_secret49, 49);
+    /* Compute hash(shared_secret || ser_32(k))  [sha512 with tag "BIP0352-512/SharedSecret"] */
+    secp384k1_silentpayments_sha512_init_sharedsecret(&hash);
+    secp384k1_sha512_write(hash_ctx, &hash, shared_secret65, 65);
     secp384k1_write_be32(k_serialized, k);
-    secp384k1_sha384_write(hash_ctx, &hash, k_serialized, sizeof(k_serialized));
-    secp384k1_sha384_finalize(hash_ctx, &hash, hash_ser);
+    secp384k1_sha512_write(hash_ctx, &hash, k_serialized, sizeof(k_serialized));
+    secp384k1_sha512_finalize(hash_ctx, &hash, hash_ser);
 
     secp384k1_declassify(ctx, hash_ser, sizeof(hash_ser));
 
-    secp384k1_scalar_set_b48(t_k_scalar, hash_ser, &overflow);
+    secp384k1_scalar_set_b64(t_k_scalar, hash_ser, &overflow);
     /* Leaking this value would break indistinguishability of the transaction, so clear it. */
     secp384k1_memclear_explicit(hash_ser, sizeof(hash_ser));
-    secp384k1_sha384_clear(&hash);
+    secp384k1_sha512_clear(&hash);
     return (!secp384k1_scalar_is_zero(t_k_scalar)) & (!overflow);
 }
 
-static int secp384k1_silentpayments_create_output_pubkey(const secp384k1_context *ctx, secp384k1_xonly_pubkey *output_xonly, const unsigned char *shared_secret49, const secp384k1_pubkey *spend_pubkey, uint32_t k) {
+static int secp384k1_silentpayments_create_output_pubkey(const secp384k1_context *ctx, secp384k1_xonly_pubkey *output_xonly, const unsigned char *shared_secret65, const secp384k1_pubkey *spend_pubkey, uint32_t k) {
     secp384k1_ge output_ge;
     secp384k1_scalar t_k_scalar;
-    if (!secp384k1_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret49, k)) {
+    if (!secp384k1_silentpayments_create_output_tweak(ctx, &t_k_scalar, shared_secret65, k)) {
         secp384k1_scalar_clear(&t_k_scalar);
         return 0;
     }
@@ -172,7 +156,7 @@ int secp384k1_silentpayments_sender_create_outputs(
     secp384k1_xonly_pubkey **generated_outputs,
     const secp384k1_silentpayments_recipient **recipients,
     size_t n_recipients,
-    const unsigned char *outpoint_smallest52,
+    const unsigned char *outpoint_smallest68,
     const secp384k1_keypair * const *keypairs,
     size_t n_keypairs,
     const unsigned char * const *seckeys,
@@ -182,7 +166,7 @@ int secp384k1_silentpayments_sender_create_outputs(
     uint32_t k;
     secp384k1_scalar seckey_sum_scalar, addend, input_hash_scalar;
     secp384k1_ge prevouts_pubkey_sum_ge;
-    unsigned char shared_secret[49];
+    unsigned char shared_secret[65];
     secp384k1_pubkey current_scan_pubkey;
     int ret, sum_is_zero;
 
@@ -192,7 +176,7 @@ int secp384k1_silentpayments_sender_create_outputs(
     ARG_CHECK(generated_outputs != NULL);
     ARG_CHECK(recipients != NULL);
     ARG_CHECK(n_recipients > 0);
-    ARG_CHECK(outpoint_smallest52 != NULL);
+    ARG_CHECK(outpoint_smallest68 != NULL);
     ARG_CHECK((n_seckeys > 0) || (n_keypairs > 0));
     if (n_keypairs > 0) {
         ARG_CHECK(keypairs != NULL);
@@ -214,7 +198,7 @@ int secp384k1_silentpayments_sender_create_outputs(
 
     seckey_sum_scalar = secp384k1_scalar_zero;
     for (i = 0; i < n_seckeys; i++) {
-        ret = secp384k1_scalar_set_b48_seckey(&addend, seckeys[i]);
+        ret = secp384k1_scalar_set_b64_seckey(&addend, seckeys[i]);
         secp384k1_declassify(ctx, &ret, sizeof(ret));
         if (!ret) {
             secp384k1_scalar_clear(&addend);
@@ -247,7 +231,7 @@ int secp384k1_silentpayments_sender_create_outputs(
     secp384k1_ecmult_gen_ge(&ctx->ecmult_gen_ctx, &prevouts_pubkey_sum_ge, &seckey_sum_scalar);
     secp384k1_declassify(ctx, &prevouts_pubkey_sum_ge, sizeof(prevouts_pubkey_sum_ge));
 
-    if (!secp384k1_silentpayments_calculate_input_hash_scalar(&ctx->hash_ctx, &input_hash_scalar, outpoint_smallest52, &prevouts_pubkey_sum_ge)) {
+    if (!secp384k1_silentpayments_calculate_input_hash_scalar(&ctx->hash_ctx, &input_hash_scalar, outpoint_smallest68, &prevouts_pubkey_sum_ge)) {
         secp384k1_scalar_clear(&seckey_sum_scalar);
         return 0;
     }
@@ -284,23 +268,15 @@ int secp384k1_silentpayments_sender_create_outputs(
     return 1;
 }
 
-/** Set hash state to the TaggedHash384 prefix for "BIP0352-384/Label". */
-static void secp384k1_silentpayments_sha384_init_label(secp384k1_sha384* hash) {
-    static const unsigned char prefix96[96] = {
-        0x65, 0x93, 0xd2, 0x4d, 0x71, 0x2e, 0xf8, 0x24,
-        0x8f, 0x14, 0xc5, 0xce, 0xaa, 0x69, 0xe5, 0x08,
-        0xc4, 0x75, 0xb3, 0xab, 0x03, 0xfc, 0x53, 0xe5,
-        0xc5, 0x21, 0xed, 0xd0, 0x31, 0x51, 0x39, 0x43,
-        0x37, 0x2c, 0x48, 0x6f, 0x91, 0xa4, 0x4b, 0x03,
-        0xc2, 0x2a, 0xd4, 0x9d, 0x5a, 0xa2, 0x05, 0x91,
-        0x65, 0x93, 0xd2, 0x4d, 0x71, 0x2e, 0xf8, 0x24,
-        0x8f, 0x14, 0xc5, 0xce, 0xaa, 0x69, 0xe5, 0x08,
-        0xc4, 0x75, 0xb3, 0xab, 0x03, 0xfc, 0x53, 0xe5,
-        0xc5, 0x21, 0xed, 0xd0, 0x31, 0x51, 0x39, 0x43,
-        0x37, 0x2c, 0x48, 0x6f, 0x91, 0xa4, 0x4b, 0x03,
-        0xc2, 0x2a, 0xd4, 0x9d, 0x5a, 0xa2, 0x05, 0x91
+/** Set hash state to the TaggedHash512 midstate for "BIP0352-512/Label". */
+static void secp384k1_silentpayments_sha512_init_label(secp384k1_sha512* hash) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x592d910ef3cff36aULL, (uint64_t)0x2329fb4e71ed103cULL,
+        (uint64_t)0x68cc26899f580cacULL, (uint64_t)0x5eefe5825d361fc6ULL,
+        (uint64_t)0x77bcb016818deb55ULL, (uint64_t)0x8bff5e16391d69f4ULL,
+        (uint64_t)0x77139162119ac93dULL, (uint64_t)0x7ad9c592516f5c2dULL
     };
-    secp384k1_sha384_initialize_prefix96(hash, prefix96);
+    secp384k1_sha512_initialize_midstate(hash, 128, midstate);
 }
 
 static const unsigned char secp384k1_silentpayments_label_magic[4] = { 0x27, 0x9d, 0x44, 0xba };
@@ -318,15 +294,15 @@ static int secp384k1_silentpayments_label_load(const secp384k1_context* ctx, sec
     return 1;
 }
 
-int secp384k1_silentpayments_recipient_label_parse(const secp384k1_context* ctx, secp384k1_silentpayments_label* label, const unsigned char *in49) {
+int secp384k1_silentpayments_recipient_label_parse(const secp384k1_context* ctx, secp384k1_silentpayments_label* label, const unsigned char *in65) {
     secp384k1_ge ge;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(label != NULL);
     memset(label, 0, sizeof(*label));
-    ARG_CHECK(in49 != NULL);
+    ARG_CHECK(in65 != NULL);
 
-    if (!secp384k1_ge_parse49(&ge, in49)) {
+    if (!secp384k1_ge_parse65(&ge, in65)) {
         return 0;
     }
 
@@ -334,23 +310,23 @@ int secp384k1_silentpayments_recipient_label_parse(const secp384k1_context* ctx,
     return 1;
 }
 
-int secp384k1_silentpayments_recipient_label_serialize(const secp384k1_context* ctx, unsigned char *out49, const secp384k1_silentpayments_label* label) {
+int secp384k1_silentpayments_recipient_label_serialize(const secp384k1_context* ctx, unsigned char *out65, const secp384k1_silentpayments_label* label) {
     secp384k1_ge ge;
 
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(out49 != NULL);
-    memset(out49, 0, 49);
+    ARG_CHECK(out65 != NULL);
+    memset(out65, 0, 65);
     ARG_CHECK(label != NULL);
 
     if (!secp384k1_silentpayments_label_load(ctx, &ge, label)) {
         return 0;
     }
-    secp384k1_ge_serialize49(&ge, out49);
+    secp384k1_ge_serialize65(&ge, out65);
     return 1;
 }
 
-int secp384k1_silentpayments_recipient_label_create(const secp384k1_context *ctx, secp384k1_silentpayments_label *label, unsigned char *label_tweak48, const unsigned char *scan_key48, uint32_t m) {
-    secp384k1_sha384 hash;
+int secp384k1_silentpayments_recipient_label_create(const secp384k1_context *ctx, secp384k1_silentpayments_label *label, unsigned char *label_tweak64, const unsigned char *scan_key64, uint32_t m) {
+    secp384k1_sha512 hash;
     unsigned char m_serialized[4];
     secp384k1_ge label_ge;
     secp384k1_scalar label_tweak_scalar;
@@ -361,27 +337,27 @@ int secp384k1_silentpayments_recipient_label_create(const secp384k1_context *ctx
     ARG_CHECK(label != NULL);
     memset(label, 0, sizeof(*label));
     ARG_CHECK(secp384k1_ecmult_gen_context_is_built(&ctx->ecmult_gen_ctx));
-    ARG_CHECK(label_tweak48 != NULL);
-    ARG_CHECK(scan_key48 != NULL);
+    ARG_CHECK(label_tweak64 != NULL);
+    ARG_CHECK(scan_key64 != NULL);
 
     /* ensure that the passed scan key is valid, in order to avoid creating unspendable labels */
-    ret = secp384k1_ec_seckey_verify(ctx, scan_key48);
+    ret = secp384k1_ec_seckey_verify(ctx, scan_key64);
 
-    /* Compute hash(ser_384(b_scan) || ser_32(m))  [sha384 with tag "BIP0352-384/Label"] */
-    secp384k1_silentpayments_sha384_init_label(&hash);
-    secp384k1_sha384_write(&ctx->hash_ctx, &hash, scan_key48, 48);
+    /* Compute hash(ser_512(b_scan) || ser_32(m))  [sha512 with tag "BIP0352-512/Label"] */
+    secp384k1_silentpayments_sha512_init_label(&hash);
+    secp384k1_sha512_write(&ctx->hash_ctx, &hash, scan_key64, 64);
     secp384k1_write_be32(m_serialized, m);
-    secp384k1_sha384_write(&ctx->hash_ctx, &hash, m_serialized, sizeof(m_serialized));
-    secp384k1_sha384_finalize(&ctx->hash_ctx, &hash, label_tweak48);
+    secp384k1_sha512_write(&ctx->hash_ctx, &hash, m_serialized, sizeof(m_serialized));
+    secp384k1_sha512_finalize(&ctx->hash_ctx, &hash, label_tweak64);
 
-    ret &= secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &label_tweak_scalar, &label_ge, label_tweak48);
+    ret &= secp384k1_ec_pubkey_create_helper(&ctx->ecmult_gen_ctx, &label_tweak_scalar, &label_ge, label_tweak64);
     secp384k1_silentpayments_label_save(label, &label_ge);
     secp384k1_memczero(label, sizeof(*label), !ret);
-    secp384k1_memczero(label_tweak48, 48, !ret);
+    secp384k1_memczero(label_tweak64, 64, !ret);
 
     secp384k1_scalar_clear(&label_tweak_scalar);
     secp384k1_memclear_explicit(m_serialized, sizeof(m_serialized));
-    secp384k1_sha384_clear(&hash);
+    secp384k1_sha512_clear(&hash);
 
     return ret;
 }
@@ -417,12 +393,12 @@ int secp384k1_silentpayments_recipient_create_labeled_spend_pubkey(const secp384
 }
 
 /* The prevouts_summary object contains:
- * [magic: 4 bytes][boolean: 1 byte][prevouts_pubkey_sum: 96 bytes][input_hash: 48 bytes]
+ * [magic: 4 bytes][boolean: 1 byte][prevouts_pubkey_sum: 128 bytes][input_hash: 64 bytes]
  */
 int secp384k1_silentpayments_recipient_prevouts_summary_create(
     const secp384k1_context *ctx,
     secp384k1_silentpayments_prevouts_summary *prevouts_summary,
-    const unsigned char *outpoint_smallest52,
+    const unsigned char *outpoint_smallest68,
     const secp384k1_xonly_pubkey * const *xonly_pubkeys,
     size_t n_xonly_pubkeys,
     const secp384k1_pubkey * const *pubkeys,
@@ -437,7 +413,7 @@ int secp384k1_silentpayments_recipient_prevouts_summary_create(
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(prevouts_summary != NULL);
     memset(prevouts_summary, 0, sizeof(*prevouts_summary));
-    ARG_CHECK(outpoint_smallest52 != NULL);
+    ARG_CHECK(outpoint_smallest68 != NULL);
     if (n_xonly_pubkeys > 0) {
         ARG_CHECK(xonly_pubkeys != NULL);
         for (i = 0; i < n_xonly_pubkeys; i++) {
@@ -468,13 +444,13 @@ int secp384k1_silentpayments_recipient_prevouts_summary_create(
         return 0;
     }
     secp384k1_ge_set_gej_var(&prevouts_pubkey_sum_ge, &prevouts_pubkey_sum_gej);
-    if (!secp384k1_silentpayments_calculate_input_hash_scalar(&ctx->hash_ctx, &input_hash_scalar, outpoint_smallest52, &prevouts_pubkey_sum_ge)) {
+    if (!secp384k1_silentpayments_calculate_input_hash_scalar(&ctx->hash_ctx, &input_hash_scalar, outpoint_smallest68, &prevouts_pubkey_sum_ge)) {
         return 0;
     }
     memcpy(&prevouts_summary->data[0], secp384k1_silentpayments_prevouts_summary_magic, 4);
     prevouts_summary->data[4] = 0;
     secp384k1_ge_to_bytes(&prevouts_summary->data[5], &prevouts_pubkey_sum_ge);
-    secp384k1_scalar_get_b48(&prevouts_summary->data[5 + 96], &input_hash_scalar);
+    secp384k1_scalar_get_b64(&prevouts_summary->data[5 + 128], &input_hash_scalar);
     return 1;
 }
 
@@ -490,15 +466,15 @@ static int secp384k1_silentpayments_check_label_batch(
     const void *label_context
 ) {
     secp384k1_ge label_candidates_ge[2 * LABEL_BATCH_SIZE];
-    unsigned char label49[49];
+    unsigned char label65[65];
     size_t i;
 
     *label_tweak = NULL;
     secp384k1_ge_set_all_gej_var(label_candidates_ge, label_candidates_gej, 2 * n_batch);
     for (i = 0; i < 2 * n_batch; i++) {
         VERIFY_CHECK(!secp384k1_ge_is_infinity(&label_candidates_ge[i]));
-        secp384k1_ge_serialize49(&label_candidates_ge[i], label49);
-        *label_tweak = label_lookup(label49, label_context);
+        secp384k1_ge_serialize65(&label_candidates_ge[i], label65);
+        *label_tweak = label_lookup(label65, label_context);
         if (*label_tweak != NULL) {
             *label_ge = label_candidates_ge[i];
             return (int)(j_start + i / 2);
@@ -511,7 +487,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
     const secp384k1_context *ctx,
     secp384k1_silentpayments_found_output **found_outputs, uint32_t *n_found_outputs,
     const secp384k1_xonly_pubkey * const *tx_outputs, size_t n_tx_outputs,
-    const unsigned char *scan_key48,
+    const unsigned char *scan_key64,
     const secp384k1_silentpayments_prevouts_summary *prevouts_summary,
     const secp384k1_pubkey *unlabeled_spend_pubkey,
     secp384k1_silentpayments_label_lookup label_lookup,
@@ -519,7 +495,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
 ) {
     secp384k1_scalar scan_key_scalar;
     secp384k1_ge unlabeled_spend_pubkey_ge, prevouts_pubkey_sum_ge, tx_output_ge;
-    unsigned char shared_secret[49];
+    unsigned char shared_secret[65];
     uint32_t k, k_max;
     size_t i;
     int found_idx, combined, valid_scan_key, ret;
@@ -539,7 +515,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
             }
         }
     }
-    ARG_CHECK(scan_key48 != NULL);
+    ARG_CHECK(scan_key64 != NULL);
     ARG_CHECK(prevouts_summary != NULL);
     ARG_CHECK(memcmp(&prevouts_summary->data[0], secp384k1_silentpayments_prevouts_summary_magic, 4) == 0);
     ARG_CHECK(unlabeled_spend_pubkey != NULL);
@@ -549,7 +525,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
     if (n_tx_outputs == 0) {
         return 0;
     }
-    valid_scan_key = secp384k1_scalar_set_b48_seckey(&scan_key_scalar, scan_key48);
+    valid_scan_key = secp384k1_scalar_set_b64_seckey(&scan_key_scalar, scan_key64);
     secp384k1_declassify(ctx, &valid_scan_key, sizeof(valid_scan_key));
     if (!valid_scan_key) {
         secp384k1_scalar_clear(&scan_key_scalar);
@@ -559,7 +535,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
     combined = (int)prevouts_summary->data[4];
     if (!combined) {
         secp384k1_scalar input_hash_scalar;
-        secp384k1_scalar_set_b48(&input_hash_scalar, &prevouts_summary->data[5 + 96], NULL);
+        secp384k1_scalar_set_b64(&input_hash_scalar, &prevouts_summary->data[5 + 128], NULL);
         secp384k1_scalar_mul(&scan_key_scalar, &scan_key_scalar, &input_hash_scalar);
     }
     ret = secp384k1_pubkey_load(ctx, &unlabeled_spend_pubkey_ge, unlabeled_spend_pubkey);
@@ -644,7 +620,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
             if (label_tweak != NULL) {
                 int tweak_overflow;
                 secp384k1_scalar label_tweak_scalar;
-                secp384k1_scalar_set_b48(&label_tweak_scalar, label_tweak, &tweak_overflow);
+                secp384k1_scalar_set_b64(&label_tweak_scalar, label_tweak, &tweak_overflow);
                 if (tweak_overflow) {
                     secp384k1_scalar_clear(&label_tweak_scalar);
                     secp384k1_scalar_clear(&final_tweak_scalar);
@@ -660,7 +636,7 @@ int secp384k1_silentpayments_recipient_scan_outputs(
                 memset(&found_outputs[k]->label, 0, sizeof(found_outputs[k]->label));
             }
             found_outputs[k]->output = *tx_outputs[found_idx];
-            secp384k1_scalar_get_b48(found_outputs[k]->tweak, &final_tweak_scalar);
+            secp384k1_scalar_get_b64(found_outputs[k]->tweak, &final_tweak_scalar);
             secp384k1_scalar_clear(&final_tweak_scalar);
             label_tweak = NULL;
         } else {

@@ -17,7 +17,7 @@ typedef struct {
     /* If there is no "second" public key, second_pk is set to the point at
      * infinity */
     secp384k1_ge second_pk;
-    unsigned char pks_hash[48];
+    unsigned char pks_hash[64];
     /* tweak is identical to value tacc[v] in the specification. */
     secp384k1_scalar tweak;
     /* parity_acc corresponds to (1 - gacc[v])/2 in the spec. So if gacc[v] is

@@ -38,7 +38,7 @@ struct signer {
 #define N_SIGNERS 3
 /* Create a key pair, store it in signer_secrets->keypair and signer->pubkey */
 static int create_keypair(const secp384k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer) {
-    unsigned char seckey[48];
+    unsigned char seckey[64];
 
     if (!fill_random(seckey, sizeof(seckey))) {
         printf("Failed to generate randomness\n");
@@ -65,10 +65,10 @@ static int tweak(const secp384k1_context* ctx, secp384k1_xonly_pubkey *agg_pk, s
     secp384k1_pubkey output_pk;
     /* For BIP 32 tweaking the plain_tweak is set to a hash as defined in BIP
      * 32. */
-    unsigned char plain_tweak[48] = "this could be a BIP32 tweak....";
+    unsigned char plain_tweak[64] = "this could be a BIP32 tweak....";
     /* For Taproot tweaking the xonly_tweak is set to the TapTweak hash as
      * defined in BIP 341 */
-    unsigned char xonly_tweak[48] = "this could be a Taproot tweak..";
+    unsigned char xonly_tweak[64] = "this could be a Taproot tweak..";
 
 
     /* Plain tweaking which, for example, allows deriving multiple child
@@ -103,7 +103,7 @@ static int tweak(const secp384k1_context* ctx, secp384k1_xonly_pubkey *agg_pk, s
 }
 
 /* Sign a message hash with the given key pairs and store the result in sig */
-static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const secp384k1_musig_keyagg_cache *cache, const unsigned char *msg48, unsigned char *sig96) {
+static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secrets, struct signer *signer, const secp384k1_musig_keyagg_cache *cache, const unsigned char *msg64, unsigned char *sig128) {
     int i;
     const secp384k1_musig_pubnonce *pubnonces[N_SIGNERS];
     const secp384k1_musig_partial_sig *partial_sigs[N_SIGNERS];
@@ -112,8 +112,8 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
     secp384k1_musig_aggnonce agg_pubnonce;
 
     for (i = 0; i < N_SIGNERS; i++) {
-        unsigned char seckey[48];
-        unsigned char session_secrand[48];
+        unsigned char seckey[64];
+        unsigned char session_secrand[64];
         /* Create random session ID. It is absolutely necessary that the session ID
          * is unique for every call of secp384k1_musig_nonce_gen. Otherwise
          * it's trivial for an attacker to extract the secret key! */
@@ -125,7 +125,7 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
         }
         /* Initialize session and create secret nonce for signing and public
          * nonce to send to the other signers. */
-        if (!secp384k1_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg48, NULL, NULL)) {
+        if (!secp384k1_musig_nonce_gen(ctx, &signer_secrets[i].secnonce, &signer[i].pubnonce, session_secrand, seckey, &signer[i].pubkey, msg64, NULL, NULL)) {
             return 0;
         }
         pubnonces[i] = &signer[i].pubnonce;
@@ -143,7 +143,7 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
     /* Every signer creates a partial signature */
     for (i = 0; i < N_SIGNERS; i++) {
         /* Initialize the signing session by processing the aggregate nonce */
-        if (!secp384k1_musig_nonce_process(ctx, &session, &agg_pubnonce, msg48, cache)) {
+        if (!secp384k1_musig_nonce_process(ctx, &session, &agg_pubnonce, msg64, cache)) {
             return 0;
         }
         /* partial_sign will clear the secnonce by setting it to 0. That's because
@@ -173,7 +173,7 @@ static int sign(const secp384k1_context* ctx, struct signer_secrets *signer_secr
             return 0;
         }
     }
-    return secp384k1_musig_partial_sig_agg(ctx, sig96, &session, partial_sigs, N_SIGNERS);
+    return secp384k1_musig_partial_sig_agg(ctx, sig128, &session, partial_sigs, N_SIGNERS);
 }
 
 int main(void) {
@@ -184,9 +184,9 @@ int main(void) {
     const secp384k1_pubkey *pubkeys_ptr[N_SIGNERS];
     secp384k1_xonly_pubkey agg_pk;
     secp384k1_musig_keyagg_cache cache;
-    unsigned char msg[48] = "this_could_be_the_hash_of_a_msg";
-    unsigned char sig[96];
-    unsigned char randomize[48];
+    unsigned char msg[64] = "this_could_be_the_hash_of_a_msg";
+    unsigned char sig[128];
+    unsigned char randomize[64];
     int return_val;
 
     /* Create a secp384k1 context */
@@ -252,7 +252,7 @@ int main(void) {
     printf("ok\n");
     printf("Verifying signature.....");
     fflush(stdout);
-    if (!secp384k1_schnorrsig_verify(ctx, sig, msg, 48, &agg_pk)) {
+    if (!secp384k1_schnorrsig_verify(ctx, sig, msg, 64, &agg_pk)) {
         printf("FAILED\n");
         return EXIT_FAILURE;
     }

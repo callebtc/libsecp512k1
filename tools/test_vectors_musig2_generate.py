@@ -115,7 +115,7 @@ with open(sys.argv[1] + "/key_agg_vectors.json", "r") as f:
 struct musig_key_agg_valid_test_case {
     size_t key_indices_len;
     size_t key_indices[%d];
-    unsigned char expected[48];
+    unsigned char expected[64];
 };
 """
         % max_key_indices
@@ -138,8 +138,8 @@ struct musig_key_agg_error_test_case {
     # Add structure for entire vector
     s += """
 struct musig_key_agg_vector {
-    unsigned char pubkeys[%d][49];
-    unsigned char tweaks[%d][48];
+    unsigned char pubkeys[%d][65];
+    unsigned char tweaks[%d][64];
     struct musig_key_agg_valid_test_case valid_case[%d];
     struct musig_key_agg_error_test_case error_case[%d];
 };
@@ -189,27 +189,27 @@ struct musig_key_agg_vector {
 with open(sys.argv[1] + "/nonce_gen_vectors.json", "r") as f:
     data = json.load(f)
 
-    # The MuSig2-384 implementation only allows messages of length 48
+    # The MuSig2-512 implementation only allows messages of length 64
     data["test_cases"] = list(
-        filter(lambda c: c["msg"] is None or len(c["msg"]) == 96, data["test_cases"])
+        filter(lambda c: c["msg"] is None or len(c["msg"]) == 128, data["test_cases"])
     )
 
     num_tests = len(data["test_cases"])
 
     s += """
 struct musig_nonce_gen_test_case {
-    unsigned char rand_[48];
+    unsigned char rand_[64];
     int has_sk;
-    unsigned char sk[48];
-    unsigned char pk[49];
+    unsigned char sk[64];
+    unsigned char pk[65];
     int has_aggpk;
-    unsigned char aggpk[48];
+    unsigned char aggpk[64];
     int has_msg;
-    unsigned char msg[48];
+    unsigned char msg[64];
     int has_extra_in;
-    unsigned char extra_in[48];
-    unsigned char expected_secnonce[145];
-    unsigned char expected_pubnonce[98];
+    unsigned char extra_in[64];
+    unsigned char expected_secnonce[193];
+    unsigned char expected_pubnonce[130];
 };
 """
 
@@ -264,7 +264,7 @@ with open(sys.argv[1] + "/nonce_agg_vectors.json", "r") as f:
 struct musig_nonce_agg_test_case {
     size_t pnonce_indices[2];
     /* if valid case */
-    unsigned char expected[98];
+    unsigned char expected[130];
     /* if error case */
     int invalid_nonce_idx;
 };
@@ -272,7 +272,7 @@ struct musig_nonce_agg_test_case {
     # Add structure for entire vector
     s += """
 struct musig_nonce_agg_vector {
-    unsigned char pnonces[%d][98];
+    unsigned char pnonces[%d][130];
     struct musig_nonce_agg_test_case valid_case[%d];
     struct musig_nonce_agg_test_case error_case[%d];
 };
@@ -301,8 +301,8 @@ struct musig_nonce_agg_vector {
 with open(sys.argv[1] + "/sign_verify_vectors.json", "r") as f:
     data = json.load(f)
 
-    # The MuSig2-384 implementation only allows messages of length 48
-    assert list(filter(lambda x: len(x) == 96, data["msgs"]))[0] == data["msgs"][0]
+    # The MuSig2-512 implementation only allows messages of length 64
+    assert list(filter(lambda x: len(x) == 128, data["msgs"]))[0] == data["msgs"][0]
     data["msgs"] = [data["msgs"][0]]
 
     def filter_msg32(k):
@@ -346,7 +346,7 @@ struct musig_valid_case {
     size_t aggnonce_index;
     size_t msg_index;
     size_t signer_index;
-    unsigned char expected[48];
+    unsigned char expected[64];
 };
 """
         % max_key_indices
@@ -368,7 +368,7 @@ struct musig_sign_error_case {
 
     s += """
 struct musig_verify_fail_error_case {
-    unsigned char sig[48];
+    unsigned char sig[64];
     size_t key_indices_len;
     size_t key_indices[%d];
     size_t nonce_indices_len;
@@ -385,12 +385,12 @@ struct musig_verify_fail_error_case {
     # Add structure for entire vector
     s += """
 struct musig_sign_verify_vector {
-    unsigned char sk[48];
-    unsigned char pubkeys[%d][49];
-    unsigned char secnonces[%d][145];
-    unsigned char pubnonces[%d][98];
-    unsigned char aggnonces[%d][98];
-    unsigned char msgs[%d][48];
+    unsigned char sk[64];
+    unsigned char pubkeys[%d][65];
+    unsigned char secnonces[%d][193];
+    unsigned char pubnonces[%d][130];
+    unsigned char aggnonces[%d][130];
+    unsigned char msgs[%d][64];
     struct musig_valid_case valid_case[%d];
     struct musig_sign_error_case sign_error_case[%d];
     struct musig_verify_fail_error_case verify_fail_case[%d];
@@ -506,7 +506,7 @@ struct musig_tweak_case {
     size_t tweak_indices[%d];
     int is_xonly[%d];
     size_t signer_index;
-    unsigned char expected[48];
+    unsigned char expected[64];
 };
 """ % (
         max_key_indices,
@@ -518,13 +518,13 @@ struct musig_tweak_case {
     # Add structure for entire vector
     s += """
 struct musig_tweak_vector {
-    unsigned char sk[48];
-    unsigned char secnonce[145];
-    unsigned char aggnonce[98];
-    unsigned char msg[48];
-    unsigned char pubkeys[%d][49];
-    unsigned char pubnonces[%d][98];
-    unsigned char tweaks[%d][48];
+    unsigned char sk[64];
+    unsigned char secnonce[193];
+    unsigned char aggnonce[130];
+    unsigned char msg[64];
+    unsigned char pubkeys[%d][65];
+    unsigned char pubnonces[%d][130];
+    unsigned char tweaks[%d][64];
     struct musig_tweak_case valid_case[%d];
     struct musig_tweak_case error_case[%d];
 };
@@ -598,11 +598,11 @@ struct musig_sig_agg_case {
     size_t tweak_indices_len;
     size_t tweak_indices[%d];
     int is_xonly[%d];
-    unsigned char aggnonce[98];
+    unsigned char aggnonce[130];
     size_t psig_indices_len;
     size_t psig_indices[%d];
     /* if valid case */
-    unsigned char expected[96];
+    unsigned char expected[128];
     /* if error case */
     int invalid_sig_idx;
 };
@@ -616,10 +616,10 @@ struct musig_sig_agg_case {
     # Add structure for entire vector
     s += """
 struct musig_sig_agg_vector {
-    unsigned char pubkeys[%d][49];
-    unsigned char tweaks[%d][48];
-    unsigned char psigs[%d][48];
-    unsigned char msg[48];
+    unsigned char pubkeys[%d][65];
+    unsigned char tweaks[%d][64];
+    unsigned char psigs[%d][64];
+    unsigned char msg[64];
     struct musig_sig_agg_case valid_case[%d];
     struct musig_sig_agg_case error_case[%d];
 };

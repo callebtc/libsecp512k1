@@ -18,13 +18,13 @@
 #include "examples_util.h"
 
 int main(void) {
-    unsigned char seckey1[48];
-    unsigned char seckey2[48];
-    unsigned char compressed_pubkey1[49];
-    unsigned char compressed_pubkey2[49];
-    unsigned char shared_secret1[48];
-    unsigned char shared_secret2[48];
-    unsigned char randomize[48];
+    unsigned char seckey1[64];
+    unsigned char seckey2[64];
+    unsigned char compressed_pubkey1[65];
+    unsigned char compressed_pubkey2[65];
+    unsigned char shared_secret1[64];
+    unsigned char shared_secret2[64];
+    unsigned char randomize[64];
     int return_val;
     size_t len;
     secp384k1_pubkey pubkey1;
@@ -61,18 +61,18 @@ int main(void) {
     return_val = secp384k1_ec_pubkey_create(ctx, &pubkey2, seckey2);
     assert(return_val);
 
-    /* Serialize pubkey1 in a compressed form (49 bytes), should always return 1 */
+    /* Serialize pubkey1 in a compressed form (65 bytes), should always return 1 */
     len = sizeof(compressed_pubkey1);
     return_val = secp384k1_ec_pubkey_serialize(ctx, compressed_pubkey1, &len, &pubkey1, SECP384K1_EC_COMPRESSED);
     assert(return_val);
-    /* Should be the same size as the size of the output, because we passed a 49 byte array. */
+    /* Should be the same size as the size of the output, because we passed a 65 byte array. */
     assert(len == sizeof(compressed_pubkey1));
 
-    /* Serialize pubkey2 in a compressed form (49 bytes) */
+    /* Serialize pubkey2 in a compressed form (65 bytes) */
     len = sizeof(compressed_pubkey2);
     return_val = secp384k1_ec_pubkey_serialize(ctx, compressed_pubkey2, &len, &pubkey2, SECP384K1_EC_COMPRESSED);
     assert(return_val);
-    /* Should be the same size as the size of the output, because we passed a 49 byte array. */
+    /* Should be the same size as the size of the output, because we passed a 65 byte array. */
     assert(len == sizeof(compressed_pubkey2));
 
     /*** Creating the shared secret ***/

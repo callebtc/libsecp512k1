@@ -21,11 +21,11 @@ static const unsigned char secp384k1_musig_keyagg_cache_magic[4] = { 0xf4, 0xad,
 /* A keyagg cache consists of
  * - 4 byte magic set during initialization to allow detecting an uninitialized
  *   object.
- * - 96 byte aggregate (and potentially tweaked) public key
- * - 96 byte "second" public key (set to the point at infinity if not present)
- * - 48 byte hash of all public keys
+ * - 128 byte aggregate (and potentially tweaked) public key
+ * - 128 byte "second" public key (set to the point at infinity if not present)
+ * - 64 byte hash of all public keys
  * - 1 byte the parity of the internal key (if tweaked, otherwise 0)
- * - 48 byte tweak
+ * - 64 byte tweak
  */
 /* Requires that cache_i->pk is not infinity. */
 static void secp384k1_keyagg_cache_save(secp384k1_musig_keyagg_cache *cache, const secp384k1_keyagg_cache_internal *cache_i) {
@@ -33,14 +33,14 @@ static void secp384k1_keyagg_cache_save(secp384k1_musig_keyagg_cache *cache, con
     memcpy(ptr, secp384k1_musig_keyagg_cache_magic, 4);
     ptr += 4;
     secp384k1_ge_to_bytes(ptr, &cache_i->pk);
-    ptr += 96;
+    ptr += 128;
     secp384k1_ge_to_bytes_ext(ptr, &cache_i->second_pk);
-    ptr += 96;
-    memcpy(ptr, cache_i->pks_hash, 48);
-    ptr += 48;
+    ptr += 128;
+    memcpy(ptr, cache_i->pks_hash, 64);
+    ptr += 64;
     *ptr = cache_i->parity_acc;
     ptr += 1;
-    secp384k1_scalar_get_b48(ptr, &cache_i->tweak);
+    secp384k1_scalar_get_b64(ptr, &cache_i->tweak);
 }
 
 static int secp384k1_keyagg_cache_load(const secp384k1_context* ctx, secp384k1_keyagg_cache_internal *cache_i, const secp384k1_musig_keyagg_cache *cache) {
@@ -48,72 +48,56 @@ static int secp384k1_keyagg_cache_load(const secp384k1_context* ctx, secp384k1_k
     ARG_CHECK(memcmp(ptr, secp384k1_musig_keyagg_cache_magic, 4) == 0);
     ptr += 4;
     secp384k1_ge_from_bytes(&cache_i->pk, ptr);
-    ptr += 96;
+    ptr += 128;
     secp384k1_ge_from_bytes_ext(&cache_i->second_pk, ptr);
-    ptr += 96;
-    memcpy(cache_i->pks_hash, ptr, 48);
-    ptr += 48;
+    ptr += 128;
+    memcpy(cache_i->pks_hash, ptr, 64);
+    ptr += 64;
     cache_i->parity_acc = *ptr & 1;
     ptr += 1;
-    secp384k1_scalar_set_b48(&cache_i->tweak, ptr, NULL);
+    secp384k1_scalar_set_b64(&cache_i->tweak, ptr, NULL);
     return 1;
 }
 
-/* Initializes SHA384 with fixed prefix96 for "KeyAgg-384 list". */
-static void secp384k1_musig_keyagglist_sha384(secp384k1_sha384 *sha) {
-    static const unsigned char prefix96[96] = {
-        0xfd, 0x1e, 0xda, 0x7a, 0xfd, 0x2a, 0x13, 0x65,
-        0x37, 0xe8, 0xc2, 0x08, 0xcc, 0xfe, 0xcf, 0xa9,
-        0xa0, 0xd3, 0x2b, 0x74, 0x50, 0xfd, 0xf8, 0x09,
-        0x29, 0x0b, 0x24, 0x7e, 0x43, 0x65, 0x40, 0xf2,
-        0xa1, 0x1b, 0x08, 0x29, 0x2f, 0x38, 0x10, 0x80,
-        0xed, 0x08, 0x7a, 0x30, 0xb6, 0x16, 0xc8, 0xe8,
-        0xfd, 0x1e, 0xda, 0x7a, 0xfd, 0x2a, 0x13, 0x65,
-        0x37, 0xe8, 0xc2, 0x08, 0xcc, 0xfe, 0xcf, 0xa9,
-        0xa0, 0xd3, 0x2b, 0x74, 0x50, 0xfd, 0xf8, 0x09,
-        0x29, 0x0b, 0x24, 0x7e, 0x43, 0x65, 0x40, 0xf2,
-        0xa1, 0x1b, 0x08, 0x29, 0x2f, 0x38, 0x10, 0x80,
-        0xed, 0x08, 0x7a, 0x30, 0xb6, 0x16, 0xc8, 0xe8
+/* Initializes SHA512 with fixed midstate for "KeyAgg-512 list". */
+static void secp384k1_musig_keyagglist_sha512(secp384k1_sha512 *sha) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x3a27919b2117f2d7ULL, (uint64_t)0x6ff459d504300352ULL,
+        (uint64_t)0x69a4e18a0dec72b4ULL, (uint64_t)0xbd0afc693200a9beULL,
+        (uint64_t)0x8a12d62423699e37ULL, (uint64_t)0xa333d56a8e8154ccULL,
+        (uint64_t)0x4b6656f3cf91d00eULL, (uint64_t)0x78bc2012faeaa93bULL
     };
-    secp384k1_sha384_initialize_prefix96(sha, prefix96);
+    secp384k1_sha512_initialize_midstate(sha, 128, midstate);
 }
 
 /* Computes pks_hash = tagged_hash(pk[0], ..., pk[np-1]) */
 static int secp384k1_musig_compute_pks_hash(const secp384k1_context *ctx, unsigned char *pks_hash, const secp384k1_pubkey * const* pks, size_t np) {
-    secp384k1_sha384 sha;
+    secp384k1_sha512 sha;
     size_t i;
 
-    secp384k1_musig_keyagglist_sha384(&sha);
+    secp384k1_musig_keyagglist_sha512(&sha);
     for (i = 0; i < np; i++) {
-        unsigned char ser[49];
+        unsigned char ser[65];
         size_t ser_len = sizeof(ser);
         if (!secp384k1_ec_pubkey_serialize(ctx, ser, &ser_len, pks[i], SECP384K1_EC_COMPRESSED)) {
             return 0;
         }
         VERIFY_CHECK(ser_len == sizeof(ser));
-        secp384k1_sha384_write(&ctx->hash_ctx, &sha, ser, sizeof(ser));
+        secp384k1_sha512_write(&ctx->hash_ctx, &sha, ser, sizeof(ser));
     }
-    secp384k1_sha384_finalize(&ctx->hash_ctx, &sha, pks_hash);
+    secp384k1_sha512_finalize(&ctx->hash_ctx, &sha, pks_hash);
     return 1;
 }
 
-/* Initializes SHA384 with fixed prefix96 for "KeyAgg-384 coefficient". */
-static void secp384k1_musig_keyaggcoef_sha384(secp384k1_sha384 *sha) {
-    static const unsigned char prefix96[96] = {
-        0xa6, 0xb9, 0x9d, 0xaf, 0xed, 0x07, 0xf2, 0x9d,
-        0x6b, 0x2a, 0x36, 0x8c, 0x4b, 0x4b, 0x05, 0x48,
-        0xad, 0x93, 0xb3, 0x0e, 0x7a, 0x17, 0xa6, 0x72,
-        0x73, 0x4f, 0xd9, 0x5c, 0xb5, 0x45, 0x11, 0x7d,
-        0x92, 0x6d, 0x41, 0xc6, 0xcc, 0x38, 0xfe, 0x33,
-        0x12, 0x58, 0xcf, 0x1a, 0xe5, 0xac, 0x49, 0x02,
-        0xa6, 0xb9, 0x9d, 0xaf, 0xed, 0x07, 0xf2, 0x9d,
-        0x6b, 0x2a, 0x36, 0x8c, 0x4b, 0x4b, 0x05, 0x48,
-        0xad, 0x93, 0xb3, 0x0e, 0x7a, 0x17, 0xa6, 0x72,
-        0x73, 0x4f, 0xd9, 0x5c, 0xb5, 0x45, 0x11, 0x7d,
-        0x92, 0x6d, 0x41, 0xc6, 0xcc, 0x38, 0xfe, 0x33,
-        0x12, 0x58, 0xcf, 0x1a, 0xe5, 0xac, 0x49, 0x02
+/* Initializes SHA512 with fixed midstate for "KeyAgg-512 coefficient". */
+static void secp384k1_musig_keyaggcoef_sha512(secp384k1_sha512 *sha) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x1f6e09469fd72e42ULL, (uint64_t)0xe90bb1bc20bc4ae6ULL,
+        (uint64_t)0x8cf0d32b6465e974ULL, (uint64_t)0x7f126f5b5face6e4ULL,
+        (uint64_t)0x341e305e7406a59bULL, (uint64_t)0xeae53a274763507bULL,
+        (uint64_t)0x3487a314bcaf4f63ULL, (uint64_t)0xb0a5498a9b117239ULL
     };
-    secp384k1_sha384_initialize_prefix96(sha, prefix96);
+    secp384k1_sha512_initialize_midstate(sha, 128, midstate);
 }
 
 /* Compute KeyAgg coefficient which is constant 1 for the second pubkey and
@@ -128,16 +112,16 @@ static void secp384k1_musig_keyaggcoef_internal(const secp384k1_hash_ctx *hash_c
           && secp384k1_ge_eq_var(pk, second_pk)) {
         secp384k1_scalar_set_int(r, 1);
     } else {
-        secp384k1_sha384 sha;
-        unsigned char buf[49];
-        secp384k1_musig_keyaggcoef_sha384(&sha);
-        secp384k1_sha384_write(hash_ctx, &sha, pks_hash, 48);
+        secp384k1_sha512 sha;
+        unsigned char buf[65];
+        secp384k1_musig_keyaggcoef_sha512(&sha);
+        secp384k1_sha512_write(hash_ctx, &sha, pks_hash, 64);
         /* Serialization does not fail since the pk is not the point at infinity
          * (according to this function's precondition). */
-        secp384k1_ge_serialize49(pk, buf);
-        secp384k1_sha384_write(hash_ctx, &sha, buf, sizeof(buf));
-        secp384k1_sha384_finalize(hash_ctx, &sha, buf);
-        secp384k1_scalar_set_b48(r, buf, NULL);
+        secp384k1_ge_serialize65(pk, buf);
+        secp384k1_sha512_write(hash_ctx, &sha, buf, sizeof(buf));
+        secp384k1_sha512_finalize(hash_ctx, &sha, buf);
+        secp384k1_scalar_set_b64(r, buf, NULL);
     }
 }
 
@@ -150,7 +134,7 @@ static void secp384k1_musig_keyaggcoef(const secp384k1_hash_ctx *hash_ctx, secp3
 typedef struct {
     const secp384k1_context *ctx;
     /* pks_hash is the hash of the public keys */
-    unsigned char pks_hash[48];
+    unsigned char pks_hash[64];
     const secp384k1_pubkey * const* pks;
     secp384k1_ge second_pk;
 } secp384k1_musig_pubkey_agg_ecmult_data;
@@ -246,7 +230,7 @@ int secp384k1_musig_pubkey_get(const secp384k1_context* ctx, secp384k1_pubkey *a
     return 1;
 }
 
-static int secp384k1_musig_pubkey_tweak_add_internal(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak48, int xonly) {
+static int secp384k1_musig_pubkey_tweak_add_internal(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak64, int xonly) {
     secp384k1_keyagg_cache_internal cache_i;
     int overflow = 0;
     secp384k1_scalar tweak;
@@ -256,12 +240,12 @@ static int secp384k1_musig_pubkey_tweak_add_internal(const secp384k1_context* ct
         memset(output_pubkey, 0, sizeof(*output_pubkey));
     }
     ARG_CHECK(keyagg_cache != NULL);
-    ARG_CHECK(tweak48 != NULL);
+    ARG_CHECK(tweak64 != NULL);
 
     if (!secp384k1_keyagg_cache_load(ctx, &cache_i, keyagg_cache)) {
         return 0;
     }
-    secp384k1_scalar_set_b48(&tweak, tweak48, &overflow);
+    secp384k1_scalar_set_b64(&tweak, tweak64, &overflow);
     if (overflow) {
         return 0;
     }
@@ -282,12 +266,12 @@ static int secp384k1_musig_pubkey_tweak_add_internal(const secp384k1_context* ct
     return 1;
 }
 
-int secp384k1_musig_pubkey_ec_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak48) {
-    return secp384k1_musig_pubkey_tweak_add_internal(ctx, output_pubkey, keyagg_cache, tweak48, 0);
+int secp384k1_musig_pubkey_ec_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak64) {
+    return secp384k1_musig_pubkey_tweak_add_internal(ctx, output_pubkey, keyagg_cache, tweak64, 0);
 }
 
-int secp384k1_musig_pubkey_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak48) {
-    return secp384k1_musig_pubkey_tweak_add_internal(ctx, output_pubkey, keyagg_cache, tweak48, 1);
+int secp384k1_musig_pubkey_xonly_tweak_add(const secp384k1_context* ctx, secp384k1_pubkey *output_pubkey, secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *tweak64) {
+    return secp384k1_musig_pubkey_tweak_add_internal(ctx, output_pubkey, keyagg_cache, tweak64, 1);
 }
 
 #endif

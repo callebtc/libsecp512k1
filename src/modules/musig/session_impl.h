@@ -23,9 +23,9 @@ static const unsigned char secp384k1_musig_secnonce_magic[4] = { 0x22, 0x0e, 0xd
 
 static void secp384k1_musig_secnonce_save(secp384k1_musig_secnonce *secnonce, const secp384k1_scalar *k, const secp384k1_ge *pk) {
     memcpy(&secnonce->data[0], secp384k1_musig_secnonce_magic, 4);
-    secp384k1_scalar_get_b48(&secnonce->data[4], &k[0]);
-    secp384k1_scalar_get_b48(&secnonce->data[52], &k[1]);
-    secp384k1_ge_to_bytes(&secnonce->data[100], pk);
+    secp384k1_scalar_get_b64(&secnonce->data[4], &k[0]);
+    secp384k1_scalar_get_b64(&secnonce->data[68], &k[1]);
+    secp384k1_ge_to_bytes(&secnonce->data[132], pk);
 }
 
 static int secp384k1_musig_secnonce_load(const secp384k1_context* ctx, secp384k1_scalar *k, secp384k1_ge *pk, const secp384k1_musig_secnonce *secnonce) {
@@ -33,13 +33,13 @@ static int secp384k1_musig_secnonce_load(const secp384k1_context* ctx, secp384k1
     ARG_CHECK(memcmp(&secnonce->data[0], secp384k1_musig_secnonce_magic, 4) == 0);
     /* We make very sure that the nonce isn't invalidated by checking the values
      * in addition to the magic. */
-    is_zero = secp384k1_is_zero_array(&secnonce->data[4], 2 * 48);
+    is_zero = secp384k1_is_zero_array(&secnonce->data[4], 2 * 64);
     secp384k1_declassify(ctx, &is_zero, sizeof(is_zero));
     ARG_CHECK(!is_zero);
 
-    secp384k1_scalar_set_b48(&k[0], &secnonce->data[4], NULL);
-    secp384k1_scalar_set_b48(&k[1], &secnonce->data[52], NULL);
-    secp384k1_ge_from_bytes(pk, &secnonce->data[100]);
+    secp384k1_scalar_set_b64(&k[0], &secnonce->data[4], NULL);
+    secp384k1_scalar_set_b64(&k[1], &secnonce->data[68], NULL);
+    secp384k1_ge_from_bytes(pk, &secnonce->data[132]);
     return 1;
 }
 
@@ -52,7 +52,7 @@ static void secp384k1_musig_secnonce_invalidate(const secp384k1_context* ctx, se
      * declassified. Note that we don't declassify the entire object, because if
      * flag is 0, then k[0] and k[1] have not been zeroed. */
     secp384k1_declassify(ctx, secnonce->data, sizeof(secp384k1_musig_secnonce_magic));
-    secp384k1_declassify(ctx, &secnonce->data[100], 96);
+    secp384k1_declassify(ctx, &secnonce->data[132], 128);
 }
 
 static const unsigned char secp384k1_musig_pubnonce_magic[4] = { 0xf5, 0x7a, 0x3d, 0xa0 };
@@ -63,7 +63,7 @@ static void secp384k1_musig_pubnonce_save(secp384k1_musig_pubnonce* nonce, const
     int i;
     memcpy(&nonce->data[0], secp384k1_musig_pubnonce_magic, 4);
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_to_bytes(nonce->data + 4 + 96*i, &ges[i]);
+        secp384k1_ge_to_bytes(nonce->data + 4 + 128*i, &ges[i]);
     }
 }
 
@@ -74,7 +74,7 @@ static int secp384k1_musig_pubnonce_load(const secp384k1_context* ctx, secp384k1
 
     ARG_CHECK(memcmp(&nonce->data[0], secp384k1_musig_pubnonce_magic, 4) == 0);
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_from_bytes(&ges[i], nonce->data + 4 + 96*i);
+        secp384k1_ge_from_bytes(&ges[i], nonce->data + 4 + 128*i);
     }
     return 1;
 }
@@ -85,7 +85,7 @@ static void secp384k1_musig_aggnonce_save(secp384k1_musig_aggnonce* nonce, const
     int i;
     memcpy(&nonce->data[0], secp384k1_musig_aggnonce_magic, 4);
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_to_bytes_ext(&nonce->data[4 + 96*i], &ges[i]);
+        secp384k1_ge_to_bytes_ext(&nonce->data[4 + 128*i], &ges[i]);
     }
 }
 
@@ -94,7 +94,7 @@ static int secp384k1_musig_aggnonce_load(const secp384k1_context* ctx, secp384k1
 
     ARG_CHECK(memcmp(&nonce->data[0], secp384k1_musig_aggnonce_magic, 4) == 0);
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_from_bytes_ext(&ges[i], &nonce->data[4 + 96*i]);
+        secp384k1_ge_from_bytes_ext(&ges[i], &nonce->data[4 + 128*i]);
     }
     return 1;
 }
@@ -104,10 +104,10 @@ static const unsigned char secp384k1_musig_session_cache_magic[4] = { 0x9d, 0xed
 /* A session consists of
  * - 4 byte session cache magic
  * - 1 byte the parity of the final nonce
- * - 48 byte serialized x-only final nonce
- * - 48 byte nonce coefficient b
- * - 48 byte signature challenge hash e
- * - 48 byte scalar s that is added to the partial signatures of the signers
+ * - 64 byte serialized x-only final nonce
+ * - 64 byte nonce coefficient b
+ * - 64 byte signature challenge hash e
+ * - 64 byte scalar s that is added to the partial signatures of the signers
  */
 static void secp384k1_musig_session_save(secp384k1_musig_session *session, const secp384k1_musig_session_internal *session_i) {
     unsigned char *ptr = session->data;
@@ -116,13 +116,13 @@ static void secp384k1_musig_session_save(secp384k1_musig_session *session, const
     ptr += 4;
     *ptr = session_i->fin_nonce_parity;
     ptr += 1;
-    memcpy(ptr, session_i->fin_nonce, 48);
-    ptr += 48;
-    secp384k1_scalar_get_b48(ptr, &session_i->noncecoef);
-    ptr += 48;
-    secp384k1_scalar_get_b48(ptr, &session_i->challenge);
-    ptr += 48;
-    secp384k1_scalar_get_b48(ptr, &session_i->s_part);
+    memcpy(ptr, session_i->fin_nonce, 64);
+    ptr += 64;
+    secp384k1_scalar_get_b64(ptr, &session_i->noncecoef);
+    ptr += 64;
+    secp384k1_scalar_get_b64(ptr, &session_i->challenge);
+    ptr += 64;
+    secp384k1_scalar_get_b64(ptr, &session_i->s_part);
 }
 
 static int secp384k1_musig_session_load(const secp384k1_context* ctx, secp384k1_musig_session_internal *session_i, const secp384k1_musig_session *session) {
@@ -132,13 +132,13 @@ static int secp384k1_musig_session_load(const secp384k1_context* ctx, secp384k1_
     ptr += 4;
     session_i->fin_nonce_parity = *ptr;
     ptr += 1;
-    memcpy(session_i->fin_nonce, ptr, 48);
-    ptr += 48;
-    secp384k1_scalar_set_b48(&session_i->noncecoef, ptr, NULL);
-    ptr += 48;
-    secp384k1_scalar_set_b48(&session_i->challenge, ptr, NULL);
-    ptr += 48;
-    secp384k1_scalar_set_b48(&session_i->s_part, ptr, NULL);
+    memcpy(session_i->fin_nonce, ptr, 64);
+    ptr += 64;
+    secp384k1_scalar_set_b64(&session_i->noncecoef, ptr, NULL);
+    ptr += 64;
+    secp384k1_scalar_set_b64(&session_i->challenge, ptr, NULL);
+    ptr += 64;
+    secp384k1_scalar_set_b64(&session_i->s_part, ptr, NULL);
     return 1;
 }
 
@@ -146,29 +146,29 @@ static const unsigned char secp384k1_musig_partial_sig_magic[4] = { 0xeb, 0xfb, 
 
 static void secp384k1_musig_partial_sig_save(secp384k1_musig_partial_sig* sig, secp384k1_scalar *s) {
     memcpy(&sig->data[0], secp384k1_musig_partial_sig_magic, 4);
-    secp384k1_scalar_get_b48(&sig->data[4], s);
+    secp384k1_scalar_get_b64(&sig->data[4], s);
 }
 
 static int secp384k1_musig_partial_sig_load(const secp384k1_context* ctx, secp384k1_scalar *s, const secp384k1_musig_partial_sig* sig) {
     int overflow;
 
     ARG_CHECK(memcmp(&sig->data[0], secp384k1_musig_partial_sig_magic, 4) == 0);
-    secp384k1_scalar_set_b48(s, &sig->data[4], &overflow);
+    secp384k1_scalar_set_b64(s, &sig->data[4], &overflow);
     /* Parsed signatures can not overflow */
     VERIFY_CHECK(!overflow);
     return 1;
 }
 
-int secp384k1_musig_pubnonce_parse(const secp384k1_context* ctx, secp384k1_musig_pubnonce* nonce, const unsigned char *in98) {
+int secp384k1_musig_pubnonce_parse(const secp384k1_context* ctx, secp384k1_musig_pubnonce* nonce, const unsigned char *in130) {
     secp384k1_ge ges[2];
     int i;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(nonce != NULL);
-    ARG_CHECK(in98 != NULL);
+    ARG_CHECK(in130 != NULL);
 
     for (i = 0; i < 2; i++) {
-        if (!secp384k1_ge_parse49(&ges[i], &in98[49*i])) {
+        if (!secp384k1_ge_parse65(&ges[i], &in130[65*i])) {
             return 0;
         }
         if (!secp384k1_ge_is_in_correct_subgroup(&ges[i])) {
@@ -179,13 +179,13 @@ int secp384k1_musig_pubnonce_parse(const secp384k1_context* ctx, secp384k1_musig
     return 1;
 }
 
-int secp384k1_musig_pubnonce_serialize(const secp384k1_context* ctx, unsigned char *out98, const secp384k1_musig_pubnonce* nonce) {
+int secp384k1_musig_pubnonce_serialize(const secp384k1_context* ctx, unsigned char *out130, const secp384k1_musig_pubnonce* nonce) {
     secp384k1_ge ges[2];
     int i;
 
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(out98 != NULL);
-    memset(out98, 0, 98);
+    ARG_CHECK(out130 != NULL);
+    memset(out130, 0, 130);
     ARG_CHECK(nonce != NULL);
 
     if (!secp384k1_musig_pubnonce_load(ctx, ges, nonce)) {
@@ -193,21 +193,21 @@ int secp384k1_musig_pubnonce_serialize(const secp384k1_context* ctx, unsigned ch
     }
     for (i = 0; i < 2; i++) {
         /* serialize must succeed because the point was just loaded */
-        secp384k1_ge_serialize49(&ges[i], &out98[49*i]);
+        secp384k1_ge_serialize65(&ges[i], &out130[65*i]);
     }
     return 1;
 }
 
-int secp384k1_musig_aggnonce_parse(const secp384k1_context* ctx, secp384k1_musig_aggnonce* nonce, const unsigned char *in98) {
+int secp384k1_musig_aggnonce_parse(const secp384k1_context* ctx, secp384k1_musig_aggnonce* nonce, const unsigned char *in130) {
     secp384k1_ge ges[2];
     int i;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(nonce != NULL);
-    ARG_CHECK(in98 != NULL);
+    ARG_CHECK(in130 != NULL);
 
     for (i = 0; i < 2; i++) {
-        if (!secp384k1_ge_parse_ext49(&ges[i], &in98[49*i])) {
+        if (!secp384k1_ge_parse_ext65(&ges[i], &in130[65*i])) {
             return 0;
         }
     }
@@ -215,36 +215,36 @@ int secp384k1_musig_aggnonce_parse(const secp384k1_context* ctx, secp384k1_musig
     return 1;
 }
 
-int secp384k1_musig_aggnonce_serialize(const secp384k1_context* ctx, unsigned char *out98, const secp384k1_musig_aggnonce* nonce) {
+int secp384k1_musig_aggnonce_serialize(const secp384k1_context* ctx, unsigned char *out130, const secp384k1_musig_aggnonce* nonce) {
     secp384k1_ge ges[2];
     int i;
 
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(out98 != NULL);
-    memset(out98, 0, 98);
+    ARG_CHECK(out130 != NULL);
+    memset(out130, 0, 130);
     ARG_CHECK(nonce != NULL);
 
     if (!secp384k1_musig_aggnonce_load(ctx, ges, nonce)) {
         return 0;
     }
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_serialize_ext49(&out98[49*i], &ges[i]);
+        secp384k1_ge_serialize_ext65(&out130[65*i], &ges[i]);
     }
     return 1;
 }
 
-int secp384k1_musig_partial_sig_parse(const secp384k1_context* ctx, secp384k1_musig_partial_sig* sig, const unsigned char *in48) {
+int secp384k1_musig_partial_sig_parse(const secp384k1_context* ctx, secp384k1_musig_partial_sig* sig, const unsigned char *in64) {
     secp384k1_scalar tmp;
     int overflow;
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(sig != NULL);
-    ARG_CHECK(in48 != NULL);
+    ARG_CHECK(in64 != NULL);
 
     /* Ensure that using the signature will fail if parsing fails (and the user
      * doesn't check the return value). */
     memset(sig, 0, sizeof(*sig));
 
-    secp384k1_scalar_set_b48(&tmp, in48, &overflow);
+    secp384k1_scalar_set_b64(&tmp, in64, &overflow);
     if (overflow) {
         return 0;
     }
@@ -252,122 +252,106 @@ int secp384k1_musig_partial_sig_parse(const secp384k1_context* ctx, secp384k1_mu
     return 1;
 }
 
-int secp384k1_musig_partial_sig_serialize(const secp384k1_context* ctx, unsigned char *out48, const secp384k1_musig_partial_sig* sig) {
+int secp384k1_musig_partial_sig_serialize(const secp384k1_context* ctx, unsigned char *out64, const secp384k1_musig_partial_sig* sig) {
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(out48 != NULL);
+    ARG_CHECK(out64 != NULL);
     ARG_CHECK(sig != NULL);
     ARG_CHECK(memcmp(&sig->data[0], secp384k1_musig_partial_sig_magic, 4) == 0);
 
-    memcpy(out48, &sig->data[4], 48);
+    memcpy(out64, &sig->data[4], 64);
     return 1;
 }
 
 /* Write optional inputs into the hash */
-static void secp384k1_nonce_function_musig_helper(const secp384k1_hash_ctx *hash_ctx, secp384k1_sha384 *sha, unsigned int prefix_size, const unsigned char *data, unsigned char len) {
+static void secp384k1_nonce_function_musig_helper(const secp384k1_hash_ctx *hash_ctx, secp384k1_sha512 *sha, unsigned int prefix_size, const unsigned char *data, unsigned char len) {
     unsigned char zero[7] = { 0 };
     /* The spec requires length prefixes to be between 1 and 8 bytes
      * (inclusive) */
     VERIFY_CHECK(prefix_size >= 1 && prefix_size <= 8);
     /* Since the length of all input data fits in a byte, we can always pad the
      * length prefix with prefix_size - 1 zero bytes. */
-    secp384k1_sha384_write(hash_ctx, sha, zero, prefix_size - 1);
+    secp384k1_sha512_write(hash_ctx, sha, zero, prefix_size - 1);
     if (data != NULL) {
-        secp384k1_sha384_write(hash_ctx, sha, &len, 1);
-        secp384k1_sha384_write(hash_ctx, sha, data, len);
+        secp384k1_sha512_write(hash_ctx, sha, &len, 1);
+        secp384k1_sha512_write(hash_ctx, sha, data, len);
     } else {
         len = 0;
-        secp384k1_sha384_write(hash_ctx, sha, &len, 1);
+        secp384k1_sha512_write(hash_ctx, sha, &len, 1);
     }
 }
 
-/* Initializes SHA384 with fixed prefix96 for "MuSig-384/aux". */
-static void secp384k1_nonce_function_musig_sha384_tagged_aux(secp384k1_sha384 *sha) {
-    static const unsigned char prefix96[96] = {
-        0x49, 0xa2, 0xf2, 0xa3, 0x56, 0x0b, 0x21, 0x46,
-        0x58, 0xd3, 0xca, 0x6d, 0x4f, 0xe4, 0xf5, 0x49,
-        0x83, 0xcd, 0x7b, 0x81, 0x49, 0xde, 0x47, 0x5f,
-        0xe5, 0xf0, 0xeb, 0x20, 0x12, 0x3e, 0xfc, 0x0e,
-        0xf5, 0xaf, 0x07, 0xff, 0xbc, 0x15, 0xe7, 0xaf,
-        0xb1, 0x9e, 0xb8, 0x54, 0xd0, 0xdd, 0x5d, 0x63,
-        0x49, 0xa2, 0xf2, 0xa3, 0x56, 0x0b, 0x21, 0x46,
-        0x58, 0xd3, 0xca, 0x6d, 0x4f, 0xe4, 0xf5, 0x49,
-        0x83, 0xcd, 0x7b, 0x81, 0x49, 0xde, 0x47, 0x5f,
-        0xe5, 0xf0, 0xeb, 0x20, 0x12, 0x3e, 0xfc, 0x0e,
-        0xf5, 0xaf, 0x07, 0xff, 0xbc, 0x15, 0xe7, 0xaf,
-        0xb1, 0x9e, 0xb8, 0x54, 0xd0, 0xdd, 0x5d, 0x63
+/* Initializes SHA512 with fixed midstate for "MuSig-512/aux". */
+static void secp384k1_nonce_function_musig_sha512_tagged_aux(secp384k1_sha512 *sha) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x47fb9205ebb27e87ULL, (uint64_t)0xc825a04eb6deec2cULL,
+        (uint64_t)0x3f0ff89969dc0550ULL, (uint64_t)0x41709d8c7fbf5f44ULL,
+        (uint64_t)0x65261dccce747970ULL, (uint64_t)0xb93d264c6ca8053cULL,
+        (uint64_t)0xce84383ec544a798ULL, (uint64_t)0xf2fa26677333610eULL
     };
-    secp384k1_sha384_initialize_prefix96(sha, prefix96);
+    secp384k1_sha512_initialize_midstate(sha, 128, midstate);
 }
 
-/* Initializes SHA384 with fixed prefix96 for "MuSig-384/nonce". */
-static void secp384k1_nonce_function_musig_sha384_tagged(secp384k1_sha384 *sha) {
-    static const unsigned char prefix96[96] = {
-        0xca, 0x66, 0x99, 0x89, 0x9c, 0x75, 0xba, 0xac,
-        0x21, 0x9f, 0x78, 0xac, 0x1f, 0x5d, 0x33, 0x0a,
-        0x40, 0xb0, 0x49, 0x7b, 0xb7, 0xcb, 0x20, 0xbc,
-        0x5f, 0x8e, 0x73, 0xa6, 0xa7, 0xa6, 0xe2, 0xb9,
-        0x80, 0x40, 0x05, 0x4f, 0x39, 0x53, 0x19, 0x1e,
-        0x3f, 0x5d, 0x99, 0x99, 0x1f, 0x09, 0x9d, 0xde,
-        0xca, 0x66, 0x99, 0x89, 0x9c, 0x75, 0xba, 0xac,
-        0x21, 0x9f, 0x78, 0xac, 0x1f, 0x5d, 0x33, 0x0a,
-        0x40, 0xb0, 0x49, 0x7b, 0xb7, 0xcb, 0x20, 0xbc,
-        0x5f, 0x8e, 0x73, 0xa6, 0xa7, 0xa6, 0xe2, 0xb9,
-        0x80, 0x40, 0x05, 0x4f, 0x39, 0x53, 0x19, 0x1e,
-        0x3f, 0x5d, 0x99, 0x99, 0x1f, 0x09, 0x9d, 0xde
+/* Initializes SHA512 with fixed midstate for "MuSig-512/nonce". */
+static void secp384k1_nonce_function_musig_sha512_tagged(secp384k1_sha512 *sha) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x7f39dfdd027ad0dfULL, (uint64_t)0x0abf974d498566b7ULL,
+        (uint64_t)0x7c20e107b86e1bc1ULL, (uint64_t)0xd790b493389e3f90ULL,
+        (uint64_t)0x8065fc04585be97eULL, (uint64_t)0x85e9b5220f40bdcdULL,
+        (uint64_t)0xf04714cee51deabaULL, (uint64_t)0x7f4941ab513a3ae9ULL
     };
-    secp384k1_sha384_initialize_prefix96(sha, prefix96);
+    secp384k1_sha512_initialize_midstate(sha, 128, midstate);
 }
 
-static void secp384k1_nonce_function_musig(const secp384k1_hash_ctx *hash_ctx, secp384k1_scalar *k, const unsigned char *session_secrand, const unsigned char *msg48, const unsigned char *seckey48, const unsigned char *pk49, const unsigned char *agg_pk48, const unsigned char *extra_input48) {
-    secp384k1_sha384 sha;
-    unsigned char rand[48];
+static void secp384k1_nonce_function_musig(const secp384k1_hash_ctx *hash_ctx, secp384k1_scalar *k, const unsigned char *session_secrand, const unsigned char *msg64, const unsigned char *seckey64, const unsigned char *pk65, const unsigned char *agg_pk64, const unsigned char *extra_input64) {
+    secp384k1_sha512 sha;
+    unsigned char rand[64];
     unsigned char i;
     unsigned char msg_present;
 
-    if (seckey48 != NULL) {
-        secp384k1_nonce_function_musig_sha384_tagged_aux(&sha);
-        secp384k1_sha384_write(hash_ctx, &sha, session_secrand, 48);
-        secp384k1_sha384_finalize(hash_ctx, &sha, rand);
-        for (i = 0; i < 48; i++) {
-            rand[i] ^= seckey48[i];
+    if (seckey64 != NULL) {
+        secp384k1_nonce_function_musig_sha512_tagged_aux(&sha);
+        secp384k1_sha512_write(hash_ctx, &sha, session_secrand, 64);
+        secp384k1_sha512_finalize(hash_ctx, &sha, rand);
+        for (i = 0; i < 64; i++) {
+            rand[i] ^= seckey64[i];
         }
     } else {
         memcpy(rand, session_secrand, sizeof(rand));
     }
 
-    secp384k1_nonce_function_musig_sha384_tagged(&sha);
-    secp384k1_sha384_write(hash_ctx, &sha, rand, sizeof(rand));
-    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 1, pk49, 49);
-    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 1, agg_pk48, 48);
-    msg_present = msg48 != NULL;
-    secp384k1_sha384_write(hash_ctx, &sha, &msg_present, 1);
+    secp384k1_nonce_function_musig_sha512_tagged(&sha);
+    secp384k1_sha512_write(hash_ctx, &sha, rand, sizeof(rand));
+    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 1, pk65, 65);
+    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 1, agg_pk64, 64);
+    msg_present = msg64 != NULL;
+    secp384k1_sha512_write(hash_ctx, &sha, &msg_present, 1);
     if (msg_present) {
-        secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 8, msg48, 48);
+        secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 8, msg64, 64);
     }
-    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 4, extra_input48, 48);
+    secp384k1_nonce_function_musig_helper(hash_ctx, &sha, 4, extra_input64, 64);
 
     for (i = 0; i < 2; i++) {
-        unsigned char buf[48];
-        secp384k1_sha384 sha_tmp = sha;
-        secp384k1_sha384_write(hash_ctx, &sha_tmp, &i, 1);
-        secp384k1_sha384_finalize(hash_ctx, &sha_tmp, buf);
-        secp384k1_scalar_set_b48(&k[i], buf, NULL);
+        unsigned char buf[64];
+        secp384k1_sha512 sha_tmp = sha;
+        secp384k1_sha512_write(hash_ctx, &sha_tmp, &i, 1);
+        secp384k1_sha512_finalize(hash_ctx, &sha_tmp, buf);
+        secp384k1_scalar_set_b64(&k[i], buf, NULL);
 
         /* Attempt to erase secret data */
         secp384k1_memclear_explicit(buf, sizeof(buf));
-        secp384k1_sha384_clear(&sha_tmp);
+        secp384k1_sha512_clear(&sha_tmp);
     }
     secp384k1_memclear_explicit(rand, sizeof(rand));
-    secp384k1_sha384_clear(&sha);
+    secp384k1_sha512_clear(&sha);
 }
 
-static int secp384k1_musig_nonce_gen_internal(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, const unsigned char *input_nonce, const unsigned char *seckey, const secp384k1_pubkey *pubkey, const unsigned char *msg48, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input48) {
+static int secp384k1_musig_nonce_gen_internal(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, const unsigned char *input_nonce, const unsigned char *seckey, const secp384k1_pubkey *pubkey, const unsigned char *msg64, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input64) {
     secp384k1_scalar k[2];
     secp384k1_ge nonce_pts[2];
     secp384k1_gej nonce_ptj[2];
     int i;
-    unsigned char pk_ser[49];
-    unsigned char aggpk_ser[48];
+    unsigned char pk_ser[65];
+    unsigned char aggpk_ser[64];
     unsigned char *aggpk_ser_ptr = NULL;
     secp384k1_ge pk;
     int ret = 1;
@@ -380,7 +364,7 @@ static int secp384k1_musig_nonce_gen_internal(const secp384k1_context* ctx, secp
     /* Check that the seckey is valid to be able to sign for it later. */
     if (seckey != NULL) {
         secp384k1_scalar sk;
-        ret &= secp384k1_scalar_set_b48_seckey(&sk, seckey);
+        ret &= secp384k1_scalar_set_b64_seckey(&sk, seckey);
         secp384k1_scalar_clear(&sk);
     }
 
@@ -390,16 +374,16 @@ static int secp384k1_musig_nonce_gen_internal(const secp384k1_context* ctx, secp
             return 0;
         }
         /* The loaded point cache_i.pk can not be the point at infinity. */
-        secp384k1_fe_get_b48(aggpk_ser, &cache_i.pk.x);
+        secp384k1_fe_get_b64(aggpk_ser, &cache_i.pk.x);
         aggpk_ser_ptr = aggpk_ser;
     }
     if (!secp384k1_pubkey_load(ctx, &pk, pubkey)) {
         return 0;
     }
     /* A pubkey cannot be the point at infinity */
-    secp384k1_ge_serialize49(&pk, pk_ser);
+    secp384k1_ge_serialize65(&pk, pk_ser);
 
-    secp384k1_nonce_function_musig(&ctx->hash_ctx, k, input_nonce, msg48, seckey, pk_ser, aggpk_ser_ptr, extra_input48);
+    secp384k1_nonce_function_musig(&ctx->hash_ctx, k, input_nonce, msg64, seckey, pk_ser, aggpk_ser_ptr, extra_input64);
     VERIFY_CHECK(!secp384k1_scalar_is_zero(&k[0]));
     VERIFY_CHECK(!secp384k1_scalar_is_zero(&k[1]));
     secp384k1_musig_secnonce_save(secnonce, k, &pk);
@@ -426,37 +410,37 @@ static int secp384k1_musig_nonce_gen_internal(const secp384k1_context* ctx, secp
     return ret;
 }
 
-int secp384k1_musig_nonce_gen(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, unsigned char *session_secrand48, const unsigned char *seckey, const secp384k1_pubkey *pubkey, const unsigned char *msg48, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input48) {
+int secp384k1_musig_nonce_gen(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, unsigned char *session_secrand64, const unsigned char *seckey, const secp384k1_pubkey *pubkey, const unsigned char *msg64, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input64) {
     int ret = 1;
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(secnonce != NULL);
     memset(secnonce, 0, sizeof(*secnonce));
-    ARG_CHECK(session_secrand48 != NULL);
+    ARG_CHECK(session_secrand64 != NULL);
 
-    /* Check in constant time that the session_secrand48 is not 0 as a
+    /* Check in constant time that the session_secrand64 is not 0 as a
      * defense-in-depth measure that may protect against a faulty RNG. */
-    ret &= !secp384k1_is_zero_array(session_secrand48, 48);
+    ret &= !secp384k1_is_zero_array(session_secrand64, 64);
 
     /* We can declassify because branching on ret is only relevant when this
-     * function called with an invalid session_secrand48 argument */
+     * function called with an invalid session_secrand64 argument */
     secp384k1_declassify(ctx, &ret, sizeof(ret));
     if (ret == 0) {
         secp384k1_musig_secnonce_invalidate(ctx, secnonce, 1);
         return 0;
     }
 
-    ret &= secp384k1_musig_nonce_gen_internal(ctx, secnonce, pubnonce, session_secrand48, seckey, pubkey, msg48, keyagg_cache, extra_input48);
+    ret &= secp384k1_musig_nonce_gen_internal(ctx, secnonce, pubnonce, session_secrand64, seckey, pubkey, msg64, keyagg_cache, extra_input64);
 
-    /* Set the session_secrand48 buffer to zero to prevent the caller from using
+    /* Set the session_secrand64 buffer to zero to prevent the caller from using
      * nonce_gen multiple times with the same buffer. */
-    secp384k1_memczero(session_secrand48, 48, ret);
+    secp384k1_memczero(session_secrand64, 64, ret);
     return ret;
 }
 
-int secp384k1_musig_nonce_gen_counter(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, uint64_t nonrepeating_cnt, const secp384k1_keypair *keypair, const unsigned char *msg48, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input48) {
-    unsigned char buf[48] = { 0 };
-    unsigned char seckey[48];
+int secp384k1_musig_nonce_gen_counter(const secp384k1_context* ctx, secp384k1_musig_secnonce *secnonce, secp384k1_musig_pubnonce *pubnonce, uint64_t nonrepeating_cnt, const secp384k1_keypair *keypair, const unsigned char *msg64, const secp384k1_musig_keyagg_cache *keyagg_cache, const unsigned char *extra_input64) {
+    unsigned char buf[64] = { 0 };
+    unsigned char seckey[64];
     secp384k1_pubkey pubkey;
     int ret;
 
@@ -478,7 +462,7 @@ int secp384k1_musig_nonce_gen_counter(const secp384k1_context* ctx, secp384k1_mu
      * invalid. */
     secp384k1_declassify(ctx, &pubkey, sizeof(pubkey));
 
-    ret = secp384k1_musig_nonce_gen_internal(ctx, secnonce, pubnonce, buf, seckey, &pubkey, msg48, keyagg_cache, extra_input48);
+    ret = secp384k1_musig_nonce_gen_internal(ctx, secnonce, pubnonce, buf, seckey, &pubkey, msg64, keyagg_cache, extra_input64);
     secp384k1_memclear_explicit(seckey, sizeof(seckey));
     return ret;
 }
@@ -523,39 +507,31 @@ int secp384k1_musig_nonce_agg(const secp384k1_context* ctx, secp384k1_musig_aggn
     return 1;
 }
 
-/* Initializes SHA384 with fixed prefix96 for "MuSig-384/noncecoef". */
-static void secp384k1_musig_compute_noncehash_sha384_tagged(secp384k1_sha384 *sha) {
-    static const unsigned char prefix96[96] = {
-        0xd5, 0x9b, 0x2a, 0xe1, 0x41, 0x85, 0x26, 0x3c,
-        0x21, 0x17, 0x89, 0x33, 0xd2, 0xac, 0xd6, 0x0f,
-        0x16, 0x08, 0xb8, 0x81, 0xc2, 0xbe, 0xbc, 0xfd,
-        0xf0, 0xe9, 0x74, 0x7a, 0xc2, 0xf6, 0x0d, 0xe5,
-        0xbf, 0x2b, 0x46, 0x48, 0x5f, 0x08, 0x43, 0x8c,
-        0x23, 0xbc, 0xc6, 0x00, 0x10, 0x0b, 0x17, 0x78,
-        0xd5, 0x9b, 0x2a, 0xe1, 0x41, 0x85, 0x26, 0x3c,
-        0x21, 0x17, 0x89, 0x33, 0xd2, 0xac, 0xd6, 0x0f,
-        0x16, 0x08, 0xb8, 0x81, 0xc2, 0xbe, 0xbc, 0xfd,
-        0xf0, 0xe9, 0x74, 0x7a, 0xc2, 0xf6, 0x0d, 0xe5,
-        0xbf, 0x2b, 0x46, 0x48, 0x5f, 0x08, 0x43, 0x8c,
-        0x23, 0xbc, 0xc6, 0x00, 0x10, 0x0b, 0x17, 0x78
+/* Initializes SHA512 with fixed midstate for "MuSig-512/noncecoef". */
+static void secp384k1_musig_compute_noncehash_sha512_tagged(secp384k1_sha512 *sha) {
+    static const uint64_t midstate[8] = {
+        (uint64_t)0x5bfbf7792b6a454fULL, (uint64_t)0x8c3d0e274d12d0c2ULL,
+        (uint64_t)0xa4fdaa5bba2c2126ULL, (uint64_t)0x47cb49a10fe0050fULL,
+        (uint64_t)0x3be5c5a3a7e6c8f8ULL, (uint64_t)0xe9d9e852fa9c7e3cULL,
+        (uint64_t)0xa9e1288e09b92f32ULL, (uint64_t)0xc93c03750c96f518ULL
     };
-    secp384k1_sha384_initialize_prefix96(sha, prefix96);
+    secp384k1_sha512_initialize_midstate(sha, 128, midstate);
 }
 
 /* tagged_hash(aggnonce[0], aggnonce[1], agg_pk, msg) */
-static void secp384k1_musig_compute_noncehash(const secp384k1_hash_ctx *hash_ctx, unsigned char *noncehash, secp384k1_ge *aggnonce, const unsigned char *agg_pk48, const unsigned char *msg) {
-    unsigned char buf[49];
-    secp384k1_sha384 sha;
+static void secp384k1_musig_compute_noncehash(const secp384k1_hash_ctx *hash_ctx, unsigned char *noncehash, secp384k1_ge *aggnonce, const unsigned char *agg_pk64, const unsigned char *msg) {
+    unsigned char buf[65];
+    secp384k1_sha512 sha;
     int i;
 
-    secp384k1_musig_compute_noncehash_sha384_tagged(&sha);
+    secp384k1_musig_compute_noncehash_sha512_tagged(&sha);
     for (i = 0; i < 2; i++) {
-        secp384k1_ge_serialize_ext49(buf, &aggnonce[i]);
-        secp384k1_sha384_write(hash_ctx, &sha, buf, sizeof(buf));
+        secp384k1_ge_serialize_ext65(buf, &aggnonce[i]);
+        secp384k1_sha512_write(hash_ctx, &sha, buf, sizeof(buf));
     }
-    secp384k1_sha384_write(hash_ctx, &sha, agg_pk48, 48);
-    secp384k1_sha384_write(hash_ctx, &sha, msg, 48);
-    secp384k1_sha384_finalize(hash_ctx, &sha, noncehash);
+    secp384k1_sha512_write(hash_ctx, &sha, agg_pk64, 64);
+    secp384k1_sha512_write(hash_ctx, &sha, msg, 64);
+    secp384k1_sha512_finalize(hash_ctx, &sha, noncehash);
 }
 
 /* out_nonce = nonce_pts[0] + b*nonce_pts[1] */
@@ -567,13 +543,13 @@ static void secp384k1_effective_nonce(secp384k1_gej *out_nonce, const secp384k1_
     secp384k1_gej_add_ge_var(out_nonce, out_nonce, &nonce_pts[0], NULL);
 }
 
-static void secp384k1_musig_nonce_process_internal(const secp384k1_context *ctx, int *fin_nonce_parity, unsigned char *fin_nonce, secp384k1_scalar *b, secp384k1_ge *aggnonce_pts, const unsigned char *agg_pk48, const unsigned char *msg) {
-    unsigned char noncehash[48];
+static void secp384k1_musig_nonce_process_internal(const secp384k1_context *ctx, int *fin_nonce_parity, unsigned char *fin_nonce, secp384k1_scalar *b, secp384k1_ge *aggnonce_pts, const unsigned char *agg_pk64, const unsigned char *msg) {
+    unsigned char noncehash[64];
     secp384k1_ge fin_nonce_pt;
     secp384k1_gej fin_nonce_ptj;
 
-    secp384k1_musig_compute_noncehash(&ctx->hash_ctx, noncehash, aggnonce_pts, agg_pk48, msg);
-    secp384k1_scalar_set_b48(b, noncehash, NULL);
+    secp384k1_musig_compute_noncehash(&ctx->hash_ctx, noncehash, aggnonce_pts, agg_pk64, msg);
+    secp384k1_scalar_set_b64(b, noncehash, NULL);
     /* fin_nonce = aggnonce_pts[0] + b*aggnonce_pts[1] */
     secp384k1_effective_nonce(&fin_nonce_ptj, aggnonce_pts, b);
     secp384k1_ge_set_gej(&fin_nonce_pt, &fin_nonce_ptj);
@@ -582,35 +558,35 @@ static void secp384k1_musig_nonce_process_internal(const secp384k1_context *ctx,
     }
     /* fin_nonce_pt is not the point at infinity */
     secp384k1_fe_normalize_var(&fin_nonce_pt.x);
-    secp384k1_fe_get_b48(fin_nonce, &fin_nonce_pt.x);
+    secp384k1_fe_get_b64(fin_nonce, &fin_nonce_pt.x);
     secp384k1_fe_normalize_var(&fin_nonce_pt.y);
     *fin_nonce_parity = secp384k1_fe_is_odd(&fin_nonce_pt.y);
 }
 
-int secp384k1_musig_nonce_process(const secp384k1_context* ctx, secp384k1_musig_session *session, const secp384k1_musig_aggnonce *aggnonce, const unsigned char *msg48, const secp384k1_musig_keyagg_cache *keyagg_cache) {
+int secp384k1_musig_nonce_process(const secp384k1_context* ctx, secp384k1_musig_session *session, const secp384k1_musig_aggnonce *aggnonce, const unsigned char *msg64, const secp384k1_musig_keyagg_cache *keyagg_cache) {
     secp384k1_keyagg_cache_internal cache_i;
     secp384k1_ge aggnonce_pts[2];
-    unsigned char fin_nonce[48];
+    unsigned char fin_nonce[64];
     secp384k1_musig_session_internal session_i;
-    unsigned char agg_pk48[48];
+    unsigned char agg_pk64[64];
 
     VERIFY_CHECK(ctx != NULL);
     ARG_CHECK(session != NULL);
     ARG_CHECK(aggnonce != NULL);
-    ARG_CHECK(msg48 != NULL);
+    ARG_CHECK(msg64 != NULL);
     ARG_CHECK(keyagg_cache != NULL);
 
     if (!secp384k1_keyagg_cache_load(ctx, &cache_i, keyagg_cache)) {
         return 0;
     }
-    secp384k1_fe_get_b48(agg_pk48, &cache_i.pk.x);
+    secp384k1_fe_get_b64(agg_pk64, &cache_i.pk.x);
 
     if (!secp384k1_musig_aggnonce_load(ctx, aggnonce_pts, aggnonce)) {
         return 0;
     }
 
-    secp384k1_musig_nonce_process_internal(ctx, &session_i.fin_nonce_parity, fin_nonce, &session_i.noncecoef, aggnonce_pts, agg_pk48, msg48);
-    secp384k1_schnorrsig_challenge(&ctx->hash_ctx, &session_i.challenge, fin_nonce, msg48, 48, agg_pk48);
+    secp384k1_musig_nonce_process_internal(ctx, &session_i.fin_nonce_parity, fin_nonce, &session_i.noncecoef, aggnonce_pts, agg_pk64, msg64);
+    secp384k1_schnorrsig_challenge(&ctx->hash_ctx, &session_i.challenge, fin_nonce, msg64, 64, agg_pk64);
 
     /* If there is a tweak then set `challenge` times `tweak` to the `s`-part.*/
     secp384k1_scalar_set_int(&session_i.s_part, 0);
@@ -766,12 +742,12 @@ int secp384k1_musig_partial_sig_verify(const secp384k1_context* ctx, const secp3
     return secp384k1_gej_is_infinity(&tmp);
 }
 
-int secp384k1_musig_partial_sig_agg(const secp384k1_context* ctx, unsigned char *sig96, const secp384k1_musig_session *session, const secp384k1_musig_partial_sig * const* partial_sigs, size_t n_sigs) {
+int secp384k1_musig_partial_sig_agg(const secp384k1_context* ctx, unsigned char *sig128, const secp384k1_musig_session *session, const secp384k1_musig_partial_sig * const* partial_sigs, size_t n_sigs) {
     size_t i;
     secp384k1_musig_session_internal session_i;
 
     VERIFY_CHECK(ctx != NULL);
-    ARG_CHECK(sig96 != NULL);
+    ARG_CHECK(sig128 != NULL);
     ARG_CHECK(session != NULL);
     ARG_CHECK(partial_sigs != NULL);
     ARG_CHECK(n_sigs > 0);
@@ -789,8 +765,8 @@ int secp384k1_musig_partial_sig_agg(const secp384k1_context* ctx, unsigned char 
         }
         secp384k1_scalar_add(&session_i.s_part, &session_i.s_part, &term);
     }
-    secp384k1_scalar_get_b48(&sig96[48], &session_i.s_part);
-    memcpy(&sig96[0], session_i.fin_nonce, 48);
+    secp384k1_scalar_get_b64(&sig128[64], &session_i.s_part);
+    memcpy(&sig128[0], session_i.fin_nonce, 64);
     return 1;
 }
 

@@ -19,18 +19,18 @@ static void test_exhaustive_ellswift(const secp384k1_context *ctx, const secp384
      * entire domain ellswift operates under. */
     for (i = 1; i < EXHAUSTIVE_TEST_ORDER; i++) {
         secp384k1_scalar scalar_i;
-        unsigned char sec48[48];
-        unsigned char ell96[96];
+        unsigned char sec64[64];
+        unsigned char ell128[128];
         secp384k1_pubkey pub_decoded;
         secp384k1_ge ge_decoded;
 
         /* Construct ellswift pubkey from exhaustive loop scalar i. */
         secp384k1_scalar_set_int(&scalar_i, i);
-        secp384k1_scalar_get_b48(sec48, &scalar_i);
-        CHECK(secp384k1_ellswift_create(ctx, ell96, sec48, NULL));
+        secp384k1_scalar_get_b64(sec64, &scalar_i);
+        CHECK(secp384k1_ellswift_create(ctx, ell128, sec64, NULL));
 
         /* Decode ellswift pubkey and check that it matches the precomputed group element. */
-        CHECK(secp384k1_ellswift_decode(ctx, &pub_decoded, ell96) == 1);
+        CHECK(secp384k1_ellswift_decode(ctx, &pub_decoded, ell128) == 1);
         CHECK(secp384k1_pubkey_load(ctx, &ge_decoded, &pub_decoded) == 1);
         CHECK(secp384k1_ge_eq_var(&ge_decoded, &group[i]));
     }

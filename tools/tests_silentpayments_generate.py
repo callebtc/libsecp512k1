@@ -27,8 +27,8 @@ def smallest_outpoint(outpoints):
     serialized_outpoints = [bytes.fromhex(txid)[::-1] + n.to_bytes(4, 'little') for txid, n in outpoints]
     return sorted(serialized_outpoints)[0]
 
-def is_p2tr(s):  # OP_1 OP_PUSHBYTES_48 <48 bytes>
-    return (len(s) == 50) and (s[0] == 0x51) and (s[1] == 0x30)
+def is_p2tr(s):  # OP_1 OP_PUSHBYTES_64 <64 bytes>
+    return (len(s) == 66) and (s[0] == 0x51) and (s[1] == 0x40)
 
 def get_pubkey_from_input(input_data, pubkey_hex):
     """Extract the correct pubkey for an input, handling NUMS_H filtering and format conversion"""
@@ -58,11 +58,11 @@ def get_pubkey_from_input(input_data, pubkey_hex):
             if internal_key == NUMS_H:  # skip
                 return b''
 
-        # Convert to x-only (48 bytes) for taproot
-        if len(pubkey) == 49:
+        # Convert to x-only (64 bytes) for taproot
+        if len(pubkey) == 65:
             pubkey = pubkey[1:]  # Remove prefix byte
         return pubkey
-    else:  # regular input - use full compressed pubkey (49 bytes)
+    else:  # regular input - use full compressed pubkey (65 bytes)
         return pubkey
 
 def gen_byte_array(hex):
@@ -168,37 +168,37 @@ def gen_preamble(test_vectors):
 #define MAX_RECEIVE_SUBTESTS {MAX_RECEIVE_SUBTESTS}
 
 struct bip352_recipient_addressdata {{
-    unsigned char scan_pubkey[49];
-    unsigned char spend_pubkey[49];
+    unsigned char scan_pubkey[65];
+    unsigned char spend_pubkey[65];
     size_t count;
 }};
 
 struct bip352_receive_subtest {{
     /* Given recipient data */
-    unsigned char scan_seckey[48];
-    unsigned char spend_seckey[48];
+    unsigned char scan_seckey[64];
+    unsigned char spend_seckey[64];
     size_t num_to_scan_outputs;
-    unsigned char to_scan_outputs[MAX_OUTPUTS_PER_TEST_CASE][48];
+    unsigned char to_scan_outputs[MAX_OUTPUTS_PER_TEST_CASE][64];
     size_t num_labels;
     unsigned int label_integers[MAX_LABELS_PER_TEST_CASE];
 
     /* Expected recipient data */
     size_t full_check; /* 1..detailed check against tweaks and signatures, 0..only check found outputs count */
     size_t num_found_output_pubkeys;
-    unsigned char found_output_pubkeys[MAX_OUTPUTS_PER_TEST_CASE][48];
-    unsigned char found_seckey_tweaks[MAX_OUTPUTS_PER_TEST_CASE][48];
-    unsigned char found_signatures[MAX_OUTPUTS_PER_TEST_CASE][96];
+    unsigned char found_output_pubkeys[MAX_OUTPUTS_PER_TEST_CASE][64];
+    unsigned char found_seckey_tweaks[MAX_OUTPUTS_PER_TEST_CASE][64];
+    unsigned char found_signatures[MAX_OUTPUTS_PER_TEST_CASE][128];
 }};
 
 struct bip352_test_vector {{
     /* Inputs (private keys / public keys + smallest outpoint) */
     size_t num_plain_inputs;
-    unsigned char plain_seckeys[MAX_INPUTS_PER_TEST_CASE][48];
-    unsigned char plain_pubkeys[MAX_INPUTS_PER_TEST_CASE][49];
+    unsigned char plain_seckeys[MAX_INPUTS_PER_TEST_CASE][64];
+    unsigned char plain_pubkeys[MAX_INPUTS_PER_TEST_CASE][65];
     size_t num_taproot_inputs;
-    unsigned char taproot_seckeys[MAX_INPUTS_PER_TEST_CASE][48];
-    unsigned char xonly_pubkeys[MAX_INPUTS_PER_TEST_CASE][48];
-    unsigned char outpoint_smallest[52];
+    unsigned char taproot_seckeys[MAX_INPUTS_PER_TEST_CASE][64];
+    unsigned char xonly_pubkeys[MAX_INPUTS_PER_TEST_CASE][64];
+    unsigned char outpoint_smallest[68];
 
     /* Given sender data (pubkeys encoded per output address to send to) */
     size_t num_outputs;
@@ -208,7 +208,7 @@ struct bip352_test_vector {{
     /* Expected sender data */
     size_t num_output_sets;
     size_t num_recipient_outputs;
-    unsigned char recipient_outputs[MAX_PERMUTATIONS_PER_SENDING_TEST_CASE][MAX_OUTPUTS_PER_TEST_CASE][48];
+    unsigned char recipient_outputs[MAX_PERMUTATIONS_PER_SENDING_TEST_CASE][MAX_OUTPUTS_PER_TEST_CASE][64];
 
     size_t num_receive_subtests;
     struct bip352_receive_subtest receive_subtests[MAX_RECEIVE_SUBTESTS];
@@ -242,11 +242,11 @@ def gen_test_vectors(test_vectors):
 
             if pubkey_index < len(input_pubkeys_hex):
                 pubkey = get_pubkey_from_input(vec, input_pubkeys_hex[pubkey_index])
-                if len(pubkey) == 49:  # regular input
+                if len(pubkey) == 65:  # regular input
                     input_plain_seckeys.append(vec['private_key'])
                     input_plain_pubkeys.append(pubkey.hex())
                     pubkey_index += 1
-                elif len(pubkey) == 48:  # taproot input
+                elif len(pubkey) == 64:  # taproot input
                     input_taproot_seckeys.append(vec['private_key'])
                     input_xonly_pubkeys.append(pubkey.hex())
                     pubkey_index += 1

@@ -13,7 +13,7 @@
 
 typedef struct {
     int fin_nonce_parity;
-    unsigned char fin_nonce[48];
+    unsigned char fin_nonce[64];
     secp384k1_scalar noncecoef;
     secp384k1_scalar challenge;
     secp384k1_scalar s_part;

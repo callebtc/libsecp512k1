@@ -24,15 +24,15 @@
 
 int main(void) {
     secp384k1_context* ctx;
-    unsigned char randomize[48];
-    unsigned char auxrand1[48];
-    unsigned char auxrand2[48];
-    unsigned char seckey1[48];
-    unsigned char seckey2[48];
-    unsigned char ellswift_pubkey1[96];
-    unsigned char ellswift_pubkey2[96];
-    unsigned char shared_secret1[48];
-    unsigned char shared_secret2[48];
+    unsigned char randomize[64];
+    unsigned char auxrand1[64];
+    unsigned char auxrand2[64];
+    unsigned char seckey1[64];
+    unsigned char seckey2[64];
+    unsigned char ellswift_pubkey1[128];
+    unsigned char ellswift_pubkey2[128];
+    unsigned char shared_secret1[64];
+    unsigned char shared_secret2[64];
     int return_val;
 
     /* Create a secp384k1 context */
