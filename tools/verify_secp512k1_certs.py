@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 The libsecp384k1 developers
+# Copyright (c) 2026 The libsecp512k1 developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://www.opensource.org/licenses/mit-license.php.
 
 """Deterministic Goldwasser-Kilian / Atkin-Morain ECPP primality certificate
-and SafeCurves security proof verifier for secp384k1.
+and SafeCurves security proof verifier for secp512k1.
 
 Usage:
-  python3 tools/verify_secp384k1_certs.py            # Verify tools/secp384k1_primality_certs.json
-  python3 tools/verify_secp384k1_certs.py --generate # Regenerate tools/secp384k1_primality_certs.json
+  python3 tools/verify_secp512k1_certs.py            # Verify tools/secp512k1_primality_certs.json
+  python3 tools/verify_secp512k1_certs.py --generate # Regenerate tools/secp512k1_primality_certs.json
 """
 
 import argparse
@@ -19,12 +19,12 @@ from math import gcd, isqrt
 from pathlib import Path
 import sys
 
-CERT_PATH = Path(__file__).resolve().parent / "secp384k1_primality_certs.json"
+CERT_PATH = Path(__file__).resolve().parent / "secp512k1_primality_certs.json"
 
-P_HEX = "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe7b984b"
-N_HEX = "0xfffffffffffffffffffffffffffffffffffffffffffffffe86e734718d057d608e6711619496b4993b7dddc71b3d1467"
-Q_TWIST_HEX = "0x555555555555555555555555555555555555555555555555d30843da265380dfd0884f8a23cdc3ccec2b60bda0935ebb"
-B_CURVE = 10
+P_HEX = "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff91f1bdb"
+N_HEX = "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1b15e6d415349d8b211d4426113d4d10351674f79d6849b3ffe147daf2637909"
+Q_TWIST_HEX = "0x5555555555555555555555555555555555555555555555555555555555555555f6f8b30ea39920d19fa0e948a4eb90fa98f883ad76329219555f92b6fff394e5"
+B_CURVE = 3
 
 
 # ============================================================================
@@ -71,7 +71,7 @@ def ec_mul_zmod(k: int, P, a: int, N: int):
 
 
 def verify_ecpp_chain(target_n: int, chain: list[dict]) -> None:
-    """Mathematically prove target_n is prime by verifying an ECPP chain down to 2."""
+    """Mathematically prove target_n is prime by verifying an ECPP chain down to < 2^24."""
     cur = target_n
     for idx, step in enumerate(chain):
         N = int(step["N"], 16)
@@ -122,7 +122,7 @@ def verify_ecpp_chain(target_n: int, chain: list[dict]) -> None:
 
 
 # ============================================================================
-# Part 2: ECPP Certificate Generator (CM with h(D) <= 2)
+# Part 2: ECPP Certificate Generator (CM with h(D) <= 2 + DFS backtracking)
 # ============================================================================
 
 SMALL_PRIMES = [
@@ -236,24 +236,142 @@ def cornacchia_cm(D: int, p: int) -> tuple[int, int] | None:
     return (b, v) if v * v == v2 else None
 
 
-def pollard_rho_quick(n: int, iters: int = 10000) -> int | None:
-    if (n & 1) == 0:
-        return 2
-    for c in (1, 3, 5):
-        x = y = 2
-        for _ in range(iters):
-            x = (x * x + c) % n
-            y = (y * y + c) % n
-            y = (y * y + c) % n
-            d = gcd(abs(x - y), n)
-            if 1 < d < n:
-                return d
-            if d == n:
-                break
+def _build_pm1_exponent(B1: int = 100000) -> int:
+    exp = 1
+    for sp in SMALL_PRIMES:
+        if sp > B1:
+            break
+        pk = sp
+        while pk * sp <= B1:
+            pk *= sp
+        exp *= pk
+    return exp
+
+
+PM1_EXP = None
+
+
+def pollard_pm1_quick(n: int) -> int | None:
+    global PM1_EXP
+    if PM1_EXP is None:
+        PM1_EXP = _build_pm1_exponent(100000)
+    for base in (2, 3):
+        g = gcd(pow(base, PM1_EXP, n) - 1, n)
+        if 1 < g < n:
+            return g
     return None
 
 
-def strip_to_large_prime(m: int, min_q: int) -> int | None:
+def pollard_rho_brent(n: int, max_steps: int = 80000) -> int | None:
+    if (n & 1) == 0:
+        return 2
+    for c in (1, 3, 5, 7, 11):
+        y, r, q = 2, 1, 1
+        m = 128
+        steps = 0
+        g = 1
+        x = ys = 2
+        while g == 1 and steps < max_steps:
+            x = y
+            for _ in range(r):
+                y = (y * y + c) % n
+            k = 0
+            while k < r and g == 1 and steps < max_steps:
+                ys = y
+                lim = min(m, r - k)
+                for _ in range(lim):
+                    y = (y * y + c) % n
+                    q = (q * abs(x - y)) % n
+                g = gcd(q, n)
+                k += m
+                steps += lim
+            r <<= 1
+        if g == n:
+            g = 1
+            while g == 1:
+                ys = (ys * ys + c) % n
+                g = gcd(abs(x - ys), n)
+        if 1 < g < n:
+            return g
+    return None
+
+
+ECM_EXP = None
+
+
+def _build_ecm_primes(B1: int = 12000) -> list[int]:
+    powers = []
+    for sp in SMALL_PRIMES:
+        if sp > B1:
+            break
+        pk = sp
+        while pk * sp <= B1:
+            pk *= sp
+        powers.append(pk)
+    return powers
+
+
+def ecm_stage1_quick(n: int, curves: int = 12) -> int | None:
+    """Pure-Python Montgomery projective Stage-1 ECM for 40..95-bit factors."""
+    global ECM_EXP
+    if ECM_EXP is None:
+        ECM_EXP = _build_ecm_primes(12000)
+
+    def xdbl(X: int, Z: int, a24: int) -> tuple[int, int]:
+        u = (X + Z) % n
+        v = (X - Z) % n
+        u2 = (u * u) % n
+        v2 = (v * v) % n
+        diff = (u2 - v2) % n
+        return (u2 * v2) % n, (diff * (v2 + a24 * diff)) % n
+
+    def xadd(X1: int, Z1: int, X2: int, Z2: int, X0: int, Z0: int) -> tuple[int, int]:
+        u = ((X1 - Z1) * (X2 + Z2)) % n
+        v = ((X1 + Z1) * (X2 - Z2)) % n
+        upv = (u + v) % n
+        umv = (u - v) % n
+        return (Z0 * upv * upv) % n, (X0 * umv * umv) % n
+
+    def xmul(k: int, X0: int, Z0: int, a24: int) -> tuple[int, int]:
+        R0X, R0Z = X0, Z0
+        R1X, R1Z = xdbl(X0, Z0, a24)
+        for bit in bin(k)[3:]:
+            if bit == "0":
+                R1X, R1Z = xadd(R0X, R0Z, R1X, R1Z, X0, Z0)
+                R0X, R0Z = xdbl(R0X, R0Z, a24)
+            else:
+                R0X, R0Z = xadd(R0X, R0Z, R1X, R1Z, X0, Z0)
+                R1X, R1Z = xdbl(R1X, R1Z, a24)
+        return R0X, R0Z
+
+    for sigma in range(6, 6 + curves):
+        u = (sigma * sigma - 5) % n
+        v = (4 * sigma) % n
+        u3 = pow(u, 3, n)
+        v3 = pow(v, 3, n)
+        denom = (4 * u3 * v) % n
+        g = gcd(denom, n)
+        if 1 < g < n:
+            return g
+        if g == n:
+            continue
+        a24 = (pow(v - u, 3, n) * (3 * u + v) * pow(4 * denom, -1, n)) % n
+        X, Z = u3, v3
+        for idx, pk in enumerate(ECM_EXP):
+            X, Z = xmul(pk, X, Z, a24)
+            if (idx & 63) == 63:
+                g = gcd(Z, n)
+                if 1 < g < n:
+                    return g
+                if g == n:
+                    break
+        g = gcd(Z, n)
+        if 1 < g < n:
+            return g
+    return None
+
+
+def strip_to_large_prime(m: int, min_q: int, heavy: bool = False) -> int | None:
     q = m
     for sp in SMALL_PRIMES:
         while q % sp == 0:
@@ -262,16 +380,28 @@ def strip_to_large_prime(m: int, min_q: int) -> int | None:
             return None
     if is_probable_prime(q):
         return q
-    for _ in range(4):
-        f = pollard_rho_quick(q)
-        if f and 1 < f < q:
-            q = max(f, q // f)
-            if q <= min_q:
-                return None
-            if is_probable_prime(q):
-                return q
-        else:
-            break
+    methods = ("pm1", "rho", "ecm") if heavy else ("pm1",)
+    for method in methods:
+        for _ in range(3):
+            if method == "pm1":
+                f = pollard_pm1_quick(q)
+            elif method == "rho":
+                f = pollard_rho_brent(q, max_steps=35000)
+            else:
+                f = ecm_stage1_quick(q, curves=8)
+            if f and 1 < f < q:
+                a, b = f, q // f
+                if is_probable_prime(a) and a > min_q and a >= b:
+                    return a
+                if is_probable_prime(b) and b > min_q and b >= a:
+                    return b
+                q = max(a, b)
+                if q <= min_q:
+                    return None
+                if is_probable_prime(q):
+                    return q
+            else:
+                break
     return None
 
 
@@ -308,7 +438,6 @@ def construct_curve_and_point(N: int, D: int, m: int, q: int) -> dict | None:
                 continue
         return None
 
-    # General j != 0, 1728
     if D in H1_J:
         j_roots = [H1_J[D] % N]
     else:
@@ -326,7 +455,6 @@ def construct_curve_and_point(N: int, D: int, m: int, q: int) -> dict | None:
         k = (j_val * pow((1728 - j_val) % N, -1, N)) % N
         a0 = (3 * k) % N
         b0 = (2 * k) % N
-        # Try several x values so c = x^3 + a0*x + b0 hits both QR and QNR twists
         for x0 in range(1, 40):
             c_tw = (pow(x0, 3, N) + a0 * x0 + b0) % N
             if c_tw == 0:
@@ -345,13 +473,20 @@ def construct_curve_and_point(N: int, D: int, m: int, q: int) -> dict | None:
     return None
 
 
-def generate_ecpp_chain(target_n: int) -> list[dict]:
-    chain = []
-    cur = target_n
+def generate_ecpp_chain(target_n: int, known_chains: dict[int, list[dict]] | None = None) -> list[dict]:
     all_disc = list(H1_J.keys()) + list(H2_POLYS.keys())
-    while cur >= (1 << 24):
+    dead_primes = set()
+    known = known_chains or {}
+
+    def dfs(cur: int, ancestors: frozenset[int]) -> list[dict] | None:
+        if cur < (1 << 24):
+            return []
+        if cur in known:
+            return list(known[cur])
+        if cur in dead_primes:
+            return None
         min_q = (isqrt(isqrt(cur)) + 2) ** 2
-        step_found = None
+        cm_orders = []
         for D in all_disc:
             if cur % abs(D) == 0:
                 continue
@@ -370,13 +505,23 @@ def generate_ecpp_chain(target_n: int) -> list[dict]:
             else:
                 orders = (cur + 1 - u, cur + 1 + u)
             for m in orders:
-                if m <= min_q or m == cur:
-                    continue
-                q = strip_to_large_prime(m, min_q)
-                if q is not None and q < cur:
-                    witness = construct_curve_and_point(cur, D, m, q)
-                    if witness is not None:
-                        step_found = {
+                if m > min_q and m != cur:
+                    cm_orders.append((D, m))
+
+        for heavy in (False, True):
+            candidates = []
+            for D, m in cm_orders:
+                q = strip_to_large_prime(m, min_q, heavy=heavy)
+                if q is not None and q not in ancestors and q not in dead_primes:
+                    if q < cur or q in known:
+                        candidates.append((0 if q in known else q, q, D, m))
+            candidates.sort(key=lambda item: item[0])
+            for _, q, D, m in candidates:
+                witness = construct_curve_and_point(cur, D, m, q)
+                if witness is not None:
+                    tail = dfs(q, ancestors | {cur})
+                    if tail is not None:
+                        step = {
                             "N": f"0x{cur:x}",
                             "D": D,
                             "a": f"0x{witness['a']:x}",
@@ -386,13 +531,13 @@ def generate_ecpp_chain(target_n: int) -> list[dict]:
                             "m": f"0x{m:x}",
                             "q": f"0x{q:x}",
                         }
-                        cur = q
-                        break
-            if step_found is not None:
-                break
-        if step_found is None:
-            raise RuntimeError(f"ECPP stalled at cur={cur} ({cur.bit_length()} bits)")
-        chain.append(step_found)
+                        return [step] + tail
+        dead_primes.add(cur)
+        return None
+
+    chain = dfs(target_n, frozenset())
+    if chain is None:
+        raise RuntimeError(f"ECPP failed for {target_n:x}")
     verify_ecpp_chain(target_n, chain)
     return chain
 
@@ -426,7 +571,7 @@ def verify_all_security_proofs(certs: dict) -> None:
     assert int(certs["n"], 16) == n
     assert int(certs["q_twist"], 16) == q_tw
 
-    # 1. Deterministic ECPP primality proofs down to small prime <= 13
+    # 1. Deterministic ECPP primality proofs down to small prime < 2^24
     verify_ecpp_chain(p, certs["chains"]["p"])
     verify_ecpp_chain(n, certs["chains"]["n"])
     verify_ecpp_chain(q_tw, certs["chains"]["q_twist"])
@@ -436,15 +581,15 @@ def verify_all_security_proofs(certs: dict) -> None:
     assert p + 1 + t == 3 * q_tw
     assert t != 0 and t != 1 and p % t != 0  # Non-supersingular, non-anomalous (n != p)
 
-    # Verify NUMS generator G lies on E: y^2 = x^3 + 10 and has order n
-    gx = int.from_bytes(hashlib.sha384(b"secp384k1 generator:2").digest(), "big")
+    # Verify NUMS generator G lies on E: y^2 = x^3 + 3 and has order n
+    gx = int.from_bytes(hashlib.sha512(b"secp512k1 generator:0").digest(), "big")
     gy = pow((pow(gx, 3, p) + B_CURVE) % p, (p + 1) // 4, p)
     if gy & 1:
         gy = p - gy
     assert (gy * gy - (pow(gx, 3, p) + B_CURVE)) % p == 0
     assert ec_mul_zmod(n, (gx, gy), 0, p) is None
 
-    # Verify quadratic twist E': y^2 = x^3 - 10 has order 3 * q_twist
+    # Verify quadratic twist E': y^2 = x^3 - 3 has order 3 * q_twist
     for tx in range(1, 100):
         rhs_tw = (pow(tx, 3, p) - B_CURVE) % p
         ty = pow(rhs_tw, (p + 1) // 4, p)
@@ -457,12 +602,9 @@ def verify_all_security_proofs(certs: dict) -> None:
         raise AssertionError("Failed to find point of order q_twist on E'")
 
     # 3. Provable MOV embedding-degree lower bound > 1,000,000
-    #    Let m - 1 = S * C where every prime divisor of C exceeds 1,000,000.
-    #    Since p^(m-1) == 1 (mod m), if p^S != 1 (mod m), ord_m(p) cannot divide S,
-    #    so ord_m(p) MUST be divisible by at least one prime factor r | C, hence ord_m(p) >= r > 1,000,000.
     bound = 1_000_000
     for name, mod in (("E(Fp)", n), ("QuadraticTwist", q_tw)):
-        small_f, cof = trial_factor_bound(mod - 1, bound)
+        _, cof = trial_factor_bound(mod - 1, bound)
         smooth_part = (mod - 1) // cof
         assert cof > 1
         assert pow(p, mod - 1, mod) == 1
@@ -470,17 +612,17 @@ def verify_all_security_proofs(certs: dict) -> None:
         # Also verify small factors of m + 1 for Cheon-attack smoothness audit
         _, _ = trial_factor_bound(mod + 1, bound)
 
-    # 4. Exact rational GLV Babai bounds (Lemmas 3-4 of src/scalar_impl.h)
+    # 4. Exact rational GLV Babai bounds (Lemmas 3-4 of src/scalar_impl.h, 768-bit shift)
     c_tof = isqrt((4 * p - t * t) // 3)
     assert t * t + 3 * c_tof * c_tof == 4 * p
     A1 = (t - c_tof) // 2 - 1
     B1 = -c_tof
     A2 = (t + c_tof) // 2 - 1
     B2 = (t - c_tof) // 2 - 1
-    G1 = ((B2 << 577) + n) // (2 * n)
-    G2 = (((-B1) << 577) + n) // (2 * n)
-    eps1 = (1 << 384) * abs(Fraction(G1, 1 << 576) - Fraction(B2, n))
-    eps2 = (1 << 384) * abs(Fraction(G2, 1 << 576) - Fraction(-B1, n))
+    G1 = ((B2 << 769) + n) // (2 * n)
+    G2 = (((-B1) << 769) + n) // (2 * n)
+    eps1 = (1 << 512) * abs(Fraction(G1, 1 << 768) - Fraction(B2, n))
+    eps2 = (1 << 512) * abs(Fraction(G2, 1 << 768) - Fraction(-B1, n))
     assert A1 * eps1 + A2 * eps2 < Fraction(1, 2)
     assert (-B1) * eps1 + B2 * eps2 < Fraction(1, 2)
 
@@ -494,15 +636,18 @@ def main() -> int:
         p = int(P_HEX, 16)
         n = int(N_HEX, 16)
         q_tw = int(Q_TWIST_HEX, 16)
+        p_chain = generate_ecpp_chain(p)
+        n_chain = generate_ecpp_chain(n, known_chains={p: p_chain})
+        q_tw_chain = generate_ecpp_chain(q_tw, known_chains={p: p_chain, n: n_chain})
         certs = {
-            "curve": "secp384k1",
+            "curve": "secp512k1",
             "p": P_HEX,
             "n": N_HEX,
             "q_twist": Q_TWIST_HEX,
             "chains": {
-                "p": generate_ecpp_chain(p),
-                "n": generate_ecpp_chain(n),
-                "q_twist": generate_ecpp_chain(q_tw),
+                "p": p_chain,
+                "n": n_chain,
+                "q_twist": q_tw_chain,
             },
         }
         CERT_PATH.write_text(json.dumps(certs, indent=2) + "\n", encoding="utf-8")

@@ -3,7 +3,7 @@
 See the comments for secp384k1_scalar_split_lambda in src/scalar_impl.h for detailed explanations.
 """
 
-load("secp384k1_params.sage")
+load("secp512k1_params.sage")
 
 def inf_norm(v):
     """Returns the infinity norm of a vector."""
@@ -90,8 +90,8 @@ A_EIS, B_EIS = -B1, A1
 assert A_EIS**2 + A_EIS*B_EIS + B_EIS**2 == N
 assert Z(B_EIS / A_EIS) == LAMBDA
 
-G1 = round((2**576)*B2/N)
-G2 = round((2**576)*(-B1)/N)
+G1 = round((2**768)*B2/N)
+G2 = round((2**768)*(-B1)/N)
 
 def rnddiv2(v):
     if v & 1:
@@ -99,9 +99,9 @@ def rnddiv2(v):
     return v >> 1
 
 def scalar_lambda_split(k):
-    """Equivalent to secp384k1_scalar_lambda_split()."""
-    c1 = rnddiv2((k * G1) >> 575)
-    c2 = rnddiv2((k * G2) >> 575)
+    """Equivalent to secp512k1_scalar_lambda_split()."""
+    c1 = rnddiv2((k * G1) >> 767)
+    c2 = rnddiv2((k * G2) >> 767)
     c1 = (c1 * -B1) % N
     c2 = (c2 * -B2) % N
     r2 = (c1 + c2) % N
@@ -109,7 +109,7 @@ def scalar_lambda_split(k):
     return (r1, r2)
 
 # The result of scalar_lambda_split can depend on the representation of k (mod n).
-SPECIAL = (2**575) // G2 if N * G2 > (2**576) * (-B1) else (2**575) // G2 + 1
+SPECIAL = (2**767) // G2 if N * G2 > (2**768) * (-B1) else (2**767) // G2 + 1
 assert scalar_lambda_split(SPECIAL) != scalar_lambda_split(SPECIAL + N)
 
 print('  A1     =', hex(A1))

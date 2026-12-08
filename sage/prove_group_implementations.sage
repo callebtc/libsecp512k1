@@ -269,17 +269,17 @@ def formula_secp384k1_gej_add_ge_old(branch, a, b):
 
 if __name__ == "__main__":
   success = True
-  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_var", 0, 10, 5, formula_secp384k1_gej_add_var)
-  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge_var", 0, 10, 5, formula_secp384k1_gej_add_ge_var)
-  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_zinv_var", 0, 10, 5, formula_secp384k1_gej_add_zinv_var)
-  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge", 0, 10, 8, formula_secp384k1_gej_add_ge)
-  success = success & (not check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge_old [should fail]", 0, 10, 4, formula_secp384k1_gej_add_ge_old))
+  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_var", 0, 3, 5, formula_secp384k1_gej_add_var)
+  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge_var", 0, 3, 5, formula_secp384k1_gej_add_ge_var)
+  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_zinv_var", 0, 3, 5, formula_secp384k1_gej_add_zinv_var)
+  success = success & check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge", 0, 3, 8, formula_secp384k1_gej_add_ge)
+  success = success & (not check_symbolic_jacobian_weierstrass("secp384k1_gej_add_ge_old [should fail]", 0, 3, 4, formula_secp384k1_gej_add_ge_old))
 
   if len(sys.argv) >= 2 and sys.argv[1] == "--exhaustive":
-    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_var", 0, 10, 5, formula_secp384k1_gej_add_var, 43)
-    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge_var", 0, 10, 5, formula_secp384k1_gej_add_ge_var, 43)
-    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_zinv_var", 0, 10, 5, formula_secp384k1_gej_add_zinv_var, 43)
-    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge", 0, 10, 8, formula_secp384k1_gej_add_ge, 43)
-    success = success & (not check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge_old [should fail]", 0, 10, 4, formula_secp384k1_gej_add_ge_old, 43))
+    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_var", 0, 3, 5, formula_secp384k1_gej_add_var, 43)
+    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge_var", 0, 3, 5, formula_secp384k1_gej_add_ge_var, 43)
+    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_zinv_var", 0, 3, 5, formula_secp384k1_gej_add_zinv_var, 43)
+    success = success & check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge", 0, 3, 8, formula_secp384k1_gej_add_ge, 43)
+    success = success & (not check_exhaustive_jacobian_weierstrass("secp384k1_gej_add_ge_old [should fail]", 0, 3, 4, formula_secp384k1_gej_add_ge_old, 43))
 
   sys.exit(int(not success))
